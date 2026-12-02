@@ -1,0 +1,252 @@
+import { PlayerAvatar } from '../../components/PlayerAvatar';
+import { WhatsAppActionButton } from '../../components/WhatsApp';
+import { computeStandings } from '../../lib/league';
+import { getContextWhatsAppMessage } from '../../lib/whatsapp';
+
+export function LeagueStandingsTab({
+  season,
+  playersById,
+  currentUser,
+  onSelectMatchToRecord,
+  onSelectMember,
+}) {
+  const sortedLeagues = [...season.leagues].sort((a, b) => a.tier - b.tier);
+
+  return (
+    <div className="space-y-4">
+      {sortedLeagues.map((league, idx) => {
+        const rows = computeStandings(league, season.matches, playersById);
+        const hasUpper = idx > 0;
+        const hasLower = idx < sortedLeagues.length - 1;
+
+        const leagueMatches = (season.matches || []).filter(
+          (m) => m.leagueId === league.id
+        );
+        const playedMatches = leagueMatches.filter(
+          (m) => m.score1 !== null && m.score2 !== null
+        );
+        const openMatches = leagueMatches.filter(
+          (m) => m.score1 === null || m.score2 === null
+        );
+
+        return (
+          <div
+            key={league.id}
+            className="overflow-hidden rounded-2xl border border-[#24272D] bg-[#181A1E]"
+          >
+            <div className="flex items-center justify-between border-b border-[#24272D] bg-[#1D2025] px-3.5 py-2.5">
+              <span className="text-xs font-black tracking-wide text-[#DE754B] uppercase">
+                {league.name}
+              </span>
+              <span className="text-[11px] text-[#8E95A2]">
+                {hasUpper ? '↑ Aufstieg' : ''} {hasUpper && hasLower ? '·' : ''}{' '}
+                {hasLower ? '↓ Abstieg' : ''}
+              </span>
+            </div>
+
+            <div className="divide-y divide-[#22252B]">
+              {rows.map((r, pos) => {
+                const isPromotion = hasUpper && pos === 0;
+                const isRelegation = hasLower && pos === rows.length - 1 && rows.length > 1;
+                const isMe = r.playerId === currentUser.id;
+
+                return (
+                  <div
+                    key={r.playerId}
+                    className={`flex items-center justify-between gap-2 px-3.5 py-2 ${
+                      isMe ? 'bg-[#291711]' : ''
+                    }`}
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <span
+                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs font-black ${
+                          isPromotion
+                            ? 'bg-emerald-500/20 text-emerald-300'
+                            : isRelegation
+                            ? 'bg-rose-500/20 text-rose-300'
+                            : 'bg-[#131417] text-[#9CA3AF]'
+                        }`}
+                      >
+                        {pos + 1}
+                      </span>
+
+                      <button
+                        type="button"
+                        onClick={() => r.player && onSelectMember?.(r.player.id)}
+                        className="flex min-w-0 items-center gap-2 text-left transition hover:opacity-85"
+                      >
+                        <PlayerAvatar
+                          player={r.player}
+                          sizeClass="h-6 w-6 text-[10px]"
+                          isConnectAccent={r.player?.connectOnly}
+                        />
+                        <span className="truncate text-xs font-bold text-[#F3F4F6] underline decoration-[#DE754B]/50 underline-offset-2">
+                          {r.player?.nickname || 'Spieler'}
+                        </span>
+                        {isPromotion && (
+                          <span className="text-[10px] font-black text-emerald-400">↑</span>
+                        )}
+                        {isRelegation && (
+                          <span className="text-[10px] font-black text-rose-400">↓</span>
+                        )}
+                      </button>
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-2">
+                      <div className="w-8 rounded-lg bg-[#111215] py-1 text-center text-xs font-black text-[#F4ECC2]">
+                        {r.points}
+                      </div>
+                      {!isMe && r.player && (
+                        <WhatsAppActionButton
+                          phone={r.player.phone}
+                          message={getContextWhatsAppMessage(
+                            'league_table',
+                            currentUser,
+                            r.player,
+                            { leagueName: league.name }
+                          )}
+                          label=""
+                          compact
+                          title={`${r.player.nickname} per WhatsApp anschreiben`}
+                        />
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Partien der Gruppe: klar getrennt in offen & bereits gespielt */}
+            <div className="space-y-2.5 border-t border-[#24272D] bg-[#14161A] p-3">
+              <div>
+                <div className="mb-1.5 flex items-center justify-between text-[10px] font-black tracking-wider text-[#DE754B] uppercase">
+                  <span>Offene Partien ({openMatches.length})</span>
+                </div>
+
+                {openMatches.length === 0 ? (
+                  <div className="rounded-xl bg-[#181A1E] px-3 py-2 text-[11px] text-[#A8D0B1]">
+                    Alle Partien dieser Gruppe sind gespielt.
+                  </div>
+                ) : (
+                  <div className="space-y-1.5">
+                    {openMatches.map((m) => {
+                      const p1 = playersById[m.player1Id];
+                      const p2 = playersById[m.player2Id];
+                      return (
+                        <div
+                          key={m.id}
+                          className="flex items-center justify-between gap-2 rounded-xl border border-[#22252B] bg-[#181A1E] px-3 py-2 text-xs"
+                        >
+                          <div className="flex min-w-0 items-center gap-1.5 font-bold text-[#F3F4F6]">
+                            <button
+                              type="button"
+                              onClick={() => p1 && onSelectMember?.(p1.id)}
+                              className="flex min-w-0 items-center gap-1.5 truncate text-left transition hover:opacity-85"
+                            >
+                              <PlayerAvatar
+                                player={p1}
+                                sizeClass="h-5 w-5 text-[9px]"
+                                isConnectAccent={p1?.connectOnly}
+                              />
+                              <span className="truncate underline decoration-[#DE754B]/45 underline-offset-2">
+                                {p1?.nickname || 'Spieler 1'}
+                              </span>
+                            </button>
+                            <span className="shrink-0 text-[10px] font-semibold text-[#6B7280]">
+                              vs.
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => p2 && onSelectMember?.(p2.id)}
+                              className="flex min-w-0 items-center gap-1.5 truncate text-left transition hover:opacity-85"
+                            >
+                              <PlayerAvatar
+                                player={p2}
+                                sizeClass="h-5 w-5 text-[9px]"
+                                isConnectAccent={p2?.connectOnly}
+                              />
+                              <span className="truncate underline decoration-[#DE754B]/45 underline-offset-2">
+                                {p2?.nickname || 'Spieler 2'}
+                              </span>
+                            </button>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => onSelectMatchToRecord?.(m)}
+                            className="shrink-0 rounded-lg bg-[#DE754B] px-2.5 py-1 text-[10px] font-black text-[#060708] transition hover:bg-[#E78760]"
+                          >
+                            Resultat
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <div className="mb-1.5 flex items-center justify-between text-[10px] font-black tracking-wider text-[#9CA3AF] uppercase">
+                  <span>Bereits gespielt ({playedMatches.length})</span>
+                </div>
+
+                {playedMatches.length === 0 ? (
+                  <div className="rounded-xl bg-[#181A1E] px-3 py-2 text-[11px] text-[#8E95A2]">
+                    Noch keine Partien eingetragen.
+                  </div>
+                ) : (
+                  <div className="space-y-1.5">
+                    {playedMatches.map((m) => {
+                      const p1 = playersById[m.player1Id];
+                      const p2 = playersById[m.player2Id];
+                      return (
+                        <div
+                          key={m.id}
+                          className="flex items-center justify-between gap-2 rounded-xl bg-[#181A1E] px-3 py-1.5 text-xs"
+                        >
+                          <div className="flex min-w-0 items-center gap-1.5 text-[#D1D5DB]">
+                            <button
+                              type="button"
+                              onClick={() => p1 && onSelectMember?.(p1.id)}
+                              className="flex min-w-0 items-center gap-1.5 truncate text-left font-bold text-[#F3F4F6] transition hover:opacity-85"
+                            >
+                              <PlayerAvatar
+                                player={p1}
+                                sizeClass="h-5 w-5 text-[9px]"
+                                isConnectAccent={p1?.connectOnly}
+                              />
+                              <span className="truncate underline decoration-[#DE754B]/45 underline-offset-2">
+                                {p1?.nickname || 'Spieler 1'}
+                              </span>
+                            </button>
+                            <span className="shrink-0 text-[10px] text-[#6B7280]">vs.</span>
+                            <button
+                              type="button"
+                              onClick={() => p2 && onSelectMember?.(p2.id)}
+                              className="flex min-w-0 items-center gap-1.5 truncate text-left font-bold text-[#F3F4F6] transition hover:opacity-85"
+                            >
+                              <PlayerAvatar
+                                player={p2}
+                                sizeClass="h-5 w-5 text-[9px]"
+                                isConnectAccent={p2?.connectOnly}
+                              />
+                              <span className="truncate underline decoration-[#DE754B]/45 underline-offset-2">
+                                {p2?.nickname || 'Spieler 2'}
+                              </span>
+                            </button>
+                          </div>
+                          <span className="shrink-0 rounded-lg bg-[#111215] px-2.5 py-0.5 text-[11px] font-black text-[#F4ECC2] ring-1 ring-[#2A2D35]">
+                            {m.score1} : {m.score2}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
