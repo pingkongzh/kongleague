@@ -1,8 +1,9 @@
 // Welche App-Version läuft und mit welcher Datenbank.
 //
-// - Live-App (Vercel Production): bleibt bis zum Starttermin die bisherige
-//   Version mit der alten Speicherung („legacy“).
-// - Vorschau zu jedem Pull Request (Vercel Preview) und lokal: die neue
+// - Live-App (Vercel Production): zeigt bis zum Starttermin die bisherige
+//   Version mit der alten Speicherung („legacy“). Unter /v2 läuft dort schon
+//   die neue Version zum Testen, verbunden mit dem Entwicklungsprojekt.
+// - Vorschau zu jedem Pull Request (Vercel Preview) und lokal: immer die neue
 //   Version mit Login, verbunden mit dem Entwicklungsprojekt kongleague-dev.
 //
 // Mit VITE_SUPABASE_URL und VITE_SUPABASE_PUBLISHABLE_KEY lässt sich eine andere
@@ -19,12 +20,20 @@ const DEV_PROJECT = {
 const env = import.meta.env;
 const deployEnv = typeof __DEPLOY_ENV__ === 'string' ? __DEPLOY_ENV__ : 'local';
 
-function chooseMode() {
-  if (env.VITE_APP_MODE === 'legacy' || env.VITE_APP_MODE === 'league') return env.VITE_APP_MODE;
-  return deployEnv === 'production' ? 'legacy' : 'league';
+/** Pfad, unter dem die neue Version in der Live-App schon vor dem Start läuft. */
+export const V2_PATH = '/v2';
+
+export function chooseMode({ override, deployEnv: target, pathname }) {
+  if (override === 'legacy' || override === 'league') return override;
+  if (target !== 'production') return 'league';
+  return pathname === V2_PATH || pathname.startsWith(`${V2_PATH}/`) ? 'league' : 'legacy';
 }
 
-export const APP_MODE = chooseMode();
+export const APP_MODE = chooseMode({
+  override: env.VITE_APP_MODE,
+  deployEnv,
+  pathname: typeof window === 'undefined' ? '/' : window.location.pathname,
+});
 
 export const backendConfig =
   APP_MODE === 'league'
