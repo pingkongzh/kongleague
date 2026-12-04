@@ -4,6 +4,7 @@
 //   node scripts/db.mjs migrate   noch nicht eingespielte Migrationen ausführen
 //   node scripts/db.mjs test      Datenbank-Tests aus supabase/tests ausführen
 //   node scripts/db.mjs status    eingespielte Migrationen anzeigen
+//   node scripts/db.mjs functions Serverfunktionen aus supabase/functions bereitstellen
 //
 // Umgebungsvariablen:
 //   SUPABASE_PROJECT_REF    Projekt-ID, z. B. yvfhbrfkqfgrwhyqjfpu (Pflicht)
@@ -12,7 +13,7 @@
 // Die Buchführung (supabase_migrations.schema_migrations) ist dieselbe wie beim
 // Supabase-CLI, beide Werkzeuge können also abwechselnd verwendet werden.
 
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -126,10 +127,43 @@ async function test() {
   if (failed > 0) process.exit(1);
 }
 
+// Jede Funktion wird mit dem gemeinsamen Ordner _shared hochgeladen;
+// Supabase baut sie auf dem Server. Die Funktionen prüfen Anmeldungen selbst.
+async function functions() {
+  const dir = join(root, 'supabase/functions');
+  const shared = readdirSync(join(dir, '_shared')).map((f) => `_shared/${f}`);
+  const names = readdirSync(dir).filter((f) => !f.startsWith('_') && statSync(join(dir, f)).isDirectory());
+  for (const name of names) {
+    process.stdout.write(`→ ${name} … `);
+    const form = new FormData();
+    form.append(
+      'metadata',
+      new Blob([JSON.stringify({ entrypoint_path: `${name}/index.ts`, name, verify_jwt: false })], {
+        type: 'application/json',
+      })
+    );
+    const files = [
+      ...readdirSync(join(dir, name)).map((f) => `${name}/${f}`),
+      ...shared,
+    ];
+    files.forEach((file) => {
+      form.append('file', new Blob([readFileSync(join(dir, file))], { type: 'application/typescript' }), file);
+    });
+    const res = await fetch(`https://api.supabase.com/v1/projects/${ref}/functions/deploy?slug=${name}`, {
+      method: 'POST',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: form,
+    });
+    const text = await res.text();
+    if (!res.ok) throw new Error(`${name}: ${text}`);
+    console.log(`ok (Version ${JSON.parse(text).version})`);
+  }
+}
+
 const command = process.argv[2];
-const commands = { migrate, test, status };
+const commands = { migrate, test, status, functions };
 if (!commands[command]) {
-  console.error('Verwendung: node scripts/db.mjs migrate | test | status');
+  console.error('Verwendung: node scripts/db.mjs migrate | test | status | functions');
   process.exit(1);
 }
 commands[command]().catch((error) => {

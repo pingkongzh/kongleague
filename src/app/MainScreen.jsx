@@ -1,0 +1,187 @@
+import { useEffect, useState } from 'react';
+import { submitResult } from '../backend/actions';
+import { backendConfig } from '../backend/config';
+import { PingkongLogo } from '../components/Logo';
+import { MemberDetailModal } from '../components/MemberDetailModal';
+import { PlatformInfoModal } from '../components/PlatformInfoModal';
+import { LeagueMatchesTab } from '../features/league/LeagueMatchesTab';
+import { LeagueStandingsTab } from '../features/league/LeagueStandingsTab';
+import { RecordLeagueMatchModal } from '../features/league/RecordLeagueMatchModal';
+import { getDaysRemainingInMonth } from '../lib/dates';
+import { AdminTab } from './AdminTab';
+import { MonthTab } from './MonthTab';
+import { ProfileModal } from './ProfileModal';
+import { Card, Notice } from './ui';
+
+function NoSeason({ me }) {
+  return (
+    <Card className="space-y-2">
+      <div className="text-xs font-black tracking-wide text-[#DE754B] uppercase">Willkommen, {me.nickname}!</div>
+      <p className="text-sm text-[#E5E7EB]">
+        Die Liga hat noch nicht begonnen. Sobald der erste Monat startet, findest du hier deine Gegner,
+        den Spielplan und die Tabelle.
+      </p>
+    </Card>
+  );
+}
+
+export function MainScreen({ data }) {
+  const { me, players, playersById, season, reload } = data;
+  const [tab, setTab] = useState('matches');
+  const [recording, setRecording] = useState(null);
+  const [memberId, setMemberId] = useState(null);
+  const [showProfile, setShowProfile] = useState(false);
+  const [showInfo, setShowInfo] = useState(false);
+  const [toast, setToast] = useState({ tone: '', text: '' });
+
+  useEffect(() => {
+    if (!toast.text) return undefined;
+    const t = setTimeout(() => setToast({ tone: '', text: '' }), 4000);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  const isAdmin = me.role === 'admin';
+  const daysRemaining = getDaysRemainingInMonth();
+  const tabs = [
+    { id: 'matches', label: 'Meine Spiele' },
+    { id: 'standings', label: 'Tabelle' },
+    { id: 'month', label: 'Monat' },
+    ...(isAdmin ? [{ id: 'admin', label: 'Admin' }] : []),
+  ];
+
+  const saveResult = async (matchId, score1, score2) => {
+    try {
+      await submitResult(matchId, score1, score2);
+      setRecording(null);
+      setToast({ tone: 'success', text: 'Resultat gespeichert' });
+      reload();
+    } catch (error) {
+      setToast({ tone: 'error', text: error.message });
+    }
+  };
+
+  return (
+    <div className="pb-16">
+      {backendConfig.isDevProject && (
+        <div className="bg-amber-400/15 px-4 py-1 text-center text-[11px] font-bold text-amber-200">
+          Testversion · Entwicklungsdatenbank, keine echten Club-Daten
+        </div>
+      )}
+      <header className="sticky top-0 z-30 border-b border-[#22252B] bg-[#060708]/95 backdrop-blur-md">
+        <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 py-2.5">
+          <div className="flex items-center gap-2.5">
+            <PingkongLogo className="h-9 w-9" />
+            <div>
+              <div className="text-sm font-black tracking-[0.14em] text-[#F4ECC2] uppercase">PINGKONG</div>
+              <div className="text-[10px] font-bold tracking-[0.16em] text-[#DE754B] uppercase">
+                LEAGUE{season ? ` · ${season.label}` : ''}
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowProfile(true)}
+            title="Mein Profil"
+            className="rounded-full bg-[#14161A] px-3 py-1.5 text-xs font-bold text-[#F4ECC2] ring-1 ring-[#2B2F37] hover:ring-[#DE754B]"
+          >
+            {me.nickname}
+          </button>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-2xl space-y-4 px-4 pt-4">
+        {data.error && <Notice tone="error">Daten konnten nicht geladen werden: {data.error}</Notice>}
+
+        <div
+          className={`grid gap-1 rounded-xl bg-[#14161A] p-1 ring-1 ring-[#DE754B]/25 ${
+            tabs.length === 4 ? 'grid-cols-4' : 'grid-cols-3'
+          }`}
+        >
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id)}
+              className={`truncate rounded-lg px-1 py-2 text-[11px] font-bold transition sm:text-xs ${
+                tab === t.id ? 'bg-[#DE754B] text-[#060708]' : 'text-[#8E95A2] hover:text-[#F4ECC2]'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        {tab === 'matches' &&
+          (season ? (
+            <LeagueMatchesTab
+              season={season}
+              currentUser={me}
+              playersById={playersById}
+              isEndOfMonthReminderWindow={daysRemaining <= 3}
+              daysRemaining={daysRemaining}
+              onSelectMatchToRecord={setRecording}
+            />
+          ) : (
+            <NoSeason me={me} />
+          ))}
+
+        {tab === 'standings' &&
+          (season ? (
+            <LeagueStandingsTab
+              season={season}
+              playersById={playersById}
+              currentUser={me}
+              onSelectMatchToRecord={setRecording}
+              onSelectMember={setMemberId}
+            />
+          ) : (
+            <NoSeason me={me} />
+          ))}
+
+        {tab === 'month' && <MonthTab season={season} me={me} players={players} onChanged={reload} />}
+
+        {tab === 'admin' && isAdmin && <AdminTab me={me} players={players} season={season} onChanged={reload} />}
+      </main>
+
+      <footer className="mx-auto mt-10 max-w-2xl border-t border-[#1D2026] px-4 pt-4">
+        <button
+          type="button"
+          onClick={() => setShowInfo(true)}
+          className="text-[11px] font-semibold text-[#8E95A2] hover:text-[#F4ECC2]"
+        >
+          So funktioniert die Liga
+        </button>
+      </footer>
+
+      {toast.text && (
+        <div className="fixed inset-x-0 bottom-4 z-50 flex justify-center px-4">
+          <div className="max-w-md">
+            <Notice tone={toast.tone}>{toast.text}</Notice>
+          </div>
+        </div>
+      )}
+
+      {recording && (
+        <RecordLeagueMatchModal
+          match={recording}
+          player1={playersById[recording.player1Id]}
+          player2={playersById[recording.player2Id]}
+          onSave={saveResult}
+          onClose={() => setRecording(null)}
+        />
+      )}
+      {memberId && playersById[memberId] && (
+        <MemberDetailModal
+          player={playersById[memberId]}
+          currentUser={me}
+          playersById={playersById}
+          activeSeason={season}
+          seasons={season ? [season] : []}
+          onClose={() => setMemberId(null)}
+        />
+      )}
+      {showProfile && <ProfileModal me={me} onClose={() => setShowProfile(false)} onSaved={reload} />}
+      {showInfo && <PlatformInfoModal onClose={() => setShowInfo(false)} />}
+    </div>
+  );
+}

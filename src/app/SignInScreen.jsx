@@ -1,0 +1,212 @@
+import { useState } from 'react';
+import { PingkongLogo } from '../components/Logo';
+import { login, register } from '../backend/auth';
+import { STT_LEVEL_OPTIONS } from '../lib/constants';
+import { toE164 } from '../lib/phone';
+import { Button, Card, Label, Notice, PinInput, Select, TextInput } from './ui';
+
+function LoginForm() {
+  const [phone, setPhone] = useState('');
+  const [pin, setPin] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setMessage('');
+    setBusy(true);
+    try {
+      await login(phone, pin);
+    } catch (error) {
+      setMessage(
+        error.attemptsLeft
+          ? `${error.message}. Noch ${error.attemptsLeft} Versuch${error.attemptsLeft === 1 ? '' : 'e'}.`
+          : error.message
+      );
+      setPin('');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form onSubmit={submit} className="space-y-3">
+      <Label htmlFor="login-phone">Telefonnummer</Label>
+      <TextInput
+        id="login-phone"
+        type="tel"
+        autoComplete="tel"
+        placeholder="079 123 45 67"
+        value={phone}
+        onChange={(e) => setPhone(e.target.value)}
+        required
+      />
+      <Label htmlFor="login-pin">PIN (6 Ziffern)</Label>
+      <PinInput id="login-pin" value={pin} onChange={setPin} required />
+      {message && <Notice tone="error">{message}</Notice>}
+      <Button type="submit" className="w-full" disabled={busy || pin.length !== 6 || !phone}>
+        {busy ? 'Anmelden …' : 'Anmelden'}
+      </Button>
+      <p className="text-center text-[11px] text-[#8E95A2]">
+        PIN vergessen? Ein Club-Admin setzt dir einen neuen.
+      </p>
+    </form>
+  );
+}
+
+function RegisterForm() {
+  const [form, setForm] = useState({
+    displayName: '',
+    phone: '',
+    sttClass: '',
+    pin: '',
+    pinRepeat: '',
+    clubCode: '',
+  });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState({ message: '', field: '' });
+  const set = (field) => (value) => setForm((f) => ({ ...f, [field]: value }));
+  const setFromEvent = (field) => (e) => set(field)(e.target.value);
+
+  const phoneValid = toE164(form.phone) !== null;
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (form.pin !== form.pinRepeat) {
+      setError({ message: 'Die beiden PINs stimmen nicht überein', field: 'pin' });
+      return;
+    }
+    setError({ message: '', field: '' });
+    setBusy(true);
+    try {
+      await register(form);
+    } catch (err) {
+      setError({ message: err.message, field: err.field || '' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form onSubmit={submit} className="space-y-3">
+      <Label htmlFor="reg-name" hint="So sehen dich die anderen in Tabelle und Spielplan.">
+        Name
+      </Label>
+      <TextInput
+        id="reg-name"
+        autoComplete="name"
+        maxLength={40}
+        value={form.displayName}
+        onChange={setFromEvent('displayName')}
+        required
+      />
+
+      <Label htmlFor="reg-phone" hint="Für das Login und für WhatsApp-Terminabsprachen.">
+        Telefonnummer
+      </Label>
+      <TextInput
+        id="reg-phone"
+        type="tel"
+        autoComplete="tel"
+        placeholder="079 123 45 67"
+        value={form.phone}
+        onChange={setFromEvent('phone')}
+        required
+      />
+      {form.phone && !phoneValid && (
+        <p className="text-[11px] text-amber-300">Bitte eine vollständige Nummer eingeben, z. B. 079 123 45 67.</p>
+      )}
+
+      <Label htmlFor="reg-stt" hint="Bestimmt deine Startliga.">
+        STT-Klassierung
+      </Label>
+      <Select id="reg-stt" value={form.sttClass} onChange={setFromEvent('sttClass')} required>
+        <option value="" disabled>
+          Bitte wählen
+        </option>
+        {STT_LEVEL_OPTIONS.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </Select>
+
+      <div className="grid grid-cols-2 gap-2">
+        <div className="space-y-1">
+          <Label htmlFor="reg-pin">PIN wählen</Label>
+          <PinInput id="reg-pin" autoComplete="new-password" value={form.pin} onChange={set('pin')} required />
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="reg-pin2">PIN wiederholen</Label>
+          <PinInput
+            id="reg-pin2"
+            autoComplete="new-password"
+            value={form.pinRepeat}
+            onChange={set('pinRepeat')}
+            required
+          />
+        </div>
+      </div>
+
+      <Label htmlFor="reg-code" hint="Bekommst du vom Club.">
+        Club-Code
+      </Label>
+      <TextInput
+        id="reg-code"
+        autoCapitalize="characters"
+        value={form.clubCode}
+        onChange={setFromEvent('clubCode')}
+        required
+      />
+
+      {error.message && <Notice tone="error">{error.message}</Notice>}
+      <Button
+        type="submit"
+        className="w-full"
+        disabled={busy || !phoneValid || form.pin.length !== 6 || form.pinRepeat.length !== 6}
+      >
+        {busy ? 'Registrieren …' : 'Registrieren'}
+      </Button>
+      <p className="text-center text-[11px] text-[#8E95A2]">
+        Neue Spieler steigen ab dem nächsten Monat in die Liga ein.
+      </p>
+    </form>
+  );
+}
+
+export function SignInScreen() {
+  const [mode, setMode] = useState('login');
+
+  return (
+    <div className="mx-auto max-w-md space-y-5 px-4 py-8">
+      <div className="flex items-center gap-3">
+        <PingkongLogo className="h-12 w-12" />
+        <div>
+          <div className="text-lg font-black tracking-[0.14em] text-[#F4ECC2] uppercase">PINGKONG</div>
+          <div className="text-xs font-bold tracking-[0.16em] text-[#DE754B] uppercase">LEAGUE</div>
+        </div>
+      </div>
+
+      <Card className="space-y-4">
+        <div className="grid grid-cols-2 gap-1 rounded-xl bg-[#14161A] p-1 ring-1 ring-[#DE754B]/25">
+          {[
+            { id: 'login', label: 'Anmelden' },
+            { id: 'register', label: 'Registrieren' },
+          ].map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setMode(t.id)}
+              className={`rounded-lg py-2 text-xs font-bold transition ${
+                mode === t.id ? 'bg-[#DE754B] text-[#060708]' : 'text-[#8E95A2] hover:text-[#F4ECC2]'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        {mode === 'login' ? <LoginForm /> : <RegisterForm />}
+      </Card>
+    </div>
+  );
+}

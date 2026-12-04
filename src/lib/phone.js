@@ -71,3 +71,23 @@ export function getWhatsAppPhoneHint(rawPhone = '') {
     text: `Gültige internationale Nummer (wa.me/${check.digitsOnly}) ✓`,
   };
 }
+
+/**
+ * Telefonnummer ins einheitliche Format +41791234567 bringen (für Login und Datenbank).
+ * Gleich wie toE164() in supabase/functions/_shared/common.ts. Liefert null, wenn ungültig.
+ */
+export function toE164(raw) {
+  let s = String(raw ?? '').trim().replace(/[\s\-./()]/g, '');
+  if (!s) return null;
+  if (s.startsWith('00')) s = '+' + s.slice(2);
+  else if (/^0\d{9}$/.test(s)) s = '+41' + s.slice(1); // Schweizer Nummer ohne Vorwahl
+  if (!s.startsWith('+')) return null;
+  s = s.replace(/^\+410/, '+41'); // +41 079… → +41 79…
+  return /^\+[1-9]\d{7,14}$/.test(s) ? s : null;
+}
+
+/** +41791234567 → +41 79 123 45 67 (nur Schweizer Nummern, andere unverändert) */
+export function formatPhone(e164) {
+  const m = /^\+41(\d{2})(\d{3})(\d{2})(\d{2})$/.exec(e164 || '');
+  return m ? `+41 ${m[1]} ${m[2]} ${m[3]} ${m[4]}` : e164 || '';
+}
