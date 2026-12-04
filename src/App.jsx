@@ -1027,7 +1027,6 @@ export default function App() {
                 players={players}
                 isCurrentUserPaused={isCurrentUserPaused}
                 onTogglePause={handleTogglePauseCurrentUser}
-                onOpenAddMember={() => setShowAddMemberModal(true)}
               />
             )}
           </div>
