@@ -1,6 +1,6 @@
 import { PlayerAvatar } from '../../components/PlayerAvatar';
 import { WhatsAppActionButton } from '../../components/WhatsApp';
-import { computeStandings } from '../../lib/league';
+import { computeStandings, promotionCandidateIndex } from '../../lib/league';
 import { getContextWhatsAppMessage } from '../../lib/whatsapp';
 
 export function LeagueStandingsTab({
@@ -18,6 +18,7 @@ export function LeagueStandingsTab({
         const rows = computeStandings(league, season.matches, playersById);
         const hasUpper = idx > 0;
         const hasLower = idx < sortedLeagues.length - 1;
+        const promotionIdx = hasUpper ? promotionCandidateIndex(rows) : -1;
 
         const leagueMatches = (season.matches || []).filter(
           (m) => m.leagueId === league.id
@@ -46,7 +47,7 @@ export function LeagueStandingsTab({
 
             <div className="divide-y divide-[#22252B]">
               {rows.map((r, pos) => {
-                const isPromotion = hasUpper && pos === 0;
+                const isPromotion = pos === promotionIdx;
                 const isRelegation = hasLower && pos === rows.length - 1 && rows.length > 1;
                 const isMe = r.playerId === currentUser.id;
 
@@ -93,6 +94,14 @@ export function LeagueStandingsTab({
                     </div>
 
                     <div className="flex shrink-0 items-center gap-2">
+                      <span
+                        className={`text-[10px] font-semibold tabular-nums ${
+                          r.meetsRequired ? 'text-[#8E95A2]' : 'text-amber-400'
+                        }`}
+                        title={`${r.played} Spiele, ${r.requiredGames} Pflichtspiele für den Aufstieg`}
+                      >
+                        {r.played}/{r.requiredGames} Sp.
+                      </span>
                       <div className="w-8 rounded-lg bg-[#111215] py-1 text-center text-xs font-black text-[#F4ECC2]">
                         {r.points}
                       </div>

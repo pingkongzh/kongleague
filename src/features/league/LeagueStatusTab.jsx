@@ -9,7 +9,6 @@ export function LeagueStatusTab({
   players,
   isCurrentUserPaused,
   onTogglePause,
-  onOpenAddMember,
 }) {
   const pausedPlayers = players.filter((p) => season.pausedPlayerIds.includes(p.id));
 
@@ -45,13 +44,6 @@ export function LeagueStatusTab({
           <span className="text-xs font-bold text-[#9CA3AF]">
             Pausierte Mitglieder ({pausedPlayers.length})
           </span>
-          <button
-            type="button"
-            onClick={onOpenAddMember}
-            className="text-xs font-bold text-[#DE754B] underline"
-          >
-            + Neues Mitglied
-          </button>
         </div>
 
         <div className="mt-3 space-y-2">
