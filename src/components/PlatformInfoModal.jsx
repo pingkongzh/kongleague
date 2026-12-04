@@ -26,9 +26,18 @@ export function PlatformInfoModal({ onClose }) {
 
         <div className="rounded-xl border border-[#DE754B]/40 bg-[#291711]/55 p-3">
           <ul className="space-y-1 text-[11px] text-[#E5E7EB]">
-            <li>• Kleine, ausgeglichene Ligen pro Kalendermonat, jeder gegen jeden</li>
-            <li>• Flexible Terminabsprache direkt per 1-Klick-WhatsApp</li>
-            <li>• Auf- &amp; Abstieg am Monatsende – und jederzeit pausierbar</li>
+            <li>• Ligen mit 3–5 Spielern pro Kalendermonat, jeder gegen jeden</li>
+            <li>• Best-of-5, 2 Punkte pro Sieg</li>
+            <li>
+              • Rangfolge: Punkte → gespielte Partien → Satzdifferenz → gewonnene Sätze →
+              direkte Begegnung → Los
+            </li>
+            <li>
+              • Am Monatsende steigt pro Liga einer auf und einer ab. Aufsteigen kann nur, wer
+              die Pflichtspiele (alle Gegner bis auf einen) gespielt hat
+            </li>
+            <li>• Wer im Monat kein Spiel hat, wird für den Folgemonat pausiert</li>
+            <li>• Termine direkt per 1-Klick-WhatsApp abmachen</li>
           </ul>
         </div>
 

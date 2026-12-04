@@ -15,7 +15,7 @@ import { LeagueStatusTab } from './features/league/LeagueStatusTab';
 import { RecordLeagueMatchModal } from './features/league/RecordLeagueMatchModal';
 import { STORAGE_KEYS } from './lib/constants';
 import { getDaysRemainingInMonth, getNextMonthLabel } from './lib/dates';
-import { computeStandings } from './lib/league';
+import { planNextMonth } from './rules/rollover';
 import { normalizeWhatsAppPhone } from './lib/phone';
 import { readStorageJson, writeStorageJson } from './lib/storage';
 import { useCloudSync } from './sync/useCloudSync';
@@ -616,45 +616,25 @@ export default function App() {
 
   const handleAdvanceMonth = () => {
     const sortedLeagues = [...activeSeason.leagues].sort((a, b) => a.tier - b.tier);
-    const standingsByTier = sortedLeagues.map((l) => ({
-      league: l,
-      rows: computeStandings(l, activeSeason.matches, playersById),
-    }));
-
-    const nextRosters = standingsByTier.map((item) => item.rows.map((r) => r.playerId));
-
-    for (let i = 0; i < standingsByTier.length - 1; i += 1) {
-      const upper = nextRosters[i];
-      const lower = nextRosters[i + 1];
-      if (upper.length >= 2 && lower.length >= 2) {
-        const relegated = upper[upper.length - 1];
-        const promoted = lower[0];
-        nextRosters[i] = [...upper.slice(0, -1), promoted];
-        nextRosters[i + 1] = [relegated, ...lower.slice(1)];
-      }
-    }
-
     const nextLabel = getNextMonthLabel(activeSeason.label);
     const nextId = `season-${Date.now()}`;
     const nextMonthStarters = players.filter((p) => p.leagueStartNextMonth);
     const nextMonthStarterIds = new Set(nextMonthStarters.map((p) => p.id));
 
-    const newLeagues = sortedLeagues.map((l, idx) => {
-      const joiningInThisTier = nextMonthStarters
-        .filter((p) =>
-          p.preferredLeagueId
-            ? p.preferredLeagueId === l.id
-            : idx === sortedLeagues.length - 1
-        )
-        .map((p) => p.id);
-
-      return {
-        id: `${nextId}-l${l.tier}`,
-        name: l.name,
-        tier: l.tier,
-        playerIds: Array.from(new Set([...nextRosters[idx], ...joiningInThisTier])),
-      };
+    // Ligaregeln: Tabelle, Auf-/Abstieg, Pausieren, Einstufung und Ausgleich
+    const plan = planNextMonth({
+      leagues: sortedLeagues.map((l) => ({ id: l.id, playerIds: l.playerIds })),
+      matches: activeSeason.matches,
+      newPlayers: nextMonthStarters.map((p) => ({ id: p.id, sttClass: p.sttClass })),
+      seed: activeSeason.id,
     });
+
+    const newLeagues = plan.leagues.map((playerIds, idx) => ({
+      id: `${nextId}-l${idx + 1}`,
+      name: `Liga ${idx + 1}`,
+      tier: idx + 1,
+      playerIds,
+    }));
 
     const newMatches = [];
     newLeagues.forEach((l) => {
@@ -678,8 +658,11 @@ export default function App() {
       shortLabel: nextLabel.slice(0, 3) + ' ' + nextLabel.slice(-2),
       status: 'active',
       leagues: newLeagues,
-      pausedPlayerIds: activeSeason.pausedPlayerIds.filter(
-        (id) => !nextMonthStarterIds.has(id)
+      pausedPlayerIds: Array.from(
+        new Set([
+          ...activeSeason.pausedPlayerIds.filter((id) => !nextMonthStarterIds.has(id)),
+          ...plan.autoPaused,
+        ])
       ),
       matches: newMatches,
     };
@@ -699,7 +682,10 @@ export default function App() {
         .map((s) => (s.id === activeSeason.id ? { ...s, status: 'completed' } : s))
         .concat(newSeason)
     );
-    showToast(`${nextLabel} mit Auf-/Abstieg gestartet!`);
+    showToast(
+      `${nextLabel} gestartet: ${plan.promoted.length} Auf-, ${plan.relegated.length} Absteiger` +
+        (plan.autoPaused.length ? `, ${plan.autoPaused.length} pausiert (0 Spiele)` : '')
+    );
   };
 
   return (
