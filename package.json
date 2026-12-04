@@ -12,7 +12,8 @@
     "db:migrate": "node scripts/db.mjs migrate",
     "db:test": "node scripts/db.mjs test",
     "db:functions": "node scripts/db.mjs functions",
-    "db:e2e": "node scripts/auth-e2e.mjs"
+    "db:e2e": "node scripts/auth-e2e.mjs",
+    "db:e2e-rollover": "node scripts/rollover-e2e.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

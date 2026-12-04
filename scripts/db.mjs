@@ -133,6 +133,12 @@ async function functions() {
   const dir = join(root, 'supabase/functions');
   const shared = readdirSync(join(dir, '_shared')).map((f) => `_shared/${f}`);
   const names = readdirSync(dir).filter((f) => !f.startsWith('_') && statSync(join(dir, f)).isDirectory());
+  const appFiles = [
+    ...readdirSync(join(root, 'src/rules'))
+      .filter((f) => f.endsWith('.js') && !f.endsWith('.test.js'))
+      .map((f) => ({ path: join(root, 'src/rules', f), name: `rules/${f}` })),
+    { path: join(root, 'src/lib/constants.js'), name: 'lib/constants.js' },
+  ];
   for (const name of names) {
     process.stdout.write(`→ ${name} … `);
     const form = new FormData();
@@ -148,6 +154,10 @@ async function functions() {
     ];
     files.forEach((file) => {
       form.append('file', new Blob([readFileSync(join(dir, file))], { type: 'application/typescript' }), file);
+    });
+    // Die Ligaregeln aus der App (src/rules) laufen auch auf dem Server, ohne Kopie im Repo
+    appFiles.forEach(({ path, name: published }) => {
+      form.append('file', new Blob([readFileSync(path)], { type: 'application/javascript' }), published);
     });
     const res = await fetch(`https://api.supabase.com/v1/projects/${ref}/functions/deploy?slug=${name}`, {
       method: 'POST',

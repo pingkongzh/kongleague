@@ -14,6 +14,10 @@ export function LeagueMatchesTab({
   isEndOfMonthReminderWindow,
   daysRemaining,
   onSelectMatchToRecord,
+  // Optional (neue App): beschreibt pro Partie Status und erlaubte Aktionen,
+  // siehe src/backend/matchState.js. Ohne diese Angabe gilt das bisherige Verhalten.
+  describeMatch,
+  onDispute,
 }) {
   const [showAllLeagues, setShowAllLeagues] = useState(false);
 
@@ -59,6 +63,16 @@ export function LeagueMatchesTab({
             const p2 = playersById[m.player2Id];
             const league = leaguesById[m.leagueId];
             const isPlayed = m.score1 !== null && m.score2 !== null;
+            const state = describeMatch
+              ? describeMatch(m)
+              : {
+                  label: isPlayed ? 'Gespielt' : 'Offen',
+                  tone: isPlayed ? 'done' : 'open',
+                  canRecord: true,
+                  recordLabel: isPlayed ? 'Korrigieren' : 'Resultat eintragen',
+                  canDispute: false,
+                  note: '',
+                };
             const opponent = m.player1Id === currentUser.id ? p2 : p1;
             const waText = opponent
               ? getContextWhatsAppMessage('league_match', currentUser, opponent, {
@@ -80,7 +94,15 @@ export function LeagueMatchesTab({
               >
                 <div className="flex items-center justify-between text-[11px] text-[#8E95A2]">
                   <span className="font-bold text-[#DE754B]">{league?.name}</span>
-                  <span>{isPlayed ? 'Gespielt' : 'Offen'}</span>
+                  <span
+                    className={
+                      state.tone === 'warn'
+                        ? 'rounded bg-amber-500/20 px-1.5 py-0.5 font-bold text-amber-300'
+                        : ''
+                    }
+                  >
+                    {state.label}
+                  </span>
                 </div>
 
                 <div className="mt-2 flex items-center justify-between gap-2">
@@ -139,18 +161,32 @@ export function LeagueMatchesTab({
                       )}
                     </>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => onSelectMatchToRecord(m)}
-                    className={`rounded-lg px-3 py-1.5 text-[11px] font-black transition ${
-                      isPlayed
-                        ? 'bg-[#252830] text-[#D1D5DB] hover:bg-[#30343E]'
-                        : 'bg-[#DE754B] text-[#060708] hover:bg-[#E78760]'
-                    }`}
-                  >
-                    {isPlayed ? 'Korrigieren' : 'Resultat eintragen'}
-                  </button>
+                  {state.canDispute && onDispute && (
+                    <button
+                      type="button"
+                      onClick={() => onDispute(m)}
+                      className="rounded-lg bg-amber-500/15 px-3 py-1.5 text-[11px] font-black text-amber-300 ring-1 ring-amber-500/40 transition hover:bg-amber-500/25"
+                    >
+                      Anfechten
+                    </button>
+                  )}
+                  {state.canRecord && (
+                    <button
+                      type="button"
+                      onClick={() => onSelectMatchToRecord(m)}
+                      className={`rounded-lg px-3 py-1.5 text-[11px] font-black transition ${
+                        isPlayed
+                          ? 'bg-[#252830] text-[#D1D5DB] hover:bg-[#30343E]'
+                          : 'bg-[#DE754B] text-[#060708] hover:bg-[#E78760]'
+                      }`}
+                    >
+                      {state.recordLabel}
+                    </button>
+                  )}
                 </div>
+                {state.note && (
+                  <p className="mt-2 text-right text-[10px] text-[#8E95A2]">{state.note}</p>
+                )}
               </div>
             );
           })}

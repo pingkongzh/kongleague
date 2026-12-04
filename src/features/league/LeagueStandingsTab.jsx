@@ -8,6 +8,8 @@ export function LeagueStandingsTab({
   playersById,
   currentUser,
   onSelectMatchToRecord,
+  // Optional (neue App): blendet „Resultat“ aus, wo man nicht eintragen darf
+  canRecordMatch,
   onSelectMember,
 }) {
   const sortedLeagues = [...season.leagues].sort((a, b) => a.tier - b.tier);
@@ -129,7 +131,10 @@ export function LeagueStandingsTab({
             <div className="space-y-2.5 border-t border-[#24272D] bg-[#14161A] p-3">
               <div>
                 <div className="mb-1.5 flex items-center justify-between text-[10px] font-black tracking-wider text-[#DE754B] uppercase">
-                  <span>Offene Partien ({openMatches.length})</span>
+                  <span>
+                    {season.status === 'completed' ? 'Nicht gespielt' : 'Offene Partien'} (
+                    {openMatches.length})
+                  </span>
                 </div>
 
                 {openMatches.length === 0 ? (
@@ -179,13 +184,15 @@ export function LeagueStandingsTab({
                               </span>
                             </button>
                           </div>
-                          <button
-                            type="button"
-                            onClick={() => onSelectMatchToRecord?.(m)}
-                            className="shrink-0 rounded-lg bg-[#DE754B] px-2.5 py-1 text-[10px] font-black text-[#060708] transition hover:bg-[#E78760]"
-                          >
-                            Resultat
-                          </button>
+                          {(!canRecordMatch || canRecordMatch(m)) && (
+                            <button
+                              type="button"
+                              onClick={() => onSelectMatchToRecord?.(m)}
+                              className="shrink-0 rounded-lg bg-[#DE754B] px-2.5 py-1 text-[10px] font-black text-[#060708] transition hover:bg-[#E78760]"
+                            >
+                              Resultat
+                            </button>
+                          )}
                         </div>
                       );
                     })}

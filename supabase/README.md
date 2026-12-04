@@ -44,6 +44,37 @@ Geheime Werte der Funktionen (Supabase Dashboard → Edge Functions → Secrets,
 |---|---|
 | `CLUB_CODE` | Club-Code für die Registrierung (Gross-/Kleinschreibung egal) |
 | `AUTH_PEPPER` | zufälliger geheimer Wert, z. B. `openssl rand -hex 32`; nach dem Start nie mehr ändern, sonst kann sich niemand mehr anmelden |
+| `ROLLOVER_SECRET` | zufälliger geheimer Wert, mit dem der stündliche Job die Funktion `rollover` aufruft (gleicher Wert im Vault als `rollover_secret`) |
+| `ALLOW_EARLY_ROLLOVER` | nur im Entwicklungsprojekt `true`: Admins dürfen einen Monat vorzeitig abschliessen |
+
+## Monatswechsel
+
+Die Serverfunktion `rollover` berechnet mit den Ligaregeln aus `src/rules` den Plan für den Folgemonat. Das sind dieselben Regeln, die App und Tests verwenden; `npm run db:functions` lädt sie mit hoch. Gespeichert wird der Plan mit `apply_month_rollover` in einem einzigen Datenbank-Schritt.
+
+Der Ablauf:
+1. Endtabellen berechnen.
+2. Wer abgemeldet ist oder 0 Spiele hat, pausiert.
+3. Auf- und Abstieg.
+4. Neue und Rückkehrer nach Klassierung einstufen.
+5. Ligen ausgleichen.
+6. Spielplan erstellen.
+7. Alter Monat abgeschlossen, alle Partien gesperrt.
+
+Sicherungen:
+- Ein zweiter Lauf für denselben Monat tut nichts.
+- Ändern sich Resultate während der Berechnung, bricht der Wechsel ab und speichert nichts.
+
+Auslöser:
+- **Automatisch:** Ein Job der Datenbank (`pg_cron`, Name `month-rollover`) ruft die Funktion jede Stunde auf. Sie wechselt nur, wenn der 1. des Folgemonats 00:00 Schweizer Zeit erreicht ist, und tut sonst nichts. Ein fehlgeschlagener Lauf wird so eine Stunde später wiederholt.
+- **Admin in der App:** Startmonat anlegen; Monat abschliessen, falls der automatische Wechsel nicht gelaufen ist.
+- **Testumgebung:** Mit dem Secret `ALLOW_EARLY_ROLLOVER=true` kann ein Admin den Monat auch vorzeitig abschliessen und so mehrere Monate hintereinander durchspielen. **Im Live-Projekt nie setzen.**
+
+Für den Job braucht es zwei Einträge im Vault (SQL-Editor, Werte nicht ins Repo):
+
+```sql
+select vault.create_secret('https://<projekt-id>.supabase.co', 'project_url');
+select vault.create_secret('<gleicher Wert wie ROLLOVER_SECRET>', 'rollover_secret');
+```
 
 Der erste Admin wird von Hand gesetzt: `update public.profiles set role = 'admin' where phone = '+41…';`
 
@@ -59,6 +90,7 @@ npm run db:migrate   # neue Migrationen einspielen
 npm run db:test      # Tests für Rechte, Fristen und Resultate
 npm run db:functions # Serverfunktionen bereitstellen
 npm run db:e2e       # Registrieren, Anmelden, Sperre und PIN-Reset von aussen testen (legt Testkonten an und löscht sie wieder)
+npm run db:e2e-rollover  # Startmonat, Resultate, vorzeitiger Monatswechsel, Auf-/Abstieg, Pausieren, stündlicher Job (nur Entwicklungsprojekt)
 ```
 
 Hinter einem Proxy braucht Node zusätzlich `NODE_USE_ENV_PROXY=1`.

@@ -1,21 +1,30 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from './client';
-import { toPlayer, toSeason } from './mapping';
+import { monthLabel, toPlayer, toSeason } from './mapping';
 
 const RELOAD_EVERY_MS = 60 * 1000;
 
 /**
- * Lädt Mitglieder und den laufenden Liga-Monat aus der Datenbank. Lädt neu,
- * wenn das Fenster wieder in den Vordergrund kommt, und jede Minute.
+ * Lädt Mitglieder, die Liste der Monate und einen Monat mit Ligen und Partien
+ * (standardmässig den laufenden). Lädt neu, wenn das Fenster wieder in den
+ * Vordergrund kommt, und jede Minute.
  */
 export function useLeagueData(userId) {
-  const [state, setState] = useState({ loading: true, error: '', profiles: [], season: null });
+  const [state, setState] = useState({
+    loading: true,
+    error: '',
+    profiles: [],
+    seasons: [],
+    season: null,
+  });
+  // null = laufender Monat (oder der neueste, falls keiner läuft)
+  const [selectedSeasonId, setSelectedSeasonId] = useState(null);
 
   const reload = useCallback(async () => {
     if (!userId) return;
     const [profiles, seasons] = await Promise.all([
       supabase.from('profiles').select('*').order('display_name'),
-      supabase.from('seasons').select('*').eq('status', 'active').limit(1),
+      supabase.from('seasons').select('*').order('month', { ascending: false }),
     ]);
     const firstError = profiles.error || seasons.error;
     if (firstError) {
@@ -23,7 +32,10 @@ export function useLeagueData(userId) {
       return;
     }
 
-    const season = seasons.data[0] || null;
+    const active = seasons.data.find((s) => s.status === 'active');
+    const season =
+      seasons.data.find((s) => s.id === selectedSeasonId) || active || seasons.data[0] || null;
+
     let leagues = [];
     let members = [];
     let matches = [];
@@ -47,9 +59,12 @@ export function useLeagueData(userId) {
       loading: false,
       error: '',
       profiles: profiles.data,
+      seasons: seasons.data.map((s) => ({ id: s.id, month: s.month, status: s.status, label: monthLabel(s.month) })),
+      // Laufender Monat (nur Kopfdaten und Fristen), unabhängig vom angezeigten Monat
+      activeSeason: active ? toSeason(active, [], [], [], profiles.data) : null,
       season: toSeason(season, leagues, members, matches, profiles.data),
     });
-  }, [userId]);
+  }, [userId, selectedSeasonId]);
 
   useEffect(() => {
     reload();
@@ -66,5 +81,5 @@ export function useLeagueData(userId) {
   const playersById = useMemo(() => Object.fromEntries(players.map((p) => [p.id, p])), [players]);
   const me = playersById[userId] || null;
 
-  return { ...state, players, playersById, me, reload };
+  return { ...state, players, playersById, me, reload, selectSeason: setSelectedSeasonId };
 }

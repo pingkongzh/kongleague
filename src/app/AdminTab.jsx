@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { adminUpdateProfile, startFirstMonth } from '../backend/actions';
+import { adminUpdateProfile, resetResult, triggerRollover } from '../backend/actions';
+import { backendConfig } from '../backend/config';
 import { resetPin } from '../backend/auth';
 import { WhatsAppActionButton } from '../components/WhatsApp';
 import { formatPhone, toE164 } from '../lib/phone';
@@ -124,47 +125,171 @@ function MemberRow({ player, isMe, onChanged, onMessage }) {
   );
 }
 
-export function AdminTab({ me, players, season, onChanged }) {
-  const [message, setMessage] = useState({ tone: '', text: '' });
-  const [busy, setBusy] = useState(false);
-  const activeCount = players.filter((p) => p.status === 'active').length;
+function DisputedMatches({ season, playersById, onDecide, onChanged, onMessage }) {
+  const disputed = (season?.matches || []).filter((m) => m.status === 'disputed');
+  const [busyId, setBusyId] = useState(null);
+  if (!season || season.status !== 'active') return null;
 
-  const start = async () => {
-    setBusy(true);
-    setMessage({ tone: '', text: '' });
+  const reset = async (m) => {
+    setBusyId(m.id);
     try {
-      const result = await startFirstMonth(players);
-      setMessage({
-        tone: 'success',
-        text: `Startmonat angelegt: ${result.playerCount} Spieler in ${result.leagueCount} Ligen`,
-      });
+      await resetResult(m.id);
+      onMessage({ tone: 'success', text: 'Resultat zurückgesetzt, die Partie ist wieder offen' });
       onChanged();
     } catch (error) {
-      setMessage({ tone: 'error', text: error.message });
+      onMessage({ tone: 'error', text: error.message });
     } finally {
-      setBusy(false);
+      setBusyId(null);
     }
   };
 
   return (
-    <div className="space-y-4">
-      {message.text && <Notice tone={message.tone}>{message.text}</Notice>}
-
-      {!season && (
-        <Card className="space-y-2">
-          <div className="text-xs font-black tracking-wide text-[#DE754B] uppercase">Startmonat</div>
-          <p className="text-xs text-[#E5E7EB]">
-            Noch läuft kein Liga-Monat. Hier verteilst du alle {activeCount} angemeldeten Mitglieder nach
-            Klassierung auf Ligen zu 3–5 Spielern und erstellst den Spielplan für diesen Monat.
-          </p>
-          <p className="text-[11px] text-[#8E95A2]">
-            Übergangslösung zum Testen: Ab Phase 5 läuft der Monatswechsel automatisch auf dem Server.
-          </p>
-          <Button onClick={start} disabled={busy || activeCount < 3}>
-            Startmonat anlegen
-          </Button>
-        </Card>
+    <Card className="space-y-2">
+      <div className="text-xs font-black tracking-wide text-[#DE754B] uppercase">
+        Angefochtene Resultate ({disputed.length})
+      </div>
+      {disputed.length === 0 ? (
+        <p className="text-xs text-[#8E95A2]">Keine offenen Anfechtungen.</p>
+      ) : (
+        <ul className="divide-y divide-[#24272D]">
+          {disputed.map((m) => (
+            <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+              <div className="text-xs text-[#E5E7EB]">
+                <strong>{playersById[m.player1Id]?.nickname}</strong> {m.score1} : {m.score2}{' '}
+                <strong>{playersById[m.player2Id]?.nickname}</strong>
+                <div className="text-[11px] text-[#8E95A2]">
+                  angefochten von {playersById[m.disputedBy]?.nickname || 'Gegner'}
+                </div>
+              </div>
+              <div className="flex gap-1.5">
+                <Button className="px-2.5 py-1.5 text-[11px]" onClick={() => onDecide(m)}>
+                  Entscheiden
+                </Button>
+                <Button
+                  variant="secondary"
+                  className="px-2.5 py-1.5 text-[11px]"
+                  disabled={busyId === m.id}
+                  onClick={() => reset(m)}
+                >
+                  Zurücksetzen
+                </Button>
+              </div>
+            </li>
+          ))}
+        </ul>
       )}
+    </Card>
+  );
+}
+
+function MonthControl({ activeSeason, activeCount, onChanged, onMessage }) {
+  const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const early = backendConfig.isDevProject;
+
+  const run = async () => {
+    setBusy(true);
+    onMessage({ tone: '', text: '' });
+    try {
+      const result = await triggerRollover({ force: Boolean(activeSeason) && early });
+      if (result.status === 'done') {
+        onMessage({
+          tone: 'success',
+          text:
+            result.kind === 'start'
+              ? `Startmonat angelegt: ${result.players} Spieler in ${result.leagues} Ligen`
+              : `Neuer Monat gestartet: ${result.players} Spieler in ${result.leagues} Ligen · ` +
+                `${result.promoted} Auf-, ${result.relegated} Absteiger, ${result.autoPaused} pausiert (0 Spiele)`,
+        });
+      } else if (result.status === 'not_due') {
+        onMessage({ tone: 'info', text: 'Der Monat ist noch nicht vorbei. Der Wechsel läuft automatisch am 1. um 00:00.' });
+      } else {
+        onMessage({ tone: 'info', text: result.reason || 'Nichts zu tun' });
+      }
+      onChanged();
+    } catch (error) {
+      onMessage({ tone: 'error', text: error.message });
+    } finally {
+      setBusy(false);
+      setConfirming(false);
+    }
+  };
+
+  if (!activeSeason) {
+    return (
+      <Card className="space-y-2">
+        <div className="text-xs font-black tracking-wide text-[#DE754B] uppercase">Startmonat</div>
+        <p className="text-xs text-[#E5E7EB]">
+          Noch läuft kein Liga-Monat. Hier verteilst du alle {activeCount} angemeldeten Mitglieder nach
+          Klassierung auf Ligen zu 3–5 Spielern und erstellst den Spielplan für diesen Monat.
+        </p>
+        <Button onClick={run} disabled={busy || activeCount < 3}>
+          Startmonat anlegen
+        </Button>
+        {activeCount < 3 && <p className="text-[11px] text-[#8E95A2]">Dafür braucht es mindestens 3 Mitglieder.</p>}
+      </Card>
+    );
+  }
+
+  return (
+    <Card className="space-y-2">
+      <div className="text-xs font-black tracking-wide text-[#DE754B] uppercase">
+        Monatswechsel {activeSeason.label}
+      </div>
+      <p className="text-xs text-[#E5E7EB]">
+        Der Wechsel läuft automatisch am 1. um 00:00: Endtabelle, Auf- und Abstieg, Pausieren bei 0
+        Spielen, Neue einstufen, Ligen ausgleichen, neuer Spielplan.
+      </p>
+      {early ? (
+        <p className="text-[11px] text-amber-300">
+          Testversion: Du kannst den Monat hier vorzeitig abschliessen und so mehrere Monate
+          hintereinander durchspielen.
+        </p>
+      ) : (
+        <p className="text-[11px] text-[#8E95A2]">
+          Von Hand nur nötig, falls der automatische Wechsel nicht gelaufen ist.
+        </p>
+      )}
+      {confirming ? (
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={run} disabled={busy}>
+            {busy ? 'Läuft …' : `Ja, ${activeSeason.label} abschliessen`}
+          </Button>
+          <Button variant="secondary" onClick={() => setConfirming(false)} disabled={busy}>
+            Abbrechen
+          </Button>
+        </div>
+      ) : (
+        <Button variant="secondary" onClick={() => setConfirming(true)}>
+          Monat jetzt abschliessen
+        </Button>
+      )}
+    </Card>
+  );
+}
+
+export function AdminTab({ me, players, playersById, season, activeSeason, onDecide, onChanged }) {
+  const [message, setMessage] = useState({ tone: '', text: '' });
+  const activeCount = players.filter((p) => p.status === 'active').length;
+
+  return (
+    <div className="space-y-4">
+      {message.text && <Notice tone={message.tone === 'info' ? 'info' : message.tone}>{message.text}</Notice>}
+
+      <MonthControl
+        activeSeason={activeSeason}
+        activeCount={activeCount}
+        onChanged={onChanged}
+        onMessage={setMessage}
+      />
+
+      <DisputedMatches
+        season={season?.status === 'active' ? season : null}
+        playersById={playersById}
+        onDecide={onDecide}
+        onChanged={onChanged}
+        onMessage={setMessage}
+      />
 
       <Card>
         <div className="text-xs font-black tracking-wide text-[#DE754B] uppercase">
