@@ -1,0 +1,48 @@
+name: Change Request
+description: Änderung oder neue Funktion für KongLeague anfragen
+title: "[CR] "
+labels: ["change-request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Beschreibe kurz und konkret, was sich ändern soll. Screenshots helfen sehr!
+  - type: textarea
+    id: was
+    attributes:
+      label: Was soll sich ändern?
+      description: Beschreibe die gewünschte Änderung.
+      placeholder: "z. B. Die Tabelle soll nach Punkten sortiert werden statt nach Namen."
+    validations:
+      required: true
+  - type: input
+    id: wo
+    attributes:
+      label: Wo in der App?
+      description: Seite, Bereich oder Button.
+      placeholder: "z. B. Rangliste, Spieler-Detailseite"
+  - type: textarea
+    id: warum
+    attributes:
+      label: Warum?
+      description: Welches Problem löst das, oder was ist der Nutzen?
+  - type: textarea
+    id: aktuell
+    attributes:
+      label: Aktuelles Verhalten (falls Fehler)
+      description: Was passiert jetzt, und wie kann man es nachstellen?
+  - type: dropdown
+    id: prio
+    attributes:
+      label: Priorität
+      options:
+        - Niedrig
+        - Mittel
+        - Hoch
+    validations:
+      required: true
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots / Skizzen
+      description: Bilder einfach hier hineinziehen oder einfügen.
