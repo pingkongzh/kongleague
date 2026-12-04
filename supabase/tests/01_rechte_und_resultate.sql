@@ -15,6 +15,7 @@ declare
   m13 uuid;
   m23 uuid;
   v_n integer;
+  i integer;
   v_row public.matches;
   v_text text;
   d record;
@@ -148,15 +149,35 @@ begin
     insert into public.profiles (id, display_name, phone, role)
     values (v_p1, 'Doppelt', '+41790000099', 'player');
     raise exception 'FAIL';
-  exception when unique_violation then null;
+  exception when insufficient_privilege then null;
+  end;
+  v_ok := array_append(v_ok, 'Profile legt nur die Registrierung an, Mitglieder nicht direkt');
+
+  begin
+    update public.profiles set phone = '+41790000077' where id = v_p1;
+    raise exception 'FAIL';
+  exception when others then
+    assert sqlerrm like '%Telefonnummer kann nur ein Admin%', 'Nummer: ' || sqlerrm;
   end;
   begin
-    insert into public.profiles (id, display_name, phone, role)
-    values (gen_random_uuid(), 'Fremd', '+41790000098', 'player');
+    update public.profiles set must_change_pin = true where id = v_p1;
+    raise exception 'FAIL';
+  exception when others then
+    assert sqlerrm like 'Nur Admins können einen neuen PIN%', 'PIN-Pflicht: ' || sqlerrm;
+  end;
+  v_ok := array_append(v_ok, 'Telefonnummer (= Login) und PIN-Pflicht ändern nur Admins');
+
+  begin
+    perform public.login_record_attempt('+41790000002', false);
     raise exception 'FAIL';
   exception when insufficient_privilege then null;
   end;
-  v_ok := array_append(v_ok, 'Mitglieder können nur ihr eigenes Profil anlegen');
+  begin
+    perform public.login_lock_seconds('+41790000002');
+    raise exception 'FAIL';
+  exception when insufficient_privilege then null;
+  end;
+  v_ok := array_append(v_ok, 'Mitglieder kommen nicht an die Login-Sperre heran');
 
   update public.profiles set status = 'paused' where id = v_p1;
   get diagnostics v_n = row_count;
@@ -339,6 +360,23 @@ begin
     assert sqlerrm like '%abgeschlossen%', 'abgeschlossen: ' || sqlerrm;
   end;
   v_ok := array_append(v_ok, 'Abgeschlossene Monate bleiben unverändert lesbar');
+
+  -- ------------------------------------------------------------------
+  -- Sperre nach Fehlversuchen (wird von der Serverfunktion „login“ benutzt)
+  -- ------------------------------------------------------------------
+  perform pg_temp.as_system();
+  for i in 1..4 loop
+    perform public.login_record_attempt('+41790000002', false);
+  end loop;
+  assert public.login_lock_seconds('+41790000002') = 0, 'nach 4 Fehlversuchen nicht gesperrt';
+  assert public.login_record_attempt('+41790000002', false) = 5, '5. Fehlversuch';
+  assert public.login_lock_seconds('+41790000002') between 890 and 900, 'nach 5 Fehlversuchen 15 min gesperrt';
+  update private.login_attempts set locked_until = now() - interval '1 second' where phone = '+41790000002';
+  assert public.login_record_attempt('+41790000002', false) = 1, 'nach Ablauf der Sperre neu zählen';
+  assert public.login_lock_seconds('+41790000002') = 0, 'nach Ablauf nicht mehr gesperrt';
+  perform public.login_record_attempt('+41790000002', true);
+  assert not exists (select 1 from private.login_attempts where phone = '+41790000002'), 'Erfolg setzt zurück';
+  v_ok := array_append(v_ok, 'Nach 5 Fehlversuchen ist eine Nummer 15 Minuten gesperrt, ein Erfolg setzt zurück');
 
   perform pg_temp.as_system();
   raise exception 'TESTS_OK %', to_json(v_ok);

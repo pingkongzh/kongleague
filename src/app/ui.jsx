@@ -1,0 +1,77 @@
+// Kleine gemeinsame Bausteine der neuen Oberfläche, im Stil der bisherigen App.
+
+export function Card({ children, className = '' }) {
+  return (
+    <div className={`rounded-2xl border border-[#24272D] bg-[#181A1E] p-4 ${className}`}>{children}</div>
+  );
+}
+
+export function Label({ htmlFor, children, hint }) {
+  return (
+    <label htmlFor={htmlFor} className="block space-y-1">
+      <span className="text-xs font-bold text-[#F4ECC2]">{children}</span>
+      {hint && <span className="block text-[11px] text-[#8E95A2]">{hint}</span>}
+    </label>
+  );
+}
+
+const inputClass =
+  'w-full rounded-xl border border-[#2B2F37] bg-[#0C0D10] px-3 py-2.5 text-base text-[#F3F4F6] outline-none transition focus:border-[#DE754B]';
+
+export function TextInput(props) {
+  return <input {...props} className={`${inputClass} ${props.className || ''}`} />;
+}
+
+export function Select({ children, ...props }) {
+  return (
+    <select {...props} className={inputClass}>
+      {children}
+    </select>
+  );
+}
+
+/** 6-stelliger PIN: nur Ziffern, Zifferntastatur auf dem Handy. */
+export function PinInput({ value, onChange, ...props }) {
+  return (
+    <input
+      {...props}
+      type="password"
+      inputMode="numeric"
+      autoComplete={props.autoComplete || 'current-password'}
+      pattern="\d{6}"
+      maxLength={6}
+      value={value}
+      onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 6))}
+      className={`${inputClass} tracking-[0.5em]`}
+    />
+  );
+}
+
+export function Button({ variant = 'primary', className = '', ...props }) {
+  const styles = {
+    primary: 'bg-[#DE754B] text-[#060708] hover:bg-[#E8875F] disabled:opacity-50',
+    secondary:
+      'bg-[#14161A] text-[#F4ECC2] ring-1 ring-[#2B2F37] hover:ring-[#DE754B] disabled:opacity-50',
+    danger: 'bg-rose-500/15 text-rose-300 ring-1 ring-rose-500/40 hover:bg-rose-500/25',
+  };
+  return (
+    <button
+      type="button"
+      {...props}
+      className={`rounded-xl px-4 py-2.5 text-sm font-black transition ${styles[variant]} ${className}`}
+    />
+  );
+}
+
+export function Notice({ tone = 'info', children }) {
+  const styles = {
+    info: 'border-[#DE754B]/35 bg-[#291711]/60 text-[#F4ECC2]',
+    error: 'border-rose-500/40 bg-rose-500/10 text-rose-200',
+    success: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200',
+  };
+  return (
+    <div role={tone === 'error' ? 'alert' : 'status'} className={`rounded-xl border px-3 py-2 text-xs ${styles[tone]}`}>
+      {children}
+    </div>
+  );
+}
