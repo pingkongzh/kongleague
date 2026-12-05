@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { submitResult } from '../backend/actions';
+import { disputeResult, submitResult } from '../backend/actions';
+import { matchState } from '../backend/matchState';
+import { monthPhase } from '../rules/deadlines';
 import { backendConfig } from '../backend/config';
 import { PingkongLogo } from '../components/Logo';
 import { MemberDetailModal } from '../components/MemberDetailModal';
@@ -12,6 +14,57 @@ import { AdminTab } from './AdminTab';
 import { MonthTab } from './MonthTab';
 import { ProfileModal } from './ProfileModal';
 import { Card, Notice } from './ui';
+
+function SeasonPicker({ seasons, season, onSelect }) {
+  if (seasons.length < 2) return null;
+  return (
+    <label className="flex items-center justify-between gap-2 text-xs text-[#8E95A2]">
+      <span>Monat</span>
+      <select
+        value={season?.id || ''}
+        onChange={(e) => onSelect(e.target.value)}
+        className="rounded-lg border border-[#2B2F37] bg-[#0C0D10] px-2 py-1.5 text-xs text-[#F3F4F6]"
+      >
+        {seasons.map((s) => (
+          <option key={s.id} value={s.id}>
+            {s.label}
+            {s.status === 'active' ? ' (läuft)' : ''}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+/** Ab dem 20.: Planung für den Folgemonat, Warnung bei 0 Spielen. */
+function PlanningBanner({ activeSeason, season, me }) {
+  if (!activeSeason) return null;
+  const phase = monthPhase(new Date(), activeSeason.deadlines);
+  if (phase === 'open') return null;
+  const [year, month] = activeSeason.month.split('-').map(Number);
+  const nextLabel = new Intl.DateTimeFormat('de-CH', { month: 'long' }).format(new Date(year, month, 1));
+  const myGames =
+    season?.id === activeSeason.id
+      ? season.matches.filter(
+          (m) => m.score1 !== null && (m.player1Id === me.id || m.player2Id === me.id)
+        ).length
+      : null;
+  const inLeague = season?.leagues.some((l) => l.playerIds.includes(me.id));
+  return (
+    <Notice>
+      <strong>Planung für {nextLabel} läuft.</strong>{' '}
+      {phase === 'planning'
+        ? 'An- und Abmelden geht bis zum vorletzten Tag um 20:00.'
+        : 'Der Kader für den nächsten Monat steht fest.'}
+      {inLeague && myGames === 0 && me.status === 'active' && (
+        <span className="mt-1 block text-amber-300">
+          Du hast diesen Monat noch kein Spiel eingetragen. Ohne Spiel wirst du für {nextLabel}{' '}
+          automatisch pausiert.
+        </span>
+      )}
+    </Notice>
+  );
+}
 
 function NoSeason({ me }) {
   return (
@@ -26,7 +79,7 @@ function NoSeason({ me }) {
 }
 
 export function MainScreen({ data }) {
-  const { me, players, playersById, season, reload } = data;
+  const { me, players, playersById, season, activeSeason, seasons, selectSeason, reload } = data;
   const [tab, setTab] = useState('matches');
   const [recording, setRecording] = useState(null);
   const [memberId, setMemberId] = useState(null);
@@ -48,6 +101,24 @@ export function MainScreen({ data }) {
     { id: 'month', label: 'Monat' },
     ...(isAdmin ? [{ id: 'admin', label: 'Admin' }] : []),
   ];
+
+  const describeMatch = (m) => matchState(m, { me, season });
+
+  const openRecord = (m) => {
+    if (describeMatch(m).canRecord) setRecording(m);
+    else setToast({ tone: 'error', text: 'Diese Partie kannst du gerade nicht eintragen oder ändern' });
+  };
+
+  const dispute = async (m) => {
+    if (!window.confirm('Resultat anfechten? Ein Admin entscheidet dann über das Resultat.')) return;
+    try {
+      await disputeResult(m.id);
+      setToast({ tone: 'success', text: 'Resultat angefochten, ein Admin entscheidet' });
+      reload();
+    } catch (error) {
+      setToast({ tone: 'error', text: error.message });
+    }
+  };
 
   const saveResult = async (matchId, score1, score2) => {
     try {
@@ -74,7 +145,7 @@ export function MainScreen({ data }) {
             <div>
               <div className="text-sm font-black tracking-[0.14em] text-[#F4ECC2] uppercase">PINGKONG</div>
               <div className="text-[10px] font-bold tracking-[0.16em] text-[#DE754B] uppercase">
-                LEAGUE{season ? ` · ${season.label}` : ''}
+                LEAGUE{activeSeason ? ` · ${activeSeason.label}` : ''}
               </div>
             </div>
           </div>
@@ -91,6 +162,7 @@ export function MainScreen({ data }) {
 
       <main className="mx-auto max-w-2xl space-y-4 px-4 pt-4">
         {data.error && <Notice tone="error">Daten konnten nicht geladen werden: {data.error}</Notice>}
+        <PlanningBanner activeSeason={activeSeason} season={season} me={me} />
 
         <div
           className={`grid gap-1 rounded-xl bg-[#14161A] p-1 ring-1 ring-[#DE754B]/25 ${
@@ -111,6 +183,13 @@ export function MainScreen({ data }) {
           ))}
         </div>
 
+        {(tab === 'matches' || tab === 'standings') && (
+          <SeasonPicker seasons={seasons} season={season} onSelect={selectSeason} />
+        )}
+        {(tab === 'matches' || tab === 'standings') && season && season.status !== 'active' && (
+          <Notice>Du siehst den abgeschlossenen Monat {season.label}. Resultate sind gesperrt.</Notice>
+        )}
+
         {tab === 'matches' &&
           (season ? (
             <LeagueMatchesTab
@@ -119,7 +198,9 @@ export function MainScreen({ data }) {
               playersById={playersById}
               isEndOfMonthReminderWindow={daysRemaining <= 3}
               daysRemaining={daysRemaining}
-              onSelectMatchToRecord={setRecording}
+              onSelectMatchToRecord={openRecord}
+              describeMatch={describeMatch}
+              onDispute={dispute}
             />
           ) : (
             <NoSeason me={me} />
@@ -131,16 +212,27 @@ export function MainScreen({ data }) {
               season={season}
               playersById={playersById}
               currentUser={me}
-              onSelectMatchToRecord={setRecording}
+              onSelectMatchToRecord={openRecord}
+              canRecordMatch={(m) => describeMatch(m).canRecord}
               onSelectMember={setMemberId}
             />
           ) : (
             <NoSeason me={me} />
           ))}
 
-        {tab === 'month' && <MonthTab season={season} me={me} players={players} onChanged={reload} />}
+        {tab === 'month' && <MonthTab season={activeSeason} me={me} players={players} onChanged={reload} />}
 
-        {tab === 'admin' && isAdmin && <AdminTab me={me} players={players} season={season} onChanged={reload} />}
+        {tab === 'admin' && isAdmin && (
+          <AdminTab
+            me={me}
+            players={players}
+            playersById={playersById}
+            season={season}
+            activeSeason={activeSeason}
+            onDecide={setRecording}
+            onChanged={reload}
+          />
+        )}
       </main>
 
       <footer className="mx-auto mt-10 max-w-2xl border-t border-[#1D2026] px-4 pt-4">

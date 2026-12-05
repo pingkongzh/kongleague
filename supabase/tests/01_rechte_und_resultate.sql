@@ -125,7 +125,8 @@ begin
   -- Profile
   -- ------------------------------------------------------------------
   perform pg_temp.as_user(v_p1);
-  select count(*) into v_n from public.profiles where phone is not null;
+  select count(*) into v_n from public.profiles
+  where phone is not null and id = any(array[v_admin, v_p1, v_p2, v_p3, v_outsider]);
   assert v_n = 5, 'Mitglied sieht alle Profile: ' || v_n;
   v_ok := array_append(v_ok, 'Mitglieder sehen alle Profile mit Telefonnummer');
 
