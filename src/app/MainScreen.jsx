@@ -13,6 +13,7 @@ import { getDaysRemainingInMonth } from '../lib/dates';
 import { AdminTab } from './AdminTab';
 import { MonthTab } from './MonthTab';
 import { ProfileModal } from './ProfileModal';
+import { TestBanner, TestPlayerSwitcher } from './TestPlayerSwitcher';
 import { Card, Notice } from './ui';
 
 function SeasonPicker({ seasons, season, onSelect }) {
@@ -85,6 +86,7 @@ export function MainScreen({ data }) {
   const [memberId, setMemberId] = useState(null);
   const [showProfile, setShowProfile] = useState(false);
   const [showInfo, setShowInfo] = useState(false);
+  const [showSwitcher, setShowSwitcher] = useState(false);
   const [toast, setToast] = useState({ tone: '', text: '' });
 
   useEffect(() => {
@@ -133,11 +135,7 @@ export function MainScreen({ data }) {
 
   return (
     <div className="pb-16">
-      {backendConfig.isDevProject && (
-        <div className="bg-amber-400/15 px-4 py-1 text-center text-[11px] font-bold text-amber-200">
-          Testversion · Entwicklungsdatenbank, keine echten Club-Daten
-        </div>
-      )}
+      {backendConfig.isDevProject && <TestBanner onSwitch={() => setShowSwitcher(true)} />}
       <header className="sticky top-0 z-30 border-b border-[#22252B] bg-[#060708]/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 py-2.5">
           <div className="flex items-center gap-2.5">
@@ -274,6 +272,9 @@ export function MainScreen({ data }) {
       )}
       {showProfile && <ProfileModal me={me} onClose={() => setShowProfile(false)} onSaved={reload} />}
       {showInfo && <PlatformInfoModal onClose={() => setShowInfo(false)} />}
+      {showSwitcher && backendConfig.isDevProject && (
+        <TestPlayerSwitcher me={me} players={players} onClose={() => setShowSwitcher(false)} />
+      )}
     </div>
   );
 }

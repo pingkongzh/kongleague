@@ -38,3 +38,10 @@ export async function changePin(userId, newPin) {
 export async function resetPin(profileId) {
   return callFunction('admin-reset-pin', { profileId });
 }
+
+/** NUR TESTVERSION: als anderes Mitglied anmelden, ohne PIN (Serverfunktion „test-login“). */
+export async function testSwitchTo(profileId) {
+  const { session } = await callFunction('test-login', { profileId });
+  const { error } = await supabase.auth.setSession(session);
+  if (error) throw error;
+}

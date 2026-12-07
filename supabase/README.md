@@ -45,6 +45,7 @@ Geheime Werte der Funktionen (Supabase Dashboard → Edge Functions → Secrets,
 | `CLUB_CODE` | Club-Code für die Registrierung (Gross-/Kleinschreibung egal) |
 | `AUTH_PEPPER` | zufälliger geheimer Wert, z. B. `openssl rand -hex 32`; nach dem Start nie mehr ändern, sonst kann sich niemand mehr anmelden |
 | `ROLLOVER_SECRET` | zufälliger geheimer Wert, mit dem der stündliche Job die Funktion `rollover` aufruft (gleicher Wert im Vault als `rollover_secret`) |
+| `ALLOW_TEST_LOGIN` | nur im Entwicklungsprojekt `true`: Test-Funktion „Spieler wechseln“ (Serverfunktion `test-login`, Anmelden als anderes Mitglied ohne PIN). **Im Live-Projekt nie setzen.** |
 | `ALLOW_EARLY_ROLLOVER` | nur im Entwicklungsprojekt `true`: Admins dürfen einen Monat vorzeitig abschliessen |
 
 ## Monatswechsel
