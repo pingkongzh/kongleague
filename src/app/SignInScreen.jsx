@@ -31,7 +31,7 @@ function LoginForm() {
 
   return (
     <form onSubmit={submit} className="space-y-3">
-      <Label htmlFor="login-phone">Telefonnummer</Label>
+      <Label htmlFor="login-phone">WhatsApp-Nummer</Label>
       <TextInput
         id="login-phone"
         type="tel"
@@ -41,7 +41,7 @@ function LoginForm() {
         onChange={(e) => setPhone(e.target.value)}
         required
       />
-      <Label htmlFor="login-pin">PIN (6 Ziffern)</Label>
+      <Label htmlFor="login-pin">PIN (6-stellig)</Label>
       <PinInput id="login-pin" value={pin} onChange={setPin} required />
       {message && <Notice tone="error">{message}</Notice>}
       <Button type="submit" className="w-full" disabled={busy || pin.length !== 6 || !phone}>
@@ -90,7 +90,7 @@ function RegisterForm() {
   return (
     <form onSubmit={submit} className="space-y-3">
       <Label htmlFor="reg-name" hint="So sehen dich die anderen in Tabelle und Spielplan.">
-        Name
+        Nickname
       </Label>
       <TextInput
         id="reg-name"
@@ -101,8 +101,8 @@ function RegisterForm() {
         required
       />
 
-      <Label htmlFor="reg-phone" hint="Für das Login und für WhatsApp-Terminabsprachen.">
-        Telefonnummer
+      <Label htmlFor="reg-phone" hint="Für Terminabsprachen per WhatsApp und als Login.">
+        WhatsApp-Nummer
       </Label>
       <TextInput
         id="reg-phone"
@@ -117,8 +117,8 @@ function RegisterForm() {
         <p className="text-[11px] text-amber-300">Bitte eine vollständige Nummer eingeben, z. B. 079 123 45 67.</p>
       )}
 
-      <Label htmlFor="reg-stt" hint="Bestimmt deine Startliga.">
-        STT-Klassierung
+      <Label htmlFor="reg-stt" hint="STT-Klassierung oder Selbsteinschätzung. Bestimmt deine Startliga.">
+        Dein Level
       </Label>
       <Select id="reg-stt" value={form.sttClass} onChange={setFromEvent('sttClass')} required>
         <option value="" disabled>
@@ -131,9 +131,10 @@ function RegisterForm() {
         ))}
       </Select>
 
+      <p className="text-[11px] text-[#8E95A2]">Dein PIN besteht aus genau 6 Ziffern, z. B. 482915.</p>
       <div className="grid grid-cols-2 gap-2">
         <div className="space-y-1">
-          <Label htmlFor="reg-pin">PIN wählen</Label>
+          <Label htmlFor="reg-pin">PIN wählen (6-stellig)</Label>
           <PinInput id="reg-pin" autoComplete="new-password" value={form.pin} onChange={set('pin')} required />
         </div>
         <div className="space-y-1">

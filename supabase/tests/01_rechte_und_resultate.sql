@@ -49,6 +49,10 @@ begin
   -- ------------------------------------------------------------------
   -- Testdaten (als System)
   -- ------------------------------------------------------------------
+  -- Ein laufender Testmonat in der Entwicklungsdatenbank stört nicht: Er wird
+  -- nur innerhalb dieses Blocks abgeschlossen und danach zurückgerollt.
+  update public.seasons set status = 'completed' where status = 'active';
+
   insert into auth.users (id, aud, role, phone, created_at, updated_at)
   select u, 'authenticated', 'authenticated', p, now(), now()
   from unnest(

@@ -222,6 +222,19 @@ describe('Ausgleich', () => {
     ]);
   });
 
+  it('unter 3 Spielern insgesamt gibt es keine Liga, niemand wird deswegen pausiert', () => {
+    const result = plan([league('l1', ['a1', 'a2', 'a3'], { skip: ['a3'] })], { pausedIds: ['a2'] });
+    // a1 bleibt als Einziger übrig: keine Ein-Personen-Liga
+    expect(result.leagues).toEqual([]);
+    expect(result.autoPaused).toEqual(['a3']);
+  });
+
+  it('ein Monat ohne Liga: die Angemeldeten starten im Folgemonat nach Klassierung', () => {
+    const newPlayers = ['A16+', 'D1', 'C8'].map((sttClass, i) => ({ id: `p${i}`, sttClass }));
+    expect(planNextMonth({ leagues: [], matches: [], newPlayers: newPlayers.slice(0, 2) }).leagues).toEqual([]);
+    expect(planNextMonth({ leagues: [], matches: [], newPlayers }).leagues).toEqual([['p0', 'p2', 'p1']]);
+  });
+
   it('leere Ligen fallen weg', () => {
     expect(balance([['a', 'b', 'c'], [], ['d', 'e', 'f']])).toEqual([
       ['a', 'b', 'c'],
@@ -256,7 +269,7 @@ describe('Ausgleich', () => {
       expect(new Set(placed).size).toBe(placed.length); // niemand doppelt
       const expected = all.length - new Set([...pausedIds, ...result.autoPaused]).size + newPlayers.length -
         newPlayers.filter((p) => pausedIds.includes(p.id)).length;
-      expect(placed).toHaveLength(expected); // niemand verloren
+      expect(placed).toHaveLength(expected >= 3 ? expected : 0); // niemand verloren
       if (placed.length >= 3) {
         result.leagues.forEach((l) => {
           expect(l.length).toBeGreaterThanOrEqual(3);

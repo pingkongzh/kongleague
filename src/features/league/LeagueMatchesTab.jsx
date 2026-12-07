@@ -18,6 +18,9 @@ export function LeagueMatchesTab({
   // siehe src/backend/matchState.js. Ohne diese Angabe gilt das bisherige Verhalten.
   describeMatch,
   onDispute,
+  // Optional (neue App): pro Spieler nur Nickname und Level, Namen öffnen das Profil
+  compactPlayers = false,
+  onSelectMember,
 }) {
   const [showAllLeagues, setShowAllLeagues] = useState(false);
 
@@ -107,14 +110,21 @@ export function LeagueMatchesTab({
 
                 <div className="mt-2 flex items-center justify-between gap-2">
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-extrabold text-[#F3F4F6]">
-                      {p1?.nickname}
-                    </div>
+                    {onSelectMember && p1 ? (
+                      <button
+                        type="button"
+                        onClick={() => onSelectMember(p1.id)}
+                        className="max-w-full truncate text-sm font-extrabold text-[#F3F4F6] underline decoration-[#DE754B]/45 underline-offset-2"
+                      >
+                        {p1.nickname}
+                      </button>
+                    ) : (
+                      <div className="truncate text-sm font-extrabold text-[#F3F4F6]">
+                        {p1?.nickname}
+                      </div>
+                    )}
                     <div className="mt-0.5">
-                      <PlayerBadge
-                        player={p1}
-                        season={season}
-                      />
+                      <PlayerBadge player={p1} season={season} minimal={compactPlayers} />
                     </div>
                   </div>
 
@@ -129,14 +139,21 @@ export function LeagueMatchesTab({
                   </div>
 
                   <div className="min-w-0 flex-1 text-right">
-                    <div className="truncate text-sm font-extrabold text-[#F3F4F6]">
-                      {p2?.nickname}
-                    </div>
+                    {onSelectMember && p2 ? (
+                      <button
+                        type="button"
+                        onClick={() => onSelectMember(p2.id)}
+                        className="max-w-full truncate text-sm font-extrabold text-[#F3F4F6] underline decoration-[#DE754B]/45 underline-offset-2"
+                      >
+                        {p2.nickname}
+                      </button>
+                    ) : (
+                      <div className="truncate text-sm font-extrabold text-[#F3F4F6]">
+                        {p2?.nickname}
+                      </div>
+                    )}
                     <div className="mt-0.5 flex justify-end">
-                      <PlayerBadge
-                        player={p2}
-                        season={season}
-                      />
+                      <PlayerBadge player={p2} season={season} minimal={compactPlayers} />
                     </div>
                   </div>
                 </div>

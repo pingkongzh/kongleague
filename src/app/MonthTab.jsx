@@ -14,7 +14,7 @@ const formatter = new Intl.DateTimeFormat('de-CH', {
 export const formatDeadline = (date) => formatter.format(date);
 
 /** Teilnahme am Folgemonat und Fristen des laufenden Monats. */
-export function MonthTab({ season, me, players, onChanged }) {
+export function MonthTab({ season, me, players, onChanged, nextMonth }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState({ tone: '', text: '' });
   // Status aus der letzten Antwort der Datenbank, bis die Daten neu geladen sind
@@ -23,7 +23,10 @@ export function MonthTab({ season, me, players, onChanged }) {
   const phase = season ? monthPhase(now, season.deadlines) : 'open';
   const frozen = phase === 'rosterFrozen' || phase === 'resultsLocked';
   const paused = (savedStatus ?? me.status) === 'paused';
-  const pausedPlayers = players.filter((p) => p.status === 'paused');
+  // Eigener Status sofort nach dem Klick, die anderen nach dem Neuladen
+  const statusOf = (p) => (p.id === me.id ? (savedStatus ?? p.status) : p.status);
+  const pausedPlayers = players.filter((p) => statusOf(p) === 'paused');
+  const participating = players.filter((p) => statusOf(p) === 'active');
 
   const toggle = async () => {
     setBusy(true);
@@ -47,12 +50,12 @@ export function MonthTab({ season, me, players, onChanged }) {
     <div className="space-y-4">
       <Card className="space-y-3">
         <div className="text-xs font-black tracking-wide text-[#DE754B] uppercase">
-          Deine Teilnahme im nächsten Monat
+          Deine Teilnahme im {nextMonth}
         </div>
         <p className="text-sm text-[#E5E7EB]">
           {paused
-            ? 'Du hast dich für den nächsten Monat abgemeldet.'
-            : 'Du bist für den nächsten Monat angemeldet.'}
+            ? `Du hast dich für ${nextMonth} abgemeldet.`
+            : `Du bist für ${nextMonth} angemeldet.`}
         </p>
         {phase === 'planning' && (
           <Notice>
@@ -73,12 +76,12 @@ export function MonthTab({ season, me, players, onChanged }) {
       {season ? (
         <Card className="space-y-2">
           <div className="text-xs font-black tracking-wide text-[#DE754B] uppercase">
-            Fristen {season.label}
+            Aktuelle Fristen
           </div>
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-xs">
-            <dt className="text-[#8E95A2]">An-/Abmelden bis</dt>
+            <dt className="text-[#8E95A2]">An-/Abmelden für {nextMonth} bis</dt>
             <dd className="text-[#F3F4F6]">{formatDeadline(season.deadlines.rosterFreeze)}</dd>
-            <dt className="text-[#8E95A2]">Resultate bis</dt>
+            <dt className="text-[#8E95A2]">Resultate {season.label} bis</dt>
             <dd className="text-[#F3F4F6]">{formatDeadline(season.deadlines.resultLock)}</dd>
           </dl>
           <p className="text-[11px] text-[#8E95A2]">
@@ -95,19 +98,30 @@ export function MonthTab({ season, me, players, onChanged }) {
         </Card>
       )}
 
-      <Card className="space-y-2">
-        <div className="text-xs font-bold text-[#9CA3AF]">
-          Pausiert im nächsten Monat ({pausedPlayers.length})
+      <Card className="space-y-3">
+        <div className="text-xs font-black tracking-wide text-[#DE754B] uppercase">
+          Teilnehmer {nextMonth}
         </div>
-        {pausedPlayers.length === 0 ? (
-          <p className="text-xs text-[#8E95A2]">Niemand.</p>
-        ) : (
-          <ul className="space-y-1 text-xs text-[#E5E7EB]">
-            {pausedPlayers.map((p) => (
-              <li key={p.id}>{p.nickname}</li>
-            ))}
-          </ul>
-        )}
+        <div>
+          <div className="text-xs font-bold text-[#9CA3AF]">Dabei ({participating.length})</div>
+          {participating.length === 0 ? (
+            <p className="text-xs text-[#8E95A2]">Noch niemand.</p>
+          ) : (
+            <p className="mt-1 text-xs leading-relaxed text-[#E5E7EB]">
+              {participating.map((p) => p.nickname).join(' · ')}
+            </p>
+          )}
+        </div>
+        <div>
+          <div className="text-xs font-bold text-[#9CA3AF]">Pausiert ({pausedPlayers.length})</div>
+          {pausedPlayers.length === 0 ? (
+            <p className="text-xs text-[#8E95A2]">Niemand.</p>
+          ) : (
+            <p className="mt-1 text-xs leading-relaxed text-[#E5E7EB]">
+              {pausedPlayers.map((p) => p.nickname).join(' · ')}
+            </p>
+          )}
+        </div>
       </Card>
     </div>
   );

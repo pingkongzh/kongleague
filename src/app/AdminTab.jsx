@@ -7,7 +7,7 @@ import { formatPhone, toE164 } from '../lib/phone';
 import { Button, Card, Notice, TextInput } from './ui';
 
 function MemberRow({ player, isMe, onChanged, onMessage }) {
-  const [editingPhone, setEditingPhone] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [phone, setPhone] = useState(player.phone);
   const [tempPin, setTempPin] = useState('');
   const [busy, setBusy] = useState(false);
@@ -39,7 +39,7 @@ function MemberRow({ player, isMe, onChanged, onMessage }) {
     }
     run(async () => {
       await adminUpdateProfile(player.id, { phone: normalized });
-      setEditingPhone(false);
+      setEditing(false);
     }, `Nummer von ${player.nickname} geändert`);
   };
 
@@ -72,36 +72,46 @@ function MemberRow({ player, isMe, onChanged, onMessage }) {
             variant="secondary"
             className="px-2.5 py-1.5 text-[11px]"
             disabled={busy}
-            onClick={() => setEditingPhone((v) => !v)}
+            onClick={() => setEditing((v) => !v)}
           >
-            Nummer
+            {editing ? 'Schliessen' : 'Bearbeiten'}
           </Button>
-          {!isMe && (
-            <Button
-              variant="secondary"
-              className="px-2.5 py-1.5 text-[11px]"
-              disabled={busy}
-              onClick={() =>
-                run(
-                  () => adminUpdateProfile(player.id, { role: player.role === 'admin' ? 'player' : 'admin' }),
-                  player.role === 'admin'
-                    ? `${player.nickname} ist kein Admin mehr`
-                    : `${player.nickname} ist jetzt Admin`
-                )
-              }
-            >
-              {player.role === 'admin' ? 'Admin entfernen' : 'Zum Admin machen'}
-            </Button>
-          )}
         </div>
       </div>
 
-      {editingPhone && (
-        <div className="flex gap-2">
-          <TextInput type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
-          <Button disabled={busy} onClick={savePhone}>
-            OK
-          </Button>
+      {editing && (
+        <div className="space-y-2 rounded-xl bg-[#0C0D10] p-3">
+          <label className="block text-[11px] font-bold text-[#F4ECC2]" htmlFor={`phone-${player.id}`}>
+            WhatsApp-Nummer (= Login)
+          </label>
+          <div className="flex gap-2">
+            <TextInput id={`phone-${player.id}`} type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+            <Button disabled={busy || phone === player.phone} onClick={savePhone}>
+              Speichern
+            </Button>
+          </div>
+          {!isMe && (
+            <div className="flex items-center justify-between gap-2 pt-1">
+              <span className="text-[11px] text-[#8E95A2]">
+                {player.role === 'admin' ? 'Ist Admin' : 'Ist Spieler'}
+              </span>
+              <Button
+                variant="secondary"
+                className="px-2.5 py-1.5 text-[11px]"
+                disabled={busy}
+                onClick={() =>
+                  run(
+                    () => adminUpdateProfile(player.id, { role: player.role === 'admin' ? 'player' : 'admin' }),
+                    player.role === 'admin'
+                      ? `${player.nickname} ist kein Admin mehr`
+                      : `${player.nickname} ist jetzt Admin`
+                  )
+                }
+              >
+                {player.role === 'admin' ? 'Admin-Rechte entfernen' : 'Admin-Rechte geben'}
+              </Button>
+            </div>
+          )}
         </div>
       )}
 

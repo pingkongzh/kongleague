@@ -67,6 +67,26 @@ function PlanningBanner({ activeSeason, season, me }) {
   );
 }
 
+/** Name des kommenden Monats, z. B. „Januar“ (läuft gerade Dezember). */
+export function nextMonthName(activeSeason, now = new Date()) {
+  const [year, month] = activeSeason
+    ? activeSeason.month.split('-').map(Number)
+    : [now.getFullYear(), now.getMonth() + 1];
+  return new Intl.DateTimeFormat('de-CH', { month: 'long' }).format(new Date(year, month, 1));
+}
+
+function TooFewPlayers({ season }) {
+  return (
+    <Card className="space-y-2">
+      <div className="text-xs font-black tracking-wide text-[#DE754B] uppercase">{season.label}</div>
+      <p className="text-sm text-[#E5E7EB]">
+        Zu wenige Anmeldungen: Diesen Monat gibt es keine Liga. Sie startet, sobald mindestens 3
+        Mitglieder für einen Monat angemeldet sind.
+      </p>
+    </Card>
+  );
+}
+
 function NoSeason({ me }) {
   return (
     <Card className="space-y-2">
@@ -100,7 +120,7 @@ export function MainScreen({ data }) {
   const tabs = [
     { id: 'matches', label: 'Meine Spiele' },
     { id: 'standings', label: 'Tabelle' },
-    { id: 'month', label: 'Monat' },
+    { id: 'month', label: nextMonthName(activeSeason) },
     ...(isAdmin ? [{ id: 'admin', label: 'Admin' }] : []),
   ];
 
@@ -138,23 +158,34 @@ export function MainScreen({ data }) {
       {backendConfig.isDevProject && <TestBanner onSwitch={() => setShowSwitcher(true)} />}
       <header className="sticky top-0 z-30 border-b border-[#22252B] bg-[#060708]/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 py-2.5">
-          <div className="flex items-center gap-2.5">
-            <PingkongLogo className="h-9 w-9" />
+          <div className="flex min-w-0 items-center gap-2.5">
+            <PingkongLogo className="h-9 w-9 shrink-0" />
             <div>
               <div className="text-sm font-black tracking-[0.14em] text-[#F4ECC2] uppercase">PINGKONG</div>
-              <div className="text-[10px] font-bold tracking-[0.16em] text-[#DE754B] uppercase">
+              <div className="text-[10px] font-bold tracking-[0.12em] whitespace-nowrap text-[#DE754B] uppercase">
                 LEAGUE{activeSeason ? ` · ${activeSeason.label}` : ''}
               </div>
             </div>
           </div>
+          <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowInfo(true)}
+            title="So funktioniert die Liga"
+            aria-label="So funktioniert die Liga"
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-[#14161A] text-sm font-black text-[#DE754B] ring-1 ring-[#DE754B]/50 hover:bg-[#291711]"
+          >
+            i
+          </button>
           <button
             type="button"
             onClick={() => setShowProfile(true)}
             title="Mein Profil"
-            className="rounded-full bg-[#14161A] px-3 py-1.5 text-xs font-bold text-[#F4ECC2] ring-1 ring-[#2B2F37] hover:ring-[#DE754B]"
+            className="max-w-[9rem] truncate rounded-full bg-[#14161A] px-3 py-1.5 text-xs font-bold whitespace-nowrap text-[#F4ECC2] ring-1 ring-[#2B2F37] hover:ring-[#DE754B]"
           >
             {me.nickname}
           </button>
+          </div>
         </div>
       </header>
 
@@ -188,9 +219,13 @@ export function MainScreen({ data }) {
           <Notice>Du siehst den abgeschlossenen Monat {season.label}. Resultate sind gesperrt.</Notice>
         )}
 
+        {(tab === 'matches' || tab === 'standings') && season && season.leagues.length === 0 && (
+          <TooFewPlayers season={season} />
+        )}
+
         {tab === 'matches' &&
           (season ? (
-            <LeagueMatchesTab
+            season.leagues.length > 0 && <LeagueMatchesTab
               season={season}
               currentUser={me}
               playersById={playersById}
@@ -199,6 +234,8 @@ export function MainScreen({ data }) {
               onSelectMatchToRecord={openRecord}
               describeMatch={describeMatch}
               onDispute={dispute}
+              compactPlayers
+              onSelectMember={setMemberId}
             />
           ) : (
             <NoSeason me={me} />
@@ -206,7 +243,7 @@ export function MainScreen({ data }) {
 
         {tab === 'standings' &&
           (season ? (
-            <LeagueStandingsTab
+            season.leagues.length > 0 && <LeagueStandingsTab
               season={season}
               playersById={playersById}
               currentUser={me}
@@ -218,7 +255,13 @@ export function MainScreen({ data }) {
             <NoSeason me={me} />
           ))}
 
-        {tab === 'month' && <MonthTab season={activeSeason} me={me} players={players} onChanged={reload} />}
+        {tab === 'month' && <MonthTab
+            season={activeSeason}
+            me={me}
+            players={players}
+            onChanged={reload}
+            nextMonth={nextMonthName(activeSeason)}
+          />}
 
         {tab === 'admin' && isAdmin && (
           <AdminTab
@@ -237,8 +280,11 @@ export function MainScreen({ data }) {
         <button
           type="button"
           onClick={() => setShowInfo(true)}
-          className="text-[11px] font-semibold text-[#8E95A2] hover:text-[#F4ECC2]"
+          className="inline-flex items-center gap-2 rounded-full bg-[#14161A] px-3 py-1.5 text-xs font-bold text-[#F4ECC2] ring-1 ring-[#DE754B]/50 hover:bg-[#291711]"
         >
+          <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#DE754B] text-[10px] font-black text-[#060708]">
+            i
+          </span>
           So funktioniert die Liga
         </button>
       </footer>
@@ -268,6 +314,7 @@ export function MainScreen({ data }) {
           activeSeason={season}
           seasons={season ? [season] : []}
           onClose={() => setMemberId(null)}
+          minimal
         />
       )}
       {showProfile && <ProfileModal me={me} onClose={() => setShowProfile(false)} onSaved={reload} />}

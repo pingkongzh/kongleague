@@ -31,7 +31,7 @@ export function ChangePinForm({ userId, onDone, submitLabel = 'PIN speichern' })
     <form onSubmit={submit} className="space-y-3">
       <div className="grid grid-cols-2 gap-2">
         <div className="space-y-1">
-          <Label htmlFor="new-pin">Neuer PIN</Label>
+          <Label htmlFor="new-pin">Neuer PIN (6-stellig)</Label>
           <PinInput id="new-pin" autoComplete="new-password" value={pin} onChange={setPin} required />
         </div>
         <div className="space-y-1">
