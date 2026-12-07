@@ -148,7 +148,7 @@ try {
 
   r = await call('rollover', { force: true }, admin.token);
   check(r.status === 200 && r.body.status === 'done' && r.body.early === true, 'Admin schliesst den Monat vorzeitig ab (Testumgebung)', r.body);
-  check(r.body.promoted === 1 && r.body.relegated === 1 && r.body.autoPaused === 1, '1 Auf-, 1 Absteiger, 1 automatisch pausiert', r.body);
+  check(r.body.promoted === 1 && r.body.relegated === 1 && r.body.autoPaused === 1, '1 Auf-, 1 Absteiger, 1 gesperrt (0 Spiele)', r.body);
 
   const next = await sql(
     `select l.tier, p.display_name from public.leagues l
@@ -168,13 +168,17 @@ try {
     'Liga 2: Absteiger Stark Vier, Schwach Acht nicht mehr dabei',
     names(2)
   );
-  const paused = await sql(
-    `select display_name from public.profiles where phone like '+417988877%' and status = 'paused' order by 1`
+  const statuses = await sql(
+    `select display_name, status from public.profiles where phone like '+417988877%' and status <> 'active' order by 1`
   );
   check(
-    JSON.stringify(paused.map((x) => x.display_name)) === JSON.stringify(['Schwach Acht', 'Stark Drei']),
-    'Pausiert: Schwach Acht (0 Spiele, automatisch) und Stark Drei (abgemeldet)',
-    paused
+    JSON.stringify(statuses) ===
+      JSON.stringify([
+        { display_name: 'Schwach Acht', status: 'blocked' },
+        { display_name: 'Stark Drei', status: 'paused' },
+      ]),
+    'Gesperrt: Schwach Acht (0 Spiele), pausiert: Stark Drei (abgemeldet)',
+    statuses
   );
   const old = await sql(
     `select s.status, count(*) filter (where m.status <> 'locked')::int as open

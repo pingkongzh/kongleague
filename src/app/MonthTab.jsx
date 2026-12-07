@@ -22,10 +22,12 @@ export function MonthTab({ season, me, players, onChanged, nextMonth }) {
   const now = new Date();
   const phase = season ? monthPhase(now, season.deadlines) : 'open';
   const frozen = phase === 'rosterFrozen' || phase === 'resultsLocked';
-  const paused = (savedStatus ?? me.status) === 'paused';
+  const myStatus = savedStatus ?? me.status;
+  const paused = myStatus !== 'active'; // pausiert oder gesperrt
   // Eigener Status sofort nach dem Klick, die anderen nach dem Neuladen
   const statusOf = (p) => (p.id === me.id ? (savedStatus ?? p.status) : p.status);
   const pausedPlayers = players.filter((p) => statusOf(p) === 'paused');
+  const blockedPlayers = players.filter((p) => statusOf(p) === 'blocked');
   const participating = players.filter((p) => statusOf(p) === 'active');
 
   const toggle = async () => {
@@ -36,7 +38,7 @@ export function MonthTab({ season, me, players, onChanged, nextMonth }) {
       setSavedStatus(updated.status);
       setMessage({
         tone: 'success',
-        text: paused ? 'Du bist für den nächsten Monat wieder dabei.' : 'Du pausierst im nächsten Monat.',
+        text: paused ? `Du bist für ${nextMonth} wieder dabei.` : `Du pausierst im ${nextMonth}.`,
       });
       onChanged();
     } catch (error) {
@@ -53,9 +55,11 @@ export function MonthTab({ season, me, players, onChanged, nextMonth }) {
           Deine Teilnahme im {nextMonth}
         </div>
         <p className="text-sm text-[#E5E7EB]">
-          {paused
-            ? `Du hast dich für ${nextMonth} abgemeldet.`
-            : `Du bist für ${nextMonth} angemeldet.`}
+          {myStatus === 'blocked'
+            ? `Du bist für ${nextMonth} gesperrt, weil du im letzten Monat kein Spiel hattest. Mit einem Klick bist du wieder dabei.`
+            : myStatus === 'paused'
+              ? `Du hast dich für ${nextMonth} abgemeldet.`
+              : `Du bist für ${nextMonth} angemeldet.`}
         </p>
         {phase === 'planning' && (
           <Notice>
@@ -86,7 +90,7 @@ export function MonthTab({ season, me, players, onChanged, nextMonth }) {
           </dl>
           <p className="text-[11px] text-[#8E95A2]">
             Ein eingetragenes Resultat kann der Gegner 24 Stunden lang korrigieren. Wer im Monat kein
-            Spiel hat, wird für den nächsten Monat pausiert.
+            Spiel hat, wird für den nächsten Monat gesperrt.
           </p>
         </Card>
       ) : (
@@ -112,16 +116,23 @@ export function MonthTab({ season, me, players, onChanged, nextMonth }) {
             </p>
           )}
         </div>
-        <div>
-          <div className="text-xs font-bold text-[#9CA3AF]">Pausiert ({pausedPlayers.length})</div>
-          {pausedPlayers.length === 0 ? (
-            <p className="text-xs text-[#8E95A2]">Niemand.</p>
-          ) : (
-            <p className="mt-1 text-xs leading-relaxed text-[#E5E7EB]">
-              {pausedPlayers.map((p) => p.nickname).join(' · ')}
-            </p>
-          )}
-        </div>
+        {[
+          { title: 'Pausiert', list: pausedPlayers },
+          { title: 'Gesperrt (0 Spiele)', list: blockedPlayers },
+        ].map(({ title, list }) => (
+          <div key={title}>
+            <div className="text-xs font-bold text-[#9CA3AF]">
+              {title} ({list.length})
+            </div>
+            {list.length === 0 ? (
+              <p className="text-xs text-[#8E95A2]">Niemand.</p>
+            ) : (
+              <p className="mt-1 text-xs leading-relaxed text-[#E5E7EB]">
+                {list.map((p) => p.nickname).join(' · ')}
+              </p>
+            )}
+          </div>
+        ))}
       </Card>
     </div>
   );

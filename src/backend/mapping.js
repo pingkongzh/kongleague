@@ -71,6 +71,6 @@ export function toSeason(season, leagues, members, matches, profiles) {
       })),
     matches: matches.filter((m) => m.season_id === season.id).map(toMatch),
     // Für die bestehenden Ansichten: wer sich für den Folgemonat abgemeldet hat
-    pausedPlayerIds: profiles.filter((p) => p.status === 'paused').map((p) => p.id),
+    pausedPlayerIds: profiles.filter((p) => p.status !== 'active').map((p) => p.id),
   };
 }

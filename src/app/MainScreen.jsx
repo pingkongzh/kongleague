@@ -60,7 +60,7 @@ function PlanningBanner({ activeSeason, season, me }) {
       {inLeague && myGames === 0 && me.status === 'active' && (
         <span className="mt-1 block text-amber-300">
           Du hast diesen Monat noch kein Spiel eingetragen. Ohne Spiel wirst du für {nextLabel}{' '}
-          automatisch pausiert.
+          automatisch gesperrt.
         </span>
       )}
     </Notice>
@@ -270,6 +270,7 @@ export function MainScreen({ data }) {
             playersById={playersById}
             season={season}
             activeSeason={activeSeason}
+            activeMemberIds={data.activeMemberIds}
             onDecide={setRecording}
             onChanged={reload}
           />

@@ -12,7 +12,7 @@ export async function submitResult(matchId, score1, score2) {
   );
 }
 
-/** Teilnahme am Folgemonat: 'active' oder 'paused'. */
+/** Teilnahme am Folgemonat: 'active' (anmelden, auch nach einer Sperre) oder 'paused' (abmelden). */
 export async function setParticipation(userId, status) {
   return unwrap(await supabase.from('profiles').update({ status }).eq('id', userId).select().single());
 }

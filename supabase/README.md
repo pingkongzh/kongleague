@@ -7,7 +7,7 @@ Geändert wird die Datenbank nur über neue Migrationsdateien, nie von Hand im D
 
 | Tabelle | Inhalt | Wer darf schreiben |
 |---|---|---|
-| `profiles` | Name, Telefonnummer (+41…), STT-Klassierung, Rolle (player/admin), Status (active/paused) | der Spieler selbst (ohne Rolle; Status nur bis zum Kader-Freeze), Admins |
+| `profiles` | Nickname, WhatsApp-Nummer (+41…), Level, Rolle (player/admin), Status (active/paused/blocked), Profilbild | der Spieler selbst (ohne Rolle; Status nur bis zum Kader-Freeze), Admins |
 | `seasons` | Liga-Monat mit Fristen (Banner, Kader-Freeze, Resultatsperre), Status active/completed | Admins, Monatswechsel-Job |
 | `leagues` | Liga pro Monat mit Stufe (1 = oberste) | Admins, Monatswechsel-Job |
 | `league_members` | wer in welcher Liga spielt, Endplatzierung | Admins, Monatswechsel-Job |
@@ -15,6 +15,17 @@ Geändert wird die Datenbank nur über neue Migrationsdateien, nie von Hand im D
 | `match_events` | Verlauf jeder Änderung an einem Resultat | nur die Datenbank selbst |
 
 Gäste ohne Login sehen nichts. Eingeloggte Mitglieder sehen alles, auch Telefonnummern (für WhatsApp).
+
+## Status eines Mitglieds
+
+| App | Datenbank | Bedeutung |
+|---|---|---|
+| dabei | `active`, in einer Liga des laufenden Monats | spielt mit |
+| offen | `active`, keiner Liga zugeteilt | neu oder zurück aus einer Pause, wird beim nächsten Wechsel nach Level eingeteilt |
+| pausiert | `paused` | hat sich selbst abgemeldet |
+| gesperrt | `blocked` | automatisch, weil 0 Spiele im Monat (oder durch einen Admin); kann sich selbst wieder anmelden |
+
+Selbst sperren kann sich niemand. Admins setzen den Status im Admin-Tab und können nach allen vier filtern.
 
 ## Funktionen für die App
 

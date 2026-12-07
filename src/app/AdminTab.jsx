@@ -4,11 +4,12 @@ import { backendConfig } from '../backend/config';
 import { resetPin } from '../backend/auth';
 import { adminRemoveAvatar } from '../backend/avatar';
 import { PlayerAvatar } from '../components/PlayerAvatar';
+import { MEMBER_STATUS, memberStatus } from '../backend/memberStatus';
 import { WhatsAppActionButton } from '../components/WhatsApp';
 import { formatPhone, toE164 } from '../lib/phone';
 import { Button, Card, Notice, TextInput } from './ui';
 
-function MemberRow({ player, isMe, onChanged, onMessage }) {
+function MemberRow({ player, status, isMe, onChanged, onMessage }) {
   const [editing, setEditing] = useState(false);
   const [phone, setPhone] = useState(player.phone);
   const [tempPin, setTempPin] = useState('');
@@ -56,11 +57,9 @@ function MemberRow({ player, isMe, onChanged, onMessage }) {
                 Admin
               </span>
             )}
-            {player.status === 'paused' && (
-              <span className="ml-2 rounded bg-[#202329] px-1.5 py-0.5 text-[10px] font-bold text-[#9CA3AF]">
-                pausiert
-              </span>
-            )}
+            <span className={`ml-2 rounded px-1.5 py-0.5 text-[10px] font-bold ${MEMBER_STATUS[status].className}`}>
+              {MEMBER_STATUS[status].label}
+            </span>
           </div>
           <div className="text-[11px] text-[#8E95A2]">
             {formatPhone(player.phone)} · {player.sttClass}
@@ -91,6 +90,38 @@ function MemberRow({ player, isMe, onChanged, onMessage }) {
             <Button disabled={busy || phone === player.phone} onClick={savePhone}>
               Speichern
             </Button>
+          </div>
+          <div className="space-y-1 pt-1">
+            <div className="text-[11px] font-bold text-[#F4ECC2]">Status für den nächsten Monat</div>
+            <div className="grid grid-cols-3 gap-1">
+              {[
+                { value: 'active', label: status === 'offen' ? 'Offen' : 'Dabei' },
+                { value: 'paused', label: 'Pausiert' },
+                { value: 'blocked', label: 'Gesperrt' },
+              ].map((o) => (
+                <button
+                  key={o.value}
+                  type="button"
+                  disabled={busy || player.status === o.value}
+                  onClick={() =>
+                    run(
+                      () => adminUpdateProfile(player.id, { status: o.value }),
+                      `${player.nickname}: ${o.value === 'active' ? 'wieder angemeldet' : o.label.toLowerCase()}`
+                    )
+                  }
+                  className={`rounded-lg py-1.5 text-[11px] font-bold transition ${
+                    player.status === o.value
+                      ? 'bg-[#DE754B] text-[#060708]'
+                      : 'bg-[#14161A] text-[#9CA3AF] ring-1 ring-[#2B2F37] hover:text-[#F4ECC2]'
+                  }`}
+                >
+                  {o.label}
+                </button>
+              ))}
+            </div>
+            <p className="text-[10px] text-[#8E95A2]">
+              „Dabei“ und „Offen“ sind beide angemeldet: Offen heisst, noch keiner Liga zugeteilt.
+            </p>
           </div>
           <div className="flex items-center justify-between gap-2 pt-1">
             <span className="flex items-center gap-2 text-[11px] text-[#8E95A2]">
@@ -291,7 +322,7 @@ function MonthControl({ activeSeason, activeCount, onChanged, onMessage }) {
             result.kind === 'start'
               ? `Startmonat angelegt: ${result.players} Spieler in ${result.leagues} Ligen`
               : `Neuer Monat gestartet: ${result.players} Spieler in ${result.leagues} Ligen · ` +
-                `${result.promoted} Auf-, ${result.relegated} Absteiger, ${result.autoPaused} pausiert (0 Spiele)`,
+                `${result.promoted} Auf-, ${result.relegated} Absteiger, ${result.autoPaused} gesperrt (0 Spiele)`,
         });
       } else if (result.status === 'not_due') {
         onMessage({ tone: 'info', text: 'Der Monat ist noch nicht vorbei. Der Wechsel läuft automatisch am 1. um 00:00.' });
@@ -329,7 +360,7 @@ function MonthControl({ activeSeason, activeCount, onChanged, onMessage }) {
         Monatswechsel {activeSeason.label}
       </div>
       <p className="text-xs text-[#E5E7EB]">
-        Der Wechsel läuft automatisch am 1. um 00:00: Endtabelle, Auf- und Abstieg, Pausieren bei 0
+        Der Wechsel läuft automatisch am 1. um 00:00: Endtabelle, Auf- und Abstieg, Sperre bei 0
         Spielen, Neue einstufen, Ligen ausgleichen, neuer Spielplan.
       </p>
       {early ? (
@@ -363,8 +394,12 @@ function MonthControl({ activeSeason, activeCount, onChanged, onMessage }) {
   );
 }
 
-export function AdminTab({ me, players, playersById, season, activeSeason, onDecide, onChanged }) {
+export function AdminTab({ me, players, playersById, season, activeSeason, activeMemberIds, onDecide, onChanged }) {
   const [message, setMessage] = useState({ tone: '', text: '' });
+  const [filter, setFilter] = useState('alle');
+  const statusById = Object.fromEntries(players.map((p) => [p.id, memberStatus(p, activeMemberIds)]));
+  const counts = players.reduce((acc, p) => ({ ...acc, [statusById[p.id]]: (acc[statusById[p.id]] || 0) + 1 }), {});
+  const visible = filter === 'alle' ? players : players.filter((p) => statusById[p.id] === filter);
   const activeCount = players.filter((p) => p.status === 'active').length;
 
   return (
@@ -390,11 +425,29 @@ export function AdminTab({ me, players, playersById, season, activeSeason, onDec
         <div className="text-xs font-black tracking-wide text-[#DE754B] uppercase">
           Mitglieder ({players.length})
         </div>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {['alle', 'dabei', 'offen', 'pausiert', 'gesperrt'].map((f) => (
+            <button
+              key={f}
+              type="button"
+              onClick={() => setFilter(f)}
+              className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+                filter === f
+                  ? 'bg-[#DE754B] text-[#060708]'
+                  : 'bg-[#14161A] text-[#9CA3AF] ring-1 ring-[#2B2F37] hover:text-[#F4ECC2]'
+              }`}
+            >
+              {f === 'alle' ? 'Alle' : MEMBER_STATUS[f].label} ({f === 'alle' ? players.length : counts[f] || 0})
+            </button>
+          ))}
+        </div>
+        {visible.length === 0 && <p className="mt-3 text-xs text-[#8E95A2]">Niemand mit diesem Status.</p>}
         <ul className="divide-y divide-[#24272D]">
-          {players.map((p) => (
+          {visible.map((p) => (
             <MemberRow
               key={p.id}
               player={p}
+              status={statusById[p.id]}
               isMe={p.id === me.id}
               onChanged={onChanged}
               onMessage={setMessage}

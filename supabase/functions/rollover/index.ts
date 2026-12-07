@@ -115,8 +115,10 @@ serve(async (req) => {
       score1: m.score1,
       score2: m.score2,
     })),
-    // Abgemeldet für den Folgemonat
-    pausedIds: members.map((m) => m.profile_id).filter((id) => statusById.get(id) === 'paused'),
+    // Abgemeldet (pausiert) oder gesperrt für den Folgemonat
+    pausedIds: members
+      .map((m) => m.profile_id)
+      .filter((id) => statusById.get(id) === 'paused' || statusById.get(id) === 'blocked'),
     // Neu registriert oder nach einer Pause wieder angemeldet
     newPlayers: profiles
       .filter((p) => p.status === 'active' && !inSeason.has(p.id))

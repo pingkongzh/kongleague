@@ -90,7 +90,7 @@ begin
   select count(*) into v_n from public.matches where season_id = v_start and status <> 'locked';
   assert v_n = 0, 'alle Partien gesperrt: ' || v_n;
   assert (select final_rank from public.league_members where league_id = v_l1 and profile_id = p[1]) = 1, 'Endplatzierung';
-  assert (select status from public.profiles where id = p[6]) = 'paused', 'auto-pausiert';
+  assert (select status from public.profiles where id = p[6]) = 'blocked', '0 Spiele → gesperrt';
   select count(*) into v_n from public.league_members where season_id = v_next;
   assert v_n = 5, 'neue Ligen: ' || v_n;
   select count(*) into v_n from public.matches where season_id = v_next;
@@ -98,7 +98,7 @@ begin
   select count(*) into v_n from public.match_events e join public.matches m on m.id = e.match_id
   where m.season_id = v_start and e.action = 'locked';
   assert v_n = 6, 'Sperre im Verlauf: ' || v_n;
-  v_ok := array_append(v_ok, 'Wechsel: Endplatzierung, Partien gesperrt, alter Monat abgeschlossen, 0 Spiele pausiert, neuer Spielplan');
+  v_ok := array_append(v_ok, 'Wechsel: Endplatzierung, Partien gesperrt, alter Monat abgeschlossen, 0 Spiele gesperrt, neuer Spielplan');
 
   v_result := public.apply_month_rollover(jsonb_build_object(
     'from_season_id', v_start, 'expected_version', v_version, 'next_month', '2099-02-01', 'leagues', '[]'::jsonb
@@ -130,6 +130,22 @@ begin
   perform set_config('role', 'none', true);
   v_ok := array_append(v_ok, 'Spieler können den Monatswechsel nicht selbst auslösen');
 
+  -- Sperre: nicht selbst setzen, aber selbst wieder anmelden
+  perform set_config('request.jwt.claims', json_build_object('sub', p[1], 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+  begin
+    update public.profiles set status = 'blocked' where id = p[1];
+    raise exception 'FAIL';
+  exception when others then
+    assert sqlerrm like 'Sperren kann nur%', 'selbst sperren: ' || sqlerrm;
+  end;
+  perform set_config('request.jwt.claims', json_build_object('sub', p[6], 'role', 'authenticated')::text, true);
+  update public.profiles set status = 'active' where id = p[6];
+  perform set_config('role', 'none', true);
+  assert (select status from public.profiles where id = p[6]) = 'active', 'selbst wieder angemeldet';
+  update public.profiles set status = 'blocked' where id = p[6];
+  v_ok := array_append(v_ok, 'Gesperrte melden sich selbst wieder an; sperren kann nur ein Admin oder der Monatswechsel');
+
   -- ------------------------------------------------------------------
   -- Letzten Wechsel rückgängig machen
   -- ------------------------------------------------------------------
@@ -155,11 +171,11 @@ begin
   select count(*) into v_n from public.matches where season_id = v_start and status = 'entered';
   assert v_n = 4, 'eingetragene Partien wieder eingetragen: ' || v_n;
   assert (select final_rank from public.league_members where league_id = v_l1 and profile_id = p[1]) is null, 'Endplatzierung entfernt';
-  assert (select status from public.profiles where id = p[6]) = 'active', 'automatische Pause aufgehoben';
+  assert (select status from public.profiles where id = p[6]) = 'active', 'automatische Sperre aufgehoben';
   select count(*) into v_n from public.match_events e join public.matches m on m.id = e.match_id
   where m.season_id = v_start and e.action = 'locked';
   assert v_n = 0, 'Sperre aus dem Verlauf entfernt: ' || v_n;
-  v_ok := array_append(v_ok, 'Admin macht den letzten Wechsel rückgängig: neuer Monat gelöscht, alter Monat offen, automatische Pausen aufgehoben');
+  v_ok := array_append(v_ok, 'Admin macht den letzten Wechsel rückgängig: neuer Monat gelöscht, alter Monat offen, automatische Sperren aufgehoben');
 
   v_version := public.season_results_version(v_start);
   v_result := public.apply_month_rollover(jsonb_build_object(

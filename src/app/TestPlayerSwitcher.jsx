@@ -92,7 +92,7 @@ export function TestPlayerSwitcher({ me, players, onClose }) {
                   {p.id === me.id && <span className="ml-2 text-[11px] font-normal text-amber-200">(du)</span>}
                 </span>
                 <span className="shrink-0 text-[11px] text-[#8E95A2]">
-                  {busyId === p.id ? 'Wechsle …' : `${p.sttClass}${p.role === 'admin' ? ' · Admin' : ''}${p.status === 'paused' ? ' · pausiert' : ''}`}
+                  {busyId === p.id ? 'Wechsle …' : `${p.sttClass}${p.role === 'admin' ? ' · Admin' : ''}${p.status === 'paused' ? ' · pausiert' : p.status === 'blocked' ? ' · gesperrt' : ''}`}
                 </span>
               </button>
             </li>
