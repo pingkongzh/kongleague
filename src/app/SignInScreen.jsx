@@ -102,7 +102,10 @@ function RegisterForm() {
         required
       />
 
-      <Label htmlFor="reg-phone" hint="Für Terminabsprachen per WhatsApp und als Login.">
+      <Label
+        htmlFor="reg-phone"
+        hint="Für Terminabsprachen per WhatsApp und als Login. Ausländische Nummer mit Ländervorwahl, z. B. +49 170 1234567."
+      >
         WhatsApp-Nummer
       </Label>
       <TextInput
@@ -115,7 +118,11 @@ function RegisterForm() {
         required
       />
       {form.phone && !phoneValid && (
-        <p className="text-[11px] text-amber-300">Bitte eine vollständige Nummer eingeben, z. B. 079 123 45 67.</p>
+        <p className="text-[11px] text-amber-300">
+          {/^0(?!0)/.test(form.phone.trim()) && !/^07[5-9]/.test(form.phone.replace(/\D/g, ''))
+            ? 'Bitte mit Ländervorwahl eingeben, z. B. +49 170 1234567. Ohne Vorwahl gehen nur Schweizer Handynummern (075–079).'
+            : 'Bitte eine vollständige Nummer eingeben, z. B. 079 123 45 67 oder +49 170 1234567.'}
+        </p>
       )}
 
       <Label htmlFor="reg-stt" hint="STT-Klassierung oder Selbsteinschätzung. Bestimmt deine Startliga.">

@@ -60,7 +60,9 @@ export function toE164(raw: unknown): string | null {
   let s = String(raw ?? '').trim().replace(/[\s\-./()]/g, '');
   if (!s) return null;
   if (s.startsWith('00')) s = '+' + s.slice(2);
-  else if (/^0\d{9}$/.test(s)) s = '+41' + s.slice(1); // Schweizer Nummer ohne Vorwahl
+  // Ohne Ländervorwahl nur Schweizer Handynummern (075–079), sonst ist die Nummer
+  // mehrdeutig (z. B. französische 06…) und wird abgelehnt.
+  else if (/^07[5-9]\d{7}$/.test(s)) s = '+41' + s.slice(1);
   if (!s.startsWith('+')) return null;
   s = s.replace(/^\+410/, '+41'); // +41 079… → +41 79…
   return /^\+[1-9]\d{7,14}$/.test(s) ? s : null;
