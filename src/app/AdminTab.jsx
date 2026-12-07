@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { adminUpdateProfile, resetResult, triggerRollover } from '../backend/actions';
+import { adminUpdateProfile, resetResult, triggerRollover, undoLastRollover } from '../backend/actions';
 import { backendConfig } from '../backend/config';
 import { resetPin } from '../backend/auth';
+import { adminRemoveAvatar } from '../backend/avatar';
+import { PlayerAvatar } from '../components/PlayerAvatar';
 import { WhatsAppActionButton } from '../components/WhatsApp';
 import { formatPhone, toE164 } from '../lib/phone';
 import { Button, Card, Notice, TextInput } from './ui';
@@ -89,6 +91,27 @@ function MemberRow({ player, isMe, onChanged, onMessage }) {
             <Button disabled={busy || phone === player.phone} onClick={savePhone}>
               Speichern
             </Button>
+          </div>
+          <div className="flex items-center justify-between gap-2 pt-1">
+            <span className="flex items-center gap-2 text-[11px] text-[#8E95A2]">
+              <PlayerAvatar player={player} sizeClass="h-8 w-8 text-[11px]" />
+              {player.avatarUrl ? 'Profilbild' : 'Kein Profilbild'}
+            </span>
+            {player.avatarUrl && (
+              <Button
+                variant="secondary"
+                className="px-2.5 py-1.5 text-[11px]"
+                disabled={busy}
+                onClick={() =>
+                  run(
+                    () => adminRemoveAvatar(player.id, player.avatarPath),
+                    `Profilbild von ${player.nickname} gelöscht. Beim nächsten Öffnen muss ein neues hochgeladen werden.`
+                  )
+                }
+              >
+                Bild löschen
+              </Button>
+            )}
           </div>
           {!isMe && (
             <div className="flex items-center justify-between gap-2 pt-1">
@@ -192,6 +215,65 @@ function DisputedMatches({ season, playersById, onDecide, onChanged, onMessage }
   );
 }
 
+function UndoRollover({ activeSeason, onChanged, onMessage }) {
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const undo = async () => {
+    setBusy(true);
+    try {
+      const result = await undoLastRollover();
+      onMessage({
+        tone: 'success',
+        text: result.reopened_month
+          ? 'Monatswechsel rückgängig gemacht: Der vorherige Monat läuft wieder.'
+          : 'Startmonat gelöscht.',
+      });
+      onChanged();
+    } catch (error) {
+      onMessage({ tone: 'error', text: error.message });
+    } finally {
+      setBusy(false);
+      setConfirming(false);
+    }
+  };
+
+  if (!confirming) {
+    return (
+      <button
+        type="button"
+        onClick={() => setConfirming(true)}
+        className="text-[11px] font-bold text-[#8E95A2] underline hover:text-[#F4ECC2]"
+      >
+        Letzten Monatswechsel rückgängig machen
+      </button>
+    );
+  }
+  return (
+    <div className="space-y-2 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3">
+      <p className="text-xs text-rose-100">
+        <strong>Achtung:</strong> {activeSeason.label} wird gelöscht, mit allen Ligen und allen dort
+        schon eingetragenen Resultaten. Der vorherige Monat wird wieder geöffnet, automatische Pausen
+        werden aufgehoben. Das lässt sich nicht rückgängig machen.
+      </p>
+      {!backendConfig.isDevProject && (
+        <p className="text-[11px] text-rose-200/80">
+          Ist der vorherige Monat schon vorbei, schliesst ihn der automatische Wechsel innerhalb
+          einer Stunde wieder ab.
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button variant="danger" onClick={undo} disabled={busy}>
+          {busy ? 'Läuft …' : `Ja, ${activeSeason.label} löschen`}
+        </Button>
+        <Button variant="secondary" onClick={() => setConfirming(false)} disabled={busy}>
+          Abbrechen
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 function MonthControl({ activeSeason, activeCount, onChanged, onMessage }) {
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -274,6 +356,9 @@ function MonthControl({ activeSeason, activeCount, onChanged, onMessage }) {
           Monat jetzt abschliessen
         </Button>
       )}
+      <div className="border-t border-[#24272D] pt-2">
+        <UndoRollover activeSeason={activeSeason} onChanged={onChanged} onMessage={onMessage} />
+      </div>
     </Card>
   );
 }

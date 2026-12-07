@@ -3,6 +3,7 @@ import { updateOwnProfile } from '../backend/actions';
 import { logout } from '../backend/auth';
 import { STT_LEVEL_OPTIONS } from '../lib/constants';
 import { formatPhone } from '../lib/phone';
+import { AvatarPicker } from './AvatarPicker';
 import { ChangePinForm } from './ChangePinForm';
 import { Button, Label, Notice, Select, TextInput } from './ui';
 
@@ -36,6 +37,15 @@ export function ProfileModal({ me, onClose, onSaved }) {
             ✕
           </button>
         </div>
+
+        <AvatarPicker
+          me={me}
+          label={me.avatarUrl ? 'Bild ändern' : 'Bild hochladen'}
+          onDone={() => {
+            setMessage({ tone: 'success', text: 'Profilbild gespeichert' });
+            onSaved();
+          }}
+        />
 
         <form onSubmit={save} className="space-y-3">
           <Label htmlFor="p-name">Nickname</Label>

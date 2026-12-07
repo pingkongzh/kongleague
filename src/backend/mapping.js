@@ -1,4 +1,10 @@
 import { GERMAN_MONTH_NAMES } from '../lib/constants';
+import { backendConfig } from './config';
+
+/** Öffentliche Adresse eines Profilbilds im Storage-Bucket „avatars“. */
+export function avatarUrl(path) {
+  return path && backendConfig ? `${backendConfig.url}/storage/v1/object/public/avatars/${path}` : null;
+}
 
 // Übersetzt die Datenbankzeilen in die Form, mit der die Liga-Ansichten
 // (src/features/league) arbeiten. So bleiben diese Ansichten unverändert.
@@ -18,6 +24,8 @@ export function toPlayer(profile) {
     role: profile.role,
     status: profile.status,
     mustChangePin: profile.must_change_pin,
+    avatarPath: profile.avatar_path,
+    avatarUrl: avatarUrl(profile.avatar_path),
     createdAt: profile.created_at,
   };
 }

@@ -23,6 +23,10 @@ Gäste ohne Login sehen nichts. Eingeloggte Mitglieder sehen alles, auch Telefon
 - `reset_result(match_id)`: Resultat zurücksetzen, nur Admins.
 - `season_deadlines(month)`: Fristen eines Monats in Schweizer Zeit, gleich wie `src/rules/deadlines.js`.
 
+## Profilbild
+
+Jedes Mitglied braucht ein Profilbild; ohne Bild zeigt die App vor dem Start einen Bildschirm zum Hochladen (in der Testversion überspringbar). Die App schneidet das Bild quadratisch zu und verkleinert es auf 256 × 256 Pixel (JPEG, wenige KB). Gespeichert wird im öffentlichen Storage-Bucket `avatars` unter `<profil-id>/<zufälliger Name>.jpg`; wer die Adresse nicht kennt, findet das Bild nicht. Hochladen und Ersetzen nur im eigenen Ordner, löschen auch durch Admins (danach muss das Mitglied ein neues hochladen).
+
 ## Login mit Telefonnummer und PIN
 
 Man meldet sich mit Telefonnummer und 6-stelligem PIN an. Technisch ist das Supabase Auth mit dem PIN als Passwort. Drei Serverfunktionen (`supabase/functions`) übernehmen alles Weitere:
@@ -69,6 +73,8 @@ Auslöser:
 - **Automatisch:** Ein Job der Datenbank (`pg_cron`, Name `month-rollover`) ruft die Funktion jede Stunde auf. Sie wechselt nur, wenn der 1. des Folgemonats 00:00 Schweizer Zeit erreicht ist, und tut sonst nichts. Ein fehlgeschlagener Lauf wird so eine Stunde später wiederholt.
 - **Admin in der App:** Startmonat anlegen; Monat abschliessen, falls der automatische Wechsel nicht gelaufen ist.
 - **Testumgebung:** Mit dem Secret `ALLOW_EARLY_ROLLOVER=true` kann ein Admin den Monat auch vorzeitig abschliessen und so mehrere Monate hintereinander durchspielen. **Im Live-Projekt nie setzen.**
+
+**Rückgängig machen:** Ein Admin kann den letzten Monatswechsel rückgängig machen (`undo_last_rollover`, Knopf im Admin-Tab). Der laufende Monat wird mit allen dort eingetragenen Resultaten gelöscht, der vorherige wieder geöffnet, automatische Pausen dieses Wechsels werden aufgehoben. Das geht nur einen Schritt zurück. Ist der vorherige Monat schon vorbei, schliesst ihn der stündliche Job innerhalb einer Stunde wieder ab.
 
 Für den Job braucht es zwei Einträge im Vault (SQL-Editor, Werte nicht ins Repo):
 

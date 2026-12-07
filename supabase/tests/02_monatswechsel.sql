@@ -130,6 +130,76 @@ begin
   perform set_config('role', 'none', true);
   v_ok := array_append(v_ok, 'Spieler können den Monatswechsel nicht selbst auslösen');
 
+  -- ------------------------------------------------------------------
+  -- Letzten Wechsel rückgängig machen
+  -- ------------------------------------------------------------------
+  perform set_config('request.jwt.claims', json_build_object('sub', p[1], 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+  begin
+    perform public.undo_last_rollover();
+    raise exception 'FAIL';
+  exception when others then
+    assert sqlerrm like 'Nur Admins%', 'Spieler rückgängig: ' || sqlerrm;
+  end;
+  perform set_config('role', 'none', true);
+  update public.profiles set role = 'admin' where id = p[2];
+  perform set_config('request.jwt.claims', json_build_object('sub', p[2], 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+  v_result := public.undo_last_rollover();
+  perform set_config('role', 'none', true);
+  assert v_result ->> 'status' = 'undone', 'rückgängig: ' || v_result;
+  assert (select status from public.seasons where id = v_start) = 'active', 'alter Monat wieder offen';
+  assert not exists (select 1 from public.seasons where id = v_next), 'neuer Monat gelöscht';
+  select count(*) into v_n from public.matches where season_id = v_start and status = 'locked';
+  assert v_n = 0, 'Partien wieder offen: ' || v_n;
+  select count(*) into v_n from public.matches where season_id = v_start and status = 'entered';
+  assert v_n = 4, 'eingetragene Partien wieder eingetragen: ' || v_n;
+  assert (select final_rank from public.league_members where league_id = v_l1 and profile_id = p[1]) is null, 'Endplatzierung entfernt';
+  assert (select status from public.profiles where id = p[6]) = 'active', 'automatische Pause aufgehoben';
+  select count(*) into v_n from public.match_events e join public.matches m on m.id = e.match_id
+  where m.season_id = v_start and e.action = 'locked';
+  assert v_n = 0, 'Sperre aus dem Verlauf entfernt: ' || v_n;
+  v_ok := array_append(v_ok, 'Admin macht den letzten Wechsel rückgängig: neuer Monat gelöscht, alter Monat offen, automatische Pausen aufgehoben');
+
+  v_version := public.season_results_version(v_start);
+  v_result := public.apply_month_rollover(jsonb_build_object(
+    'from_season_id', v_start, 'expected_version', v_version, 'next_month', '2099-02-01',
+    'leagues', jsonb_build_array(to_jsonb(p[1:3]))
+  ));
+  assert v_result ->> 'status' = 'done', 'erneuter Wechsel: ' || v_result;
+  v_ok := array_append(v_ok, 'Nach dem Rückgängigmachen lässt sich der Monat wieder abschliessen');
+
+  begin
+    perform set_config('request.jwt.claims', json_build_object('sub', p[2], 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    perform public.undo_last_rollover();
+    perform public.undo_last_rollover();
+    raise exception 'FAIL';
+  exception when others then
+    assert sqlerrm like '%keinen Wechsel%' or sqlerrm like '%kein Monat%', 'zweimal rückgängig: ' || sqlerrm;
+  end;
+  perform set_config('role', 'none', true);
+  v_ok := array_append(v_ok, 'Rückgängig geht nur einen Schritt zurück');
+
+  -- ------------------------------------------------------------------
+  -- Profilbild
+  -- ------------------------------------------------------------------
+  perform set_config('request.jwt.claims', json_build_object('sub', p[1], 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+  update public.profiles set avatar_path = p[1] || '/bild.jpg' where id = p[1];
+  begin
+    update public.profiles set avatar_path = p[3] || '/fremd.jpg' where id = p[1];
+    raise exception 'FAIL';
+  exception when others then
+    assert sqlerrm like '%eigenen Ordner%', 'fremder Ordner: ' || sqlerrm;
+  end;
+  perform set_config('role', 'none', true);
+  assert (select avatar_path from public.profiles where id = p[1]) = p[1] || '/bild.jpg', 'Bild gesetzt';
+  select count(*) into v_n from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname like '%Profilbild%';
+  assert v_n = 4, 'Regeln für Profilbilder: ' || v_n;
+  assert (select public from storage.buckets where id = 'avatars'), 'Bucket vorhanden';
+  v_ok := array_append(v_ok, 'Profilbild nur aus dem eigenen Ordner; Regeln für Lesen, Hochladen, Ersetzen und Löschen eingerichtet');
+
   -- Stündlicher Auslöser ist eingerichtet
   select count(*) into v_n from cron.job where jobname = 'month-rollover' and schedule = '1 * * * *';
   assert v_n = 1, 'Cron-Job';

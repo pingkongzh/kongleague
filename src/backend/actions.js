@@ -51,3 +51,11 @@ export async function resetResult(matchId) {
 export async function triggerRollover({ force = false } = {}) {
   return callFunction('rollover', { force });
 }
+
+/**
+ * Admin: letzten Monatswechsel rückgängig machen. Löscht den laufenden Monat mit
+ * allen dort eingetragenen Resultaten und öffnet den vorherigen wieder.
+ */
+export async function undoLastRollover() {
+  return unwrap(await supabase.rpc('undo_last_rollover'));
+}
