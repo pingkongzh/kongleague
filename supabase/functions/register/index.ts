@@ -30,7 +30,11 @@ serve(async (req) => {
 
   const phone = toE164(body.phone);
   if (!phone) {
-    return error('Bitte eine gültige Telefonnummer eingeben, z. B. +41 79 123 45 67', 400, { field: 'phone' });
+    return error(
+      'Bitte eine gültige WhatsApp-Nummer eingeben: Schweizer Handynummer (z. B. 079 123 45 67) oder mit Ländervorwahl (z. B. +49 170 1234567)',
+      400,
+      { field: 'phone' }
+    );
   }
 
   const sttClass = String(body.sttClass ?? '');

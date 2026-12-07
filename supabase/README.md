@@ -7,7 +7,7 @@ Geändert wird die Datenbank nur über neue Migrationsdateien, nie von Hand im D
 
 | Tabelle | Inhalt | Wer darf schreiben |
 |---|---|---|
-| `profiles` | Name, Telefonnummer (+41…), STT-Klassierung, Rolle (player/admin), Status (active/paused) | der Spieler selbst (ohne Rolle; Status nur bis zum Kader-Freeze), Admins |
+| `profiles` | Nickname, WhatsApp-Nummer (+41…), Level, Rolle (player/admin), Status (active/paused/blocked), Profilbild | der Spieler selbst (ohne Rolle; Status nur bis zum Kader-Freeze), Admins |
 | `seasons` | Liga-Monat mit Fristen (Banner, Kader-Freeze, Resultatsperre), Status active/completed | Admins, Monatswechsel-Job |
 | `leagues` | Liga pro Monat mit Stufe (1 = oberste) | Admins, Monatswechsel-Job |
 | `league_members` | wer in welcher Liga spielt, Endplatzierung | Admins, Monatswechsel-Job |
@@ -16,12 +16,27 @@ Geändert wird die Datenbank nur über neue Migrationsdateien, nie von Hand im D
 
 Gäste ohne Login sehen nichts. Eingeloggte Mitglieder sehen alles, auch Telefonnummern (für WhatsApp).
 
+## Status eines Mitglieds
+
+| App | Datenbank | Bedeutung |
+|---|---|---|
+| dabei | `active`, in einer Liga des laufenden Monats | spielt mit |
+| offen | `active`, keiner Liga zugeteilt | neu oder zurück aus einer Pause, wird beim nächsten Wechsel nach Level eingeteilt |
+| pausiert | `paused` | hat sich selbst abgemeldet |
+| gesperrt | `blocked` | automatisch, weil die Pflichtspiele (mögliche Spiele − 1) nicht erreicht wurden (oder durch einen Admin); kann sich selbst wieder anmelden |
+
+Selbst sperren kann sich niemand. Admins setzen den Status im Admin-Tab und können nach allen vier filtern.
+
 ## Funktionen für die App
 
 - `submit_result(match_id, score1, score2)`: Resultat eintragen oder innerhalb der Korrekturfrist (24 h, höchstens bis zur Resultatsperre) korrigieren. Admins dürfen im laufenden Monat immer, auch um eine Anfechtung zu entscheiden.
 - `dispute_result(match_id)`: Resultat anfechten, nur durch den Gegner dessen, der zuletzt eingetragen hat, innerhalb der Korrekturfrist.
 - `reset_result(match_id)`: Resultat zurücksetzen, nur Admins.
 - `season_deadlines(month)`: Fristen eines Monats in Schweizer Zeit, gleich wie `src/rules/deadlines.js`.
+
+## Profilbild
+
+Jedes Mitglied braucht ein Profilbild; ohne Bild zeigt die App vor dem Start einen Bildschirm zum Hochladen (in der Testversion überspringbar). Die App schneidet das Bild quadratisch zu und verkleinert es auf 256 × 256 Pixel (JPEG, wenige KB). Gespeichert wird im öffentlichen Storage-Bucket `avatars` unter `<profil-id>/<zufälliger Name>.jpg`; wer die Adresse nicht kennt, findet das Bild nicht. Hochladen und Ersetzen nur im eigenen Ordner, löschen auch durch Admins (danach muss das Mitglied ein neues hochladen).
 
 ## Login mit Telefonnummer und PIN
 
@@ -45,6 +60,7 @@ Geheime Werte der Funktionen (Supabase Dashboard → Edge Functions → Secrets,
 | `CLUB_CODE` | Club-Code für die Registrierung (Gross-/Kleinschreibung egal) |
 | `AUTH_PEPPER` | zufälliger geheimer Wert, z. B. `openssl rand -hex 32`; nach dem Start nie mehr ändern, sonst kann sich niemand mehr anmelden |
 | `ROLLOVER_SECRET` | zufälliger geheimer Wert, mit dem der stündliche Job die Funktion `rollover` aufruft (gleicher Wert im Vault als `rollover_secret`) |
+| `ALLOW_TEST_LOGIN` | nur im Entwicklungsprojekt `true`: Test-Funktion „Spieler wechseln“ (Serverfunktion `test-login`, Anmelden als anderes Mitglied ohne PIN). **Im Live-Projekt nie setzen.** |
 | `ALLOW_EARLY_ROLLOVER` | nur im Entwicklungsprojekt `true`: Admins dürfen einen Monat vorzeitig abschliessen |
 
 ## Monatswechsel
@@ -53,7 +69,7 @@ Die Serverfunktion `rollover` berechnet mit den Ligaregeln aus `src/rules` den P
 
 Der Ablauf:
 1. Endtabellen berechnen.
-2. Wer abgemeldet ist oder 0 Spiele hat, pausiert.
+2. Wer abgemeldet ist, pausiert; wer die Pflichtspiele (mögliche Spiele − 1) nicht erreicht hat, ist gesperrt.
 3. Auf- und Abstieg.
 4. Neue und Rückkehrer nach Klassierung einstufen.
 5. Ligen ausgleichen.
@@ -68,6 +84,8 @@ Auslöser:
 - **Automatisch:** Ein Job der Datenbank (`pg_cron`, Name `month-rollover`) ruft die Funktion jede Stunde auf. Sie wechselt nur, wenn der 1. des Folgemonats 00:00 Schweizer Zeit erreicht ist, und tut sonst nichts. Ein fehlgeschlagener Lauf wird so eine Stunde später wiederholt.
 - **Admin in der App:** Startmonat anlegen; Monat abschliessen, falls der automatische Wechsel nicht gelaufen ist.
 - **Testumgebung:** Mit dem Secret `ALLOW_EARLY_ROLLOVER=true` kann ein Admin den Monat auch vorzeitig abschliessen und so mehrere Monate hintereinander durchspielen. **Im Live-Projekt nie setzen.**
+
+**Rückgängig machen:** Ein Admin kann den letzten Monatswechsel rückgängig machen (`undo_last_rollover`, Knopf im Admin-Tab). Der laufende Monat wird mit allen dort eingetragenen Resultaten gelöscht, der vorherige wieder geöffnet, automatische Pausen dieses Wechsels werden aufgehoben. Das geht nur einen Schritt zurück. Ist der vorherige Monat schon vorbei, schliesst ihn der stündliche Job innerhalb einer Stunde wieder ab.
 
 Für den Job braucht es zwei Einträge im Vault (SQL-Editor, Werte nicht ins Repo):
 

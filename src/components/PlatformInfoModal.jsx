@@ -36,7 +36,7 @@ export function PlatformInfoModal({ onClose }) {
               • Am Monatsende steigt pro Liga einer auf und einer ab. Aufsteigen kann nur, wer
               die Pflichtspiele (alle Gegner bis auf einen) gespielt hat
             </li>
-            <li>• Wer im Monat kein Spiel hat, wird für den Folgemonat pausiert</li>
+            <li>• Wer im Monat kein Spiel hat, wird für den Folgemonat gesperrt und kann sich mit einem Klick wieder anmelden</li>
             <li>• Termine direkt per 1-Klick-WhatsApp abmachen</li>
           </ul>
         </div>

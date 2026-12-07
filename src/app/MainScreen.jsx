@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import { disputeResult, submitResult } from '../backend/actions';
 import { matchState } from '../backend/matchState';
 import { monthPhase } from '../rules/deadlines';
+import { requiredGames } from '../rules/ranking';
 import { backendConfig } from '../backend/config';
 import { PingkongLogo } from '../components/Logo';
-import { MemberDetailModal } from '../components/MemberDetailModal';
-import { PlatformInfoModal } from '../components/PlatformInfoModal';
+import { PlayerCard } from './PlayerCard';
+import { RulesModal } from './RulesModal';
 import { LeagueMatchesTab } from '../features/league/LeagueMatchesTab';
 import { LeagueStandingsTab } from '../features/league/LeagueStandingsTab';
 import { RecordLeagueMatchModal } from '../features/league/RecordLeagueMatchModal';
@@ -13,6 +14,7 @@ import { getDaysRemainingInMonth } from '../lib/dates';
 import { AdminTab } from './AdminTab';
 import { MonthTab } from './MonthTab';
 import { ProfileModal } from './ProfileModal';
+import { TestBanner, TestPlayerSwitcher } from './TestPlayerSwitcher';
 import { Card, Notice } from './ui';
 
 function SeasonPicker({ seasons, season, onSelect }) {
@@ -36,33 +38,54 @@ function SeasonPicker({ seasons, season, onSelect }) {
   );
 }
 
-/** Ab dem 20.: Planung für den Folgemonat, Warnung bei 0 Spielen. */
+/** Ab dem 20.: Planung für den Folgemonat, Warnung bei fehlenden Pflichtspielen. */
 function PlanningBanner({ activeSeason, season, me }) {
   if (!activeSeason) return null;
   const phase = monthPhase(new Date(), activeSeason.deadlines);
   if (phase === 'open') return null;
   const [year, month] = activeSeason.month.split('-').map(Number);
   const nextLabel = new Intl.DateTimeFormat('de-CH', { month: 'long' }).format(new Date(year, month, 1));
-  const myGames =
-    season?.id === activeSeason.id
-      ? season.matches.filter(
-          (m) => m.score1 !== null && (m.player1Id === me.id || m.player2Id === me.id)
-        ).length
-      : null;
-  const inLeague = season?.leagues.some((l) => l.playerIds.includes(me.id));
+  const myLeague =
+    season?.id === activeSeason.id ? season.leagues.find((l) => l.playerIds.includes(me.id)) : null;
+  const myGames = myLeague
+    ? season.matches.filter(
+        (m) => m.score1 !== null && (m.player1Id === me.id || m.player2Id === me.id)
+      ).length
+    : 0;
+  const required = myLeague ? requiredGames(myLeague.playerIds.length) : 0;
   return (
     <Notice>
       <strong>Planung für {nextLabel} läuft.</strong>{' '}
       {phase === 'planning'
         ? 'An- und Abmelden geht bis zum vorletzten Tag um 20:00.'
         : 'Der Kader für den nächsten Monat steht fest.'}
-      {inLeague && myGames === 0 && me.status === 'active' && (
+      {myLeague && myGames < required && me.status === 'active' && (
         <span className="mt-1 block text-amber-300">
-          Du hast diesen Monat noch kein Spiel eingetragen. Ohne Spiel wirst du für {nextLabel}{' '}
-          automatisch pausiert.
+          Du hast erst {myGames} von {required} Pflichtspielen. Wer die Pflichtspiele nicht erreicht,
+          wird für {nextLabel} gesperrt.
         </span>
       )}
     </Notice>
+  );
+}
+
+/** Name des kommenden Monats, z. B. „Januar“ (läuft gerade Dezember). */
+export function nextMonthName(activeSeason, now = new Date()) {
+  const [year, month] = activeSeason
+    ? activeSeason.month.split('-').map(Number)
+    : [now.getFullYear(), now.getMonth() + 1];
+  return new Intl.DateTimeFormat('de-CH', { month: 'long' }).format(new Date(year, month, 1));
+}
+
+function TooFewPlayers({ season }) {
+  return (
+    <Card className="space-y-2">
+      <div className="text-xs font-black tracking-wide text-[#DE754B] uppercase">{season.label}</div>
+      <p className="text-sm text-[#E5E7EB]">
+        Zu wenige Anmeldungen: Diesen Monat gibt es keine Liga. Sie startet, sobald mindestens 3
+        Mitglieder für einen Monat angemeldet sind.
+      </p>
+    </Card>
   );
 }
 
@@ -85,6 +108,7 @@ export function MainScreen({ data }) {
   const [memberId, setMemberId] = useState(null);
   const [showProfile, setShowProfile] = useState(false);
   const [showInfo, setShowInfo] = useState(false);
+  const [showSwitcher, setShowSwitcher] = useState(false);
   const [toast, setToast] = useState({ tone: '', text: '' });
 
   useEffect(() => {
@@ -98,7 +122,7 @@ export function MainScreen({ data }) {
   const tabs = [
     { id: 'matches', label: 'Meine Spiele' },
     { id: 'standings', label: 'Tabelle' },
-    { id: 'month', label: 'Monat' },
+    { id: 'month', label: nextMonthName(activeSeason) },
     ...(isAdmin ? [{ id: 'admin', label: 'Admin' }] : []),
   ];
 
@@ -133,30 +157,37 @@ export function MainScreen({ data }) {
 
   return (
     <div className="pb-16">
-      {backendConfig.isDevProject && (
-        <div className="bg-amber-400/15 px-4 py-1 text-center text-[11px] font-bold text-amber-200">
-          Testversion · Entwicklungsdatenbank, keine echten Club-Daten
-        </div>
-      )}
+      {backendConfig.isDevProject && <TestBanner onSwitch={() => setShowSwitcher(true)} />}
       <header className="sticky top-0 z-30 border-b border-[#22252B] bg-[#060708]/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 py-2.5">
-          <div className="flex items-center gap-2.5">
-            <PingkongLogo className="h-9 w-9" />
+          <div className="flex min-w-0 items-center gap-2.5">
+            <PingkongLogo className="h-9 w-9 shrink-0" />
             <div>
               <div className="text-sm font-black tracking-[0.14em] text-[#F4ECC2] uppercase">PINGKONG</div>
-              <div className="text-[10px] font-bold tracking-[0.16em] text-[#DE754B] uppercase">
+              <div className="text-[10px] font-bold tracking-[0.12em] whitespace-nowrap text-[#DE754B] uppercase">
                 LEAGUE{activeSeason ? ` · ${activeSeason.label}` : ''}
               </div>
             </div>
           </div>
+          <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowInfo(true)}
+            title="So funktioniert die Liga"
+            aria-label="So funktioniert die Liga"
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-[#14161A] text-sm font-black text-[#DE754B] ring-1 ring-[#DE754B]/50 hover:bg-[#291711]"
+          >
+            i
+          </button>
           <button
             type="button"
             onClick={() => setShowProfile(true)}
             title="Mein Profil"
-            className="rounded-full bg-[#14161A] px-3 py-1.5 text-xs font-bold text-[#F4ECC2] ring-1 ring-[#2B2F37] hover:ring-[#DE754B]"
+            className="max-w-[9rem] truncate rounded-full bg-[#14161A] px-3 py-1.5 text-xs font-bold whitespace-nowrap text-[#F4ECC2] ring-1 ring-[#2B2F37] hover:ring-[#DE754B]"
           >
             {me.nickname}
           </button>
+          </div>
         </div>
       </header>
 
@@ -190,9 +221,13 @@ export function MainScreen({ data }) {
           <Notice>Du siehst den abgeschlossenen Monat {season.label}. Resultate sind gesperrt.</Notice>
         )}
 
+        {(tab === 'matches' || tab === 'standings') && season && season.leagues.length === 0 && (
+          <TooFewPlayers season={season} />
+        )}
+
         {tab === 'matches' &&
           (season ? (
-            <LeagueMatchesTab
+            season.leagues.length > 0 && <LeagueMatchesTab
               season={season}
               currentUser={me}
               playersById={playersById}
@@ -201,6 +236,8 @@ export function MainScreen({ data }) {
               onSelectMatchToRecord={openRecord}
               describeMatch={describeMatch}
               onDispute={dispute}
+              compactPlayers
+              onSelectMember={setMemberId}
             />
           ) : (
             <NoSeason me={me} />
@@ -208,7 +245,7 @@ export function MainScreen({ data }) {
 
         {tab === 'standings' &&
           (season ? (
-            <LeagueStandingsTab
+            season.leagues.length > 0 && <LeagueStandingsTab
               season={season}
               playersById={playersById}
               currentUser={me}
@@ -220,7 +257,14 @@ export function MainScreen({ data }) {
             <NoSeason me={me} />
           ))}
 
-        {tab === 'month' && <MonthTab season={activeSeason} me={me} players={players} onChanged={reload} />}
+        {tab === 'month' && <MonthTab
+            season={activeSeason}
+            me={me}
+            players={players}
+            onChanged={reload}
+            nextMonth={nextMonthName(activeSeason)}
+            onSelectMember={setMemberId}
+          />}
 
         {tab === 'admin' && isAdmin && (
           <AdminTab
@@ -229,6 +273,8 @@ export function MainScreen({ data }) {
             playersById={playersById}
             season={season}
             activeSeason={activeSeason}
+            activeMemberIds={data.activeMemberIds}
+            onSelectMember={setMemberId}
             onDecide={setRecording}
             onChanged={reload}
           />
@@ -239,8 +285,11 @@ export function MainScreen({ data }) {
         <button
           type="button"
           onClick={() => setShowInfo(true)}
-          className="text-[11px] font-semibold text-[#8E95A2] hover:text-[#F4ECC2]"
+          className="inline-flex items-center gap-2 rounded-full bg-[#14161A] px-3 py-1.5 text-xs font-bold text-[#F4ECC2] ring-1 ring-[#DE754B]/50 hover:bg-[#291711]"
         >
+          <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#DE754B] text-[10px] font-black text-[#060708]">
+            i
+          </span>
           So funktioniert die Liga
         </button>
       </footer>
@@ -263,17 +312,20 @@ export function MainScreen({ data }) {
         />
       )}
       {memberId && playersById[memberId] && (
-        <MemberDetailModal
+        <PlayerCard
           player={playersById[memberId]}
-          currentUser={me}
+          me={me}
           playersById={playersById}
-          activeSeason={season}
-          seasons={season ? [season] : []}
+          seasons={seasons}
+          activeSeasonId={activeSeason?.id || null}
           onClose={() => setMemberId(null)}
         />
       )}
       {showProfile && <ProfileModal me={me} onClose={() => setShowProfile(false)} onSaved={reload} />}
-      {showInfo && <PlatformInfoModal onClose={() => setShowInfo(false)} />}
+      {showInfo && <RulesModal onClose={() => setShowInfo(false)} />}
+      {showSwitcher && backendConfig.isDevProject && (
+        <TestPlayerSwitcher me={me} players={players} onClose={() => setShowSwitcher(false)} />
+      )}
     </div>
   );
 }

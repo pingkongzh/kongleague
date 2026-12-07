@@ -16,6 +16,7 @@ export function useLeagueData(userId) {
     profiles: [],
     seasons: [],
     season: null,
+    activeMemberIds: new Set(),
   });
   // null = laufender Monat (oder der neueste, falls keiner läuft)
   const [selectedSeasonId, setSelectedSeasonId] = useState(null);
@@ -33,6 +34,11 @@ export function useLeagueData(userId) {
     }
 
     const active = seasons.data.find((s) => s.status === 'active');
+    let activeMemberIds = [];
+    if (active) {
+      const am = await supabase.from('league_members').select('profile_id').eq('season_id', active.id);
+      if (!am.error) activeMemberIds = am.data.map((m) => m.profile_id);
+    }
     const season =
       seasons.data.find((s) => s.id === selectedSeasonId) || active || seasons.data[0] || null;
 
@@ -62,6 +68,8 @@ export function useLeagueData(userId) {
       seasons: seasons.data.map((s) => ({ id: s.id, month: s.month, status: s.status, label: monthLabel(s.month) })),
       // Laufender Monat (nur Kopfdaten und Fristen), unabhängig vom angezeigten Monat
       activeSeason: active ? toSeason(active, [], [], [], profiles.data) : null,
+      // Wer im laufenden Monat in einer Liga spielt (für den Status „dabei“/„offen“)
+      activeMemberIds: new Set(activeMemberIds),
       season: toSeason(season, leagues, members, matches, profiles.data),
     });
   }, [userId, selectedSeasonId]);

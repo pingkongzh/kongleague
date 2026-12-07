@@ -17,6 +17,8 @@ export function MemberDetailModal({
   activeSeason,
   seasons,
   onClose,
+  // Neue App: ohne Hallentage, Sprache und Spielstil (nicht im MVP)
+  minimal = false,
 }) {
   // Wird nur mit vorhandenem Spieler gerendert (siehe App.jsx)
   const isMe = player.id === currentUser.id;
@@ -130,11 +132,18 @@ export function MemberDetailModal({
                   {player.nickname}
                 </h3>
               </div>
-              <div className="truncate text-xs text-[#9CA3AF]">
-                {player.firstName} {player.lastName}
-              </div>
-              <div className="mt-1.5">
-                <PlayerBadge player={player} season={activeSeason} />
+              {!minimal && (
+                <div className="truncate text-xs text-[#9CA3AF]">
+                  {player.firstName} {player.lastName}
+                </div>
+              )}
+              <div className="mt-1.5 flex flex-wrap gap-1">
+                {minimal && league && (
+                  <span className="rounded bg-[#2C1912] px-1.5 py-0.5 text-[9px] font-bold text-[#F4ECC2] ring-1 ring-[#DE754B]/40">
+                    {league.name}
+                  </span>
+                )}
+                <PlayerBadge player={player} season={activeSeason} minimal={minimal} />
               </div>
             </div>
           </div>
@@ -185,18 +194,18 @@ export function MemberDetailModal({
 
           <div className="rounded-xl border border-[#24272E] bg-[#0F1114] p-2.5 text-center">
             <div className="text-[9px] font-bold uppercase tracking-wider text-[#8E95A2]">
-              {isMe ? 'Spiele gesamt' : 'Überschneidung'}
+              {isMe || minimal ? 'Spiele gesamt' : 'Überschneidung'}
             </div>
             <div className="mt-0.5 text-sm font-black text-[#DE754B]">
-              {isMe
+              {isMe || minimal
                 ? `${memberMetrics.totalGames}`
                 : memberMetrics.sharedDays.length > 0
                 ? memberMetrics.sharedDays.join(', ')
                 : '–'}
             </div>
             <div className="text-[10px] text-[#8E95A2]">
-              {isMe
-                ? 'LEAGUE'
+              {isMe || minimal
+                ? 'Liga-Spiele'
                 : memberMetrics.sharedDays.length > 0
                 ? 'Gleiche Hallentage'
                 : 'Andere Tage'}
@@ -213,12 +222,14 @@ export function MemberDetailModal({
                 : 'Nicht in der Liga'}
             </span>
           </div>
-          <div className="flex items-start justify-between gap-3">
-            <span className="shrink-0 text-[#8E95A2]">Hallentage</span>
-            <span className="text-right font-bold text-[#F4ECC2]">
-              {scheduleSummary || 'Keine festen Tage hinterlegt'}
-            </span>
-          </div>
+          {!minimal && (
+            <div className="flex items-start justify-between gap-3">
+              <span className="shrink-0 text-[#8E95A2]">Hallentage</span>
+              <span className="text-right font-bold text-[#F4ECC2]">
+                {scheduleSummary || 'Keine festen Tage hinterlegt'}
+              </span>
+            </div>
+          )}
         </div>
 
         {memberMetrics.recentLeagueGames.length > 0 && (

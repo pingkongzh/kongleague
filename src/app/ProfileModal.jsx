@@ -3,6 +3,7 @@ import { updateOwnProfile } from '../backend/actions';
 import { logout } from '../backend/auth';
 import { STT_LEVEL_OPTIONS } from '../lib/constants';
 import { formatPhone } from '../lib/phone';
+import { AvatarPicker } from './AvatarPicker';
 import { ChangePinForm } from './ChangePinForm';
 import { Button, Label, Notice, Select, TextInput } from './ui';
 
@@ -37,10 +38,19 @@ export function ProfileModal({ me, onClose, onSaved }) {
           </button>
         </div>
 
+        <AvatarPicker
+          me={me}
+          label={me.avatarUrl ? 'Bild ändern' : 'Bild hochladen'}
+          onDone={() => {
+            setMessage({ tone: 'success', text: 'Profilbild gespeichert' });
+            onSaved();
+          }}
+        />
+
         <form onSubmit={save} className="space-y-3">
-          <Label htmlFor="p-name">Name</Label>
+          <Label htmlFor="p-name">Nickname</Label>
           <TextInput id="p-name" maxLength={40} value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
-          <Label htmlFor="p-stt">STT-Klassierung</Label>
+          <Label htmlFor="p-stt">Dein Level</Label>
           <Select id="p-stt" value={sttClass} onChange={(e) => setSttClass(e.target.value)}>
             {STT_LEVEL_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>
@@ -49,7 +59,7 @@ export function ProfileModal({ me, onClose, onSaved }) {
             ))}
           </Select>
           <div className="text-xs text-[#8E95A2]">
-            Telefonnummer: <span className="text-[#F3F4F6]">{formatPhone(me.phone)}</span>
+            WhatsApp-Nummer: <span className="text-[#F3F4F6]">{formatPhone(me.phone)}</span>
             <br />
             Die Nummer ist dein Login. Ändern kann sie ein Club-Admin.
           </div>

@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../backend/client';
 import { logout } from '../backend/auth';
 import { useLeagueData } from '../backend/useLeagueData';
+import { backendConfig } from '../backend/config';
+import { AvatarPicker } from './AvatarPicker';
 import { ChangePinForm } from './ChangePinForm';
 import { MainScreen } from './MainScreen';
 import { SignInScreen } from './SignInScreen';
@@ -11,8 +13,20 @@ function Loading() {
   return <div className="py-20 text-center text-sm text-[#8E95A2]">Lädt …</div>;
 }
 
+const SKIP_KEY = 'kongleague-test-skip-avatar';
+
+function readSkip() {
+  try {
+    return window.sessionStorage.getItem(SKIP_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 function SignedIn({ userId }) {
   const data = useLeagueData(userId);
+  // Nur Testversion: Profilbild-Pflicht für diese Sitzung überspringen
+  const [skipAvatar, setSkipAvatar] = useState(readSkip);
 
   if (data.loading) return <Loading />;
   if (!data.me) {
@@ -38,6 +52,37 @@ function SignedIn({ userId }) {
           </p>
           <ChangePinForm userId={userId} onDone={data.reload} submitLabel="PIN speichern und weiter" />
         </Card>
+      </div>
+    );
+  }
+
+  if (!data.me.avatarUrl && !(backendConfig.isDevProject && skipAvatar)) {
+    return (
+      <div className="mx-auto max-w-md space-y-4 px-4 py-10">
+        <Card className="space-y-3">
+          <h1 className="text-sm font-black text-[#F4ECC2]">Profilbild hochladen</h1>
+          <p className="text-xs text-[#E5E7EB]">
+            Damit dich die anderen in der Halle erkennen, braucht jedes Mitglied ein Profilbild. Am
+            besten ein Foto, auf dem dein Gesicht gut zu sehen ist.
+          </p>
+          <AvatarPicker me={data.me} onDone={data.reload} />
+        </Card>
+        {backendConfig.isDevProject && (
+          <button
+            type="button"
+            onClick={() => {
+              try {
+                window.sessionStorage.setItem(SKIP_KEY, '1');
+              } catch {
+                // Ohne Speicher gilt das Überspringen nur bis zum Neuladen
+              }
+              setSkipAvatar(true);
+            }}
+            className="w-full rounded-xl border border-dashed border-amber-300/70 bg-amber-400/10 px-3 py-2 text-xs font-bold text-amber-200"
+          >
+            🧪 Überspringen (nur Testversion)
+          </button>
+        )}
       </div>
     );
   }

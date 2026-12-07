@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { PingkongLogo } from '../components/Logo';
+import { RulesModal } from './RulesModal';
 import { login, register } from '../backend/auth';
 import { STT_LEVEL_OPTIONS } from '../lib/constants';
 import { toE164 } from '../lib/phone';
@@ -31,7 +32,7 @@ function LoginForm() {
 
   return (
     <form onSubmit={submit} className="space-y-3">
-      <Label htmlFor="login-phone">Telefonnummer</Label>
+      <Label htmlFor="login-phone">WhatsApp-Nummer</Label>
       <TextInput
         id="login-phone"
         type="tel"
@@ -41,7 +42,7 @@ function LoginForm() {
         onChange={(e) => setPhone(e.target.value)}
         required
       />
-      <Label htmlFor="login-pin">PIN (6 Ziffern)</Label>
+      <Label htmlFor="login-pin">PIN (6-stellig)</Label>
       <PinInput id="login-pin" value={pin} onChange={setPin} required />
       {message && <Notice tone="error">{message}</Notice>}
       <Button type="submit" className="w-full" disabled={busy || pin.length !== 6 || !phone}>
@@ -90,7 +91,7 @@ function RegisterForm() {
   return (
     <form onSubmit={submit} className="space-y-3">
       <Label htmlFor="reg-name" hint="So sehen dich die anderen in Tabelle und Spielplan.">
-        Name
+        Nickname
       </Label>
       <TextInput
         id="reg-name"
@@ -101,8 +102,11 @@ function RegisterForm() {
         required
       />
 
-      <Label htmlFor="reg-phone" hint="Für das Login und für WhatsApp-Terminabsprachen.">
-        Telefonnummer
+      <Label
+        htmlFor="reg-phone"
+        hint="Für Terminabsprachen per WhatsApp und als Login. Ausländische Nummer mit Ländervorwahl, z. B. +49 170 1234567."
+      >
+        WhatsApp-Nummer
       </Label>
       <TextInput
         id="reg-phone"
@@ -114,11 +118,15 @@ function RegisterForm() {
         required
       />
       {form.phone && !phoneValid && (
-        <p className="text-[11px] text-amber-300">Bitte eine vollständige Nummer eingeben, z. B. 079 123 45 67.</p>
+        <p className="text-[11px] text-amber-300">
+          {/^0(?!0)/.test(form.phone.trim()) && !/^07[5-9]/.test(form.phone.replace(/\D/g, ''))
+            ? 'Bitte mit Ländervorwahl eingeben, z. B. +49 170 1234567. Ohne Vorwahl gehen nur Schweizer Handynummern (075–079).'
+            : 'Bitte eine vollständige Nummer eingeben, z. B. 079 123 45 67 oder +49 170 1234567.'}
+        </p>
       )}
 
-      <Label htmlFor="reg-stt" hint="Bestimmt deine Startliga.">
-        STT-Klassierung
+      <Label htmlFor="reg-stt" hint="STT-Klassierung oder Selbsteinschätzung. Bestimmt deine Startliga.">
+        Dein Level
       </Label>
       <Select id="reg-stt" value={form.sttClass} onChange={setFromEvent('sttClass')} required>
         <option value="" disabled>
@@ -131,9 +139,10 @@ function RegisterForm() {
         ))}
       </Select>
 
+      <p className="text-[11px] text-[#8E95A2]">Dein PIN besteht aus genau 6 Ziffern, z. B. 482915.</p>
       <div className="grid grid-cols-2 gap-2">
         <div className="space-y-1">
-          <Label htmlFor="reg-pin">PIN wählen</Label>
+          <Label htmlFor="reg-pin">PIN wählen (6-stellig)</Label>
           <PinInput id="reg-pin" autoComplete="new-password" value={form.pin} onChange={set('pin')} required />
         </div>
         <div className="space-y-1">
@@ -176,6 +185,7 @@ function RegisterForm() {
 
 export function SignInScreen() {
   const [mode, setMode] = useState('login');
+  const [showInfo, setShowInfo] = useState(false);
 
   return (
     <div className="mx-auto max-w-md space-y-5 px-4 py-8">
@@ -207,6 +217,20 @@ export function SignInScreen() {
         </div>
         {mode === 'login' ? <LoginForm /> : <RegisterForm />}
       </Card>
+
+      <div className="flex justify-center">
+        <button
+          type="button"
+          onClick={() => setShowInfo(true)}
+          className="inline-flex items-center gap-2 rounded-full bg-[#14161A] px-3 py-1.5 text-xs font-bold text-[#F4ECC2] ring-1 ring-[#DE754B]/50 hover:bg-[#291711]"
+        >
+          <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#DE754B] text-[10px] font-black text-[#060708]">
+            i
+          </span>
+          So funktioniert die Liga
+        </button>
+      </div>
+      {showInfo && <RulesModal onClose={() => setShowInfo(false)} />}
     </div>
   );
 }

@@ -1,0 +1,53 @@
+// Gesamtbilanz eines Spielers über alle Monate (reine Funktion, getestet).
+
+/**
+ * @param {string} playerId
+ * @param {string} viewerId  wer die Karte ansieht (für „Duell vs. dich“)
+ * @param {{ seasonId, player1Id, player2Id, score1, score2, enteredAt }[]} matches  gespielte Partien
+ * @param {Map<string, { month: string, label: string }>} seasonsById
+ * @param {number} [recentCount]
+ */
+export function playerStats(playerId, viewerId, matches, seasonsById, recentCount = 6) {
+  let wins = 0;
+  let losses = 0;
+  let duelWins = 0;
+  let duelLosses = 0;
+  const games = [];
+
+  matches.forEach((m) => {
+    if (m.score1 === null || m.score2 === null) return;
+    const isP1 = m.player1Id === playerId;
+    const isP2 = m.player2Id === playerId;
+    if (!isP1 && !isP2) return;
+    const won = isP1 ? m.score1 > m.score2 : m.score2 > m.score1;
+    const opponentId = isP1 ? m.player2Id : m.player1Id;
+    if (won) wins += 1;
+    else losses += 1;
+    if (opponentId === viewerId) {
+      // aus Sicht des Betrachters
+      if (won) duelLosses += 1;
+      else duelWins += 1;
+    }
+    const season = seasonsById.get(m.seasonId);
+    games.push({
+      id: m.id,
+      opponentId,
+      won,
+      score: isP1 ? `${m.score1}:${m.score2}` : `${m.score2}:${m.score1}`,
+      month: season?.month || '',
+      seasonLabel: season?.label || '',
+      enteredAt: m.enteredAt || '',
+    });
+  });
+
+  games.sort((a, b) => (b.month + b.enteredAt).localeCompare(a.month + a.enteredAt));
+  const total = wins + losses;
+  return {
+    wins,
+    losses,
+    total,
+    winRate: total > 0 ? Math.round((wins / total) * 100) : null,
+    duel: { viewerWins: duelWins, viewerLosses: duelLosses, total: duelWins + duelLosses },
+    recent: games.slice(0, recentCount),
+  };
+}

@@ -100,12 +100,12 @@ export function LeagueStandingsTab({
                         className={`text-[10px] font-semibold tabular-nums ${
                           r.meetsRequired ? 'text-[#8E95A2]' : 'text-amber-400'
                         }`}
-                        title={`${r.played} Spiele, ${r.requiredGames} Pflichtspiele für den Aufstieg`}
+                        title={`${r.played} von ${rows.length - 1} möglichen Spielen gespielt; für den Aufstieg braucht es ${r.requiredGames}`}
                       >
-                        {r.played}/{r.requiredGames} Sp.
+                        {r.played}/{rows.length - 1} Sp.
                       </span>
-                      <div className="w-8 rounded-lg bg-[#111215] py-1 text-center text-xs font-black text-[#F4ECC2]">
-                        {r.points}
+                      <div className="min-w-[3rem] rounded-lg bg-[#111215] px-1.5 py-1 text-center text-xs font-black whitespace-nowrap text-[#F4ECC2]">
+                        {r.points} Pt.
                       </div>
                       {!isMe && r.player && (
                         <WhatsAppActionButton
@@ -155,7 +155,7 @@ export function LeagueStandingsTab({
                             <button
                               type="button"
                               onClick={() => p1 && onSelectMember?.(p1.id)}
-                              className="flex min-w-0 items-center gap-1.5 truncate text-left transition hover:opacity-85"
+                              className="flex min-w-0 items-center gap-1.5 py-0.5 text-left transition hover:opacity-85"
                             >
                               <PlayerAvatar
                                 player={p1}
@@ -172,7 +172,7 @@ export function LeagueStandingsTab({
                             <button
                               type="button"
                               onClick={() => p2 && onSelectMember?.(p2.id)}
-                              className="flex min-w-0 items-center gap-1.5 truncate text-left transition hover:opacity-85"
+                              className="flex min-w-0 items-center gap-1.5 py-0.5 text-left transition hover:opacity-85"
                             >
                               <PlayerAvatar
                                 player={p2}
@@ -223,7 +223,7 @@ export function LeagueStandingsTab({
                             <button
                               type="button"
                               onClick={() => p1 && onSelectMember?.(p1.id)}
-                              className="flex min-w-0 items-center gap-1.5 truncate text-left font-bold text-[#F3F4F6] transition hover:opacity-85"
+                              className="flex min-w-0 items-center gap-1.5 py-0.5 text-left font-bold text-[#F3F4F6] transition hover:opacity-85"
                             >
                               <PlayerAvatar
                                 player={p1}
@@ -238,7 +238,7 @@ export function LeagueStandingsTab({
                             <button
                               type="button"
                               onClick={() => p2 && onSelectMember?.(p2.id)}
-                              className="flex min-w-0 items-center gap-1.5 truncate text-left font-bold text-[#F3F4F6] transition hover:opacity-85"
+                              className="flex min-w-0 items-center gap-1.5 py-0.5 text-left font-bold text-[#F3F4F6] transition hover:opacity-85"
                             >
                               <PlayerAvatar
                                 player={p2}

@@ -14,13 +14,15 @@ import {
  *
  * Ablauf:
  * 1. Tabelle jeder Liga berechnen.
- * 2. Wer pausieren will oder 0 Spiele hat, fällt für den Folgemonat weg.
+ * 2. Wer pausieren will oder seine Pflichtspiele (mögliche Spiele − 1) nicht
+ *    erreicht hat, fällt für den Folgemonat weg (gesperrt).
  * 3. An jeder Ligagrenze: Der Erste der unteren Liga mit erfüllten Pflichtspielen
  *    steigt auf. Der Letzte der oberen Liga steigt immer ab.
  * 4. Neue Spieler nach Klassierung als Letzte ihrer Ziel-Liga einordnen.
  * 5. Ausgleich von oben nach unten: unter 3 → der Nächstplatzierte der Liga
  *    darunter rückt nach; über 5 → die Letzten rutschen eine Liga tiefer.
  *    Unten entsteht bei Bedarf eine neue Liga, leere Ligen fallen weg.
+ *    Sind insgesamt weniger als 3 Spieler übrig, gibt es keine Liga.
  *
  * @param {object} input
  * @param {{ id: string, playerIds: string[] }[]} input.leagues  Ligen des
@@ -41,10 +43,10 @@ export function planNextMonth({ leagues, matches, pausedIds = [], newPlayers = [
   const paused = new Set(pausedIds);
   const newcomers = newPlayers.filter((p) => !paused.has(p.id));
 
-  // Startmonat: Es gibt noch keine Ligen
+  // Startmonat (oder Monat ohne Liga): alle nach Klassierung verteilen
   if (leagues.length === 0) {
     return {
-      leagues: initialLeagues(newcomers, seed),
+      leagues: newcomers.length >= MIN_LEAGUE_SIZE ? initialLeagues(newcomers, seed) : [],
       standings: [],
       promoted: [],
       relegated: [],
@@ -61,7 +63,8 @@ export function planNextMonth({ leagues, matches, pausedIds = [], newPlayers = [
     rows
       .filter((r) => {
         if (paused.has(r.playerId)) return false;
-        if (r.played === 0) {
+        // Pflichtspiele (mögliche Spiele − 1) nicht erreicht → für den Folgemonat gesperrt
+        if (!r.meetsRequired) {
           autoPaused.push(r.playerId);
           return false;
         }
@@ -108,10 +111,12 @@ export function planNextMonth({ leagues, matches, pausedIds = [], newPlayers = [
     rosters[entryTier(p.sttClass, rosters.length) - 1].push(p.id);
   });
 
-  // 5. Ausgleich
+  // 5. Ausgleich. Unter 3 Spielern insgesamt gibt es keine Liga; wer angemeldet
+  //    ist, bleibt angemeldet und wird im nächsten Monat eingeteilt.
   const justRelegated = new Set(relegated);
+  const balanced = balance(rosters, justRelegated);
   return {
-    leagues: balance(rosters, justRelegated),
+    leagues: balanced.flat().length >= MIN_LEAGUE_SIZE ? balanced : [],
     standings,
     promoted,
     relegated,
