@@ -23,7 +23,7 @@ Gäste ohne Login sehen nichts. Eingeloggte Mitglieder sehen alles, auch Telefon
 | dabei | `active`, in einer Liga des laufenden Monats | spielt mit |
 | offen | `active`, keiner Liga zugeteilt | neu oder zurück aus einer Pause, wird beim nächsten Wechsel nach Level eingeteilt |
 | pausiert | `paused` | hat sich selbst abgemeldet |
-| gesperrt | `blocked` | automatisch, weil 0 Spiele im Monat (oder durch einen Admin); kann sich selbst wieder anmelden |
+| gesperrt | `blocked` | automatisch, weil die Pflichtspiele (mögliche Spiele − 1) nicht erreicht wurden (oder durch einen Admin); kann sich selbst wieder anmelden |
 
 Selbst sperren kann sich niemand. Admins setzen den Status im Admin-Tab und können nach allen vier filtern.
 
@@ -69,7 +69,7 @@ Die Serverfunktion `rollover` berechnet mit den Ligaregeln aus `src/rules` den P
 
 Der Ablauf:
 1. Endtabellen berechnen.
-2. Wer abgemeldet ist oder 0 Spiele hat, pausiert.
+2. Wer abgemeldet ist, pausiert; wer die Pflichtspiele (mögliche Spiele − 1) nicht erreicht hat, ist gesperrt.
 3. Auf- und Abstieg.
 4. Neue und Rückkehrer nach Klassierung einstufen.
 5. Ligen ausgleichen.

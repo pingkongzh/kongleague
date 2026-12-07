@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { PingkongLogo } from '../components/Logo';
-import { PlatformInfoModal } from '../components/PlatformInfoModal';
+import { RulesModal } from './RulesModal';
 import { login, register } from '../backend/auth';
 import { STT_LEVEL_OPTIONS } from '../lib/constants';
 import { toE164 } from '../lib/phone';
@@ -223,7 +223,7 @@ export function SignInScreen() {
           So funktioniert die Liga
         </button>
       </div>
-      {showInfo && <PlatformInfoModal onClose={() => setShowInfo(false)} />}
+      {showInfo && <RulesModal onClose={() => setShowInfo(false)} />}
     </div>
   );
 }

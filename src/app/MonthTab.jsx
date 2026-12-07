@@ -56,7 +56,7 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
         </div>
         <p className="text-sm text-[#E5E7EB]">
           {myStatus === 'blocked'
-            ? `Du bist für ${nextMonth} gesperrt, weil du im letzten Monat kein Spiel hattest. Mit einem Klick bist du wieder dabei.`
+            ? `Du bist für ${nextMonth} gesperrt, weil du im letzten Monat deine Pflichtspiele nicht erreicht hast. Mit einem Klick bist du wieder dabei.`
             : myStatus === 'paused'
               ? `Du hast dich für ${nextMonth} abgemeldet.`
               : `Du bist für ${nextMonth} angemeldet.`}
@@ -90,7 +90,7 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
           </dl>
           <p className="text-[11px] text-[#8E95A2]">
             Ein eingetragenes Resultat kann der Gegner 24 Stunden lang korrigieren. Wer im Monat kein
-            Spiel hat, wird für den nächsten Monat gesperrt.
+            Pflichtspiele (mögliche Spiele − 1) nicht erreicht, wird für den nächsten Monat gesperrt.
           </p>
         </Card>
       ) : (
@@ -116,7 +116,7 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
         </div>
         {[
           { title: 'Pausiert', list: pausedPlayers },
-          { title: 'Gesperrt (0 Spiele)', list: blockedPlayers },
+          { title: 'Gesperrt (Pflichtspiele nicht erreicht)', list: blockedPlayers },
         ].map(({ title, list }) => (
           <div key={title}>
             <div className="text-xs font-bold text-[#9CA3AF]">

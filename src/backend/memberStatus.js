@@ -3,7 +3,7 @@
 //   offen     aktiv, aber noch keiner Liga zugeteilt (neu oder zurück aus einer Pause);
 //             wird beim nächsten Monatswechsel nach Level eingeteilt
 //   pausiert  hat sich selbst abgemeldet
-//   gesperrt  automatisch wegen 0 Spielen im Monat (oder durch einen Admin)
+//   gesperrt  automatisch, weil die Pflichtspiele nicht erreicht wurden (oder durch einen Admin)
 
 export const MEMBER_STATUS = {
   dabei: { label: 'Dabei', className: 'bg-emerald-500/15 text-emerald-300' },

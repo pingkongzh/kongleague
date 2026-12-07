@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import { disputeResult, submitResult } from '../backend/actions';
 import { matchState } from '../backend/matchState';
 import { monthPhase } from '../rules/deadlines';
+import { requiredGames } from '../rules/ranking';
 import { backendConfig } from '../backend/config';
 import { PingkongLogo } from '../components/Logo';
-import { MemberDetailModal } from '../components/MemberDetailModal';
-import { PlatformInfoModal } from '../components/PlatformInfoModal';
+import { PlayerCard } from './PlayerCard';
+import { RulesModal } from './RulesModal';
 import { LeagueMatchesTab } from '../features/league/LeagueMatchesTab';
 import { LeagueStandingsTab } from '../features/league/LeagueStandingsTab';
 import { RecordLeagueMatchModal } from '../features/league/RecordLeagueMatchModal';
@@ -37,30 +38,31 @@ function SeasonPicker({ seasons, season, onSelect }) {
   );
 }
 
-/** Ab dem 20.: Planung für den Folgemonat, Warnung bei 0 Spielen. */
+/** Ab dem 20.: Planung für den Folgemonat, Warnung bei fehlenden Pflichtspielen. */
 function PlanningBanner({ activeSeason, season, me }) {
   if (!activeSeason) return null;
   const phase = monthPhase(new Date(), activeSeason.deadlines);
   if (phase === 'open') return null;
   const [year, month] = activeSeason.month.split('-').map(Number);
   const nextLabel = new Intl.DateTimeFormat('de-CH', { month: 'long' }).format(new Date(year, month, 1));
-  const myGames =
-    season?.id === activeSeason.id
-      ? season.matches.filter(
-          (m) => m.score1 !== null && (m.player1Id === me.id || m.player2Id === me.id)
-        ).length
-      : null;
-  const inLeague = season?.leagues.some((l) => l.playerIds.includes(me.id));
+  const myLeague =
+    season?.id === activeSeason.id ? season.leagues.find((l) => l.playerIds.includes(me.id)) : null;
+  const myGames = myLeague
+    ? season.matches.filter(
+        (m) => m.score1 !== null && (m.player1Id === me.id || m.player2Id === me.id)
+      ).length
+    : 0;
+  const required = myLeague ? requiredGames(myLeague.playerIds.length) : 0;
   return (
     <Notice>
       <strong>Planung für {nextLabel} läuft.</strong>{' '}
       {phase === 'planning'
         ? 'An- und Abmelden geht bis zum vorletzten Tag um 20:00.'
         : 'Der Kader für den nächsten Monat steht fest.'}
-      {inLeague && myGames === 0 && me.status === 'active' && (
+      {myLeague && myGames < required && me.status === 'active' && (
         <span className="mt-1 block text-amber-300">
-          Du hast diesen Monat noch kein Spiel eingetragen. Ohne Spiel wirst du für {nextLabel}{' '}
-          automatisch gesperrt.
+          Du hast erst {myGames} von {required} Pflichtspielen. Wer die Pflichtspiele nicht erreicht,
+          wird für {nextLabel} gesperrt.
         </span>
       )}
     </Notice>
@@ -310,18 +312,17 @@ export function MainScreen({ data }) {
         />
       )}
       {memberId && playersById[memberId] && (
-        <MemberDetailModal
+        <PlayerCard
           player={playersById[memberId]}
-          currentUser={me}
+          me={me}
           playersById={playersById}
-          activeSeason={season}
-          seasons={season ? [season] : []}
+          seasons={seasons}
+          activeSeasonId={activeSeason?.id || null}
           onClose={() => setMemberId(null)}
-          minimal
         />
       )}
       {showProfile && <ProfileModal me={me} onClose={() => setShowProfile(false)} onSaved={reload} />}
-      {showInfo && <PlatformInfoModal onClose={() => setShowInfo(false)} />}
+      {showInfo && <RulesModal onClose={() => setShowInfo(false)} />}
       {showSwitcher && backendConfig.isDevProject && (
         <TestPlayerSwitcher me={me} players={players} onClose={() => setShowSwitcher(false)} />
       )}

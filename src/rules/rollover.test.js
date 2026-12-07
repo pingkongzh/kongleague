@@ -71,10 +71,14 @@ describe('Auf- und Abstieg', () => {
     expect(result.standings[1].map((x) => x.playerId).slice(0, 2)).toEqual(['b1', 'b2']);
     expect(result.standings[1][0].meetsRequired).toBe(false);
     expect(result.promoted).toEqual(['b2']);
-    expect(result.leagues[0]).toEqual(['a1', 'a2', 'a3', 'b2']);
+    // Neue Regel: wer die Pflichtspiele nicht erreicht, ist gesperrt (b1, b3, b4, b5).
+    // Liga 2 hätte dann nur noch den Absteiger a4 → zu klein, wird mit Liga 1 zusammengelegt.
+    expect([...result.autoPaused].sort()).toEqual(['b1', 'b3', 'b4', 'b5']);
+    expect(result.leagues).toEqual([['a1', 'a2', 'a3', 'b2', 'a4']]);
   });
 
   it('der Letzte der oberen Liga steigt auch ab, wenn niemand aufsteigen darf', () => {
+    // In Liga 2 hat niemand die Pflichtspiele (je 1 von 2) → alle gesperrt, keiner steigt auf
     const noOneQualifies = league('l2', ['b1', 'b2', 'b3', 'b4'], {
       skipPairs: [
         ['b1', 'b3'],
@@ -86,13 +90,14 @@ describe('Auf- und Abstieg', () => {
     const result = plan([league('l1', ['a1', 'a2', 'a3', 'a4', 'a5']), noOneQualifies]);
     expect(result.promoted).toEqual([]);
     expect(result.relegated).toEqual(['a5']);
-    expect(result.leagues[0]).toEqual(['a1', 'a2', 'a3', 'a4']);
-    expect(result.leagues[1][0]).toBe('a5');
+    expect(result.autoPaused).toHaveLength(4);
+    // a5 steigt ab; da Liga 2 sonst leer wäre, bleiben alle fünf in einer Liga
+    expect(result.leagues).toEqual([['a1', 'a2', 'a3', 'a4', 'a5']]);
   });
 });
 
 describe('Pausieren', () => {
-  it('wer 0 Spiele hat, wird automatisch pausiert und steigt nicht auf', () => {
+  it('wer 0 Spiele hat, wird gesperrt und steigt nicht auf', () => {
     const result = plan([
       league('l1', ['a1', 'a2', 'a3', 'a4']),
       league('l2', ['b1', 'b2', 'b3', 'b4', 'b5'], { skip: ['b5'] }),
@@ -101,7 +106,7 @@ describe('Pausieren', () => {
     expect(result.leagues.flat()).not.toContain('b5');
   });
 
-  it('nur wer 0 Spiele hat, wird automatisch pausiert', () => {
+  it('wer seine Pflichtspiele nicht erreicht, wird gesperrt (4er-Liga: 1 von 2 reicht nicht)', () => {
     const result = plan([
       league('l1', ['a1', 'a2', 'a3', 'a4'], {
         skipPairs: [
@@ -110,8 +115,26 @@ describe('Pausieren', () => {
         ],
       }),
     ]);
+    // a4 hat nur gegen a3 gespielt: 1 von 3 möglichen, Pflicht wären 2
+    expect(result.autoPaused).toEqual(['a4']);
+    expect(result.leagues.flat()).not.toContain('a4');
+  });
+
+  it('genau die Pflichtspiele reichen (4er-Liga: 2 von 3)', () => {
+    const result = plan([
+      league('l1', ['a1', 'a2', 'a3', 'a4'], { skipPairs: [['a4', 'a1']] }),
+    ]);
     expect(result.autoPaused).toEqual([]);
     expect(result.leagues.flat()).toContain('a4');
+  });
+
+  it('Pflichtspiele hängen von der Ligagrösse ab: 3er 1, 5er 3', () => {
+    const three = plan([league('l1', ['a1', 'a2', 'a3'], { skipPairs: [['a1', 'a3'], ['a2', 'a3']] })]);
+    expect(three.autoPaused).toEqual(['a3']);
+    const five = plan([
+      league('l1', ['a1', 'a2', 'a3', 'a4', 'a5'], { skipPairs: [['a5', 'a1'], ['a5', 'a2']] }),
+    ]);
+    expect(five.autoPaused).toEqual(['a5']); // 2 von 4, Pflicht wären 3
   });
 
   it('wer sich abmeldet, fällt für den Folgemonat weg', () => {

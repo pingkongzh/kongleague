@@ -6,5 +6,5 @@ describe('Status eines Mitglieds', () => {
   it('aktiv in einer Liga → dabei', () => expect(memberStatus({ id: 'a', status: 'active' }, inLeague)).toBe('dabei'));
   it('aktiv ohne Liga → offen', () => expect(memberStatus({ id: 'b', status: 'active' }, inLeague)).toBe('offen'));
   it('selbst abgemeldet → pausiert', () => expect(memberStatus({ id: 'a', status: 'paused' }, inLeague)).toBe('pausiert'));
-  it('0 Spiele → gesperrt', () => expect(memberStatus({ id: 'a', status: 'blocked' }, inLeague)).toBe('gesperrt'));
+  it('Pflichtspiele nicht erreicht → gesperrt', () => expect(memberStatus({ id: 'a', status: 'blocked' }, inLeague)).toBe('gesperrt'));
 });

@@ -328,7 +328,7 @@ function MonthControl({ activeSeason, activeCount, onChanged, onMessage }) {
             result.kind === 'start'
               ? `Startmonat angelegt: ${result.players} Spieler in ${result.leagues} Ligen`
               : `Neuer Monat gestartet: ${result.players} Spieler in ${result.leagues} Ligen · ` +
-                `${result.promoted} Auf-, ${result.relegated} Absteiger, ${result.autoPaused} gesperrt (0 Spiele)`,
+                `${result.promoted} Auf-, ${result.relegated} Absteiger, ${result.autoPaused} gesperrt (Pflichtspiele nicht erreicht)`,
         });
       } else if (result.status === 'not_due') {
         onMessage({ tone: 'info', text: 'Der Monat ist noch nicht vorbei. Der Wechsel läuft automatisch am 1. um 00:00.' });
@@ -366,7 +366,7 @@ function MonthControl({ activeSeason, activeCount, onChanged, onMessage }) {
         Monatswechsel {activeSeason.label}
       </div>
       <p className="text-xs text-[#E5E7EB]">
-        Der Wechsel läuft automatisch am 1. um 00:00: Endtabelle, Auf- und Abstieg, Sperre bei 0
+        Der Wechsel läuft automatisch am 1. um 00:00: Endtabelle, Auf- und Abstieg, Sperre ohne Pflichtspiele,
         Spielen, Neue einstufen, Ligen ausgleichen, neuer Spielplan.
       </p>
       {early ? (

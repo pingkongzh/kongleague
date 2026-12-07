@@ -14,7 +14,8 @@ import {
  *
  * Ablauf:
  * 1. Tabelle jeder Liga berechnen.
- * 2. Wer pausieren will oder 0 Spiele hat, fällt für den Folgemonat weg.
+ * 2. Wer pausieren will oder seine Pflichtspiele (mögliche Spiele − 1) nicht
+ *    erreicht hat, fällt für den Folgemonat weg (gesperrt).
  * 3. An jeder Ligagrenze: Der Erste der unteren Liga mit erfüllten Pflichtspielen
  *    steigt auf. Der Letzte der oberen Liga steigt immer ab.
  * 4. Neue Spieler nach Klassierung als Letzte ihrer Ziel-Liga einordnen.
@@ -62,7 +63,8 @@ export function planNextMonth({ leagues, matches, pausedIds = [], newPlayers = [
     rows
       .filter((r) => {
         if (paused.has(r.playerId)) return false;
-        if (r.played === 0) {
+        // Pflichtspiele (mögliche Spiele − 1) nicht erreicht → für den Folgemonat gesperrt
+        if (!r.meetsRequired) {
           autoPaused.push(r.playerId);
           return false;
         }
