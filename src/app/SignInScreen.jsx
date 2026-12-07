@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { PingkongLogo } from '../components/Logo';
 import { RulesModal } from './RulesModal';
-import { login, register } from '../backend/auth';
+import { login, register, takeLoginNotice } from '../backend/auth';
 import { STT_LEVEL_OPTIONS } from '../lib/constants';
 import { toE164 } from '../lib/phone';
 import { Button, Card, Label, Notice, PinInput, Select, TextInput } from './ui';
@@ -11,6 +11,8 @@ function LoginForm() {
   const [pin, setPin] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  // z. B. nach einem PIN-Reset: warum man sich neu anmelden muss
+  const [notice] = useState(takeLoginNotice);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -44,6 +46,7 @@ function LoginForm() {
       />
       <Label htmlFor="login-pin">PIN (6-stellig)</Label>
       <PinInput id="login-pin" value={pin} onChange={setPin} required />
+      {notice && !message && <Notice>{notice}</Notice>}
       {message && <Notice tone="error">{message}</Notice>}
       <Button type="submit" className="w-full" disabled={busy || pin.length !== 6 || !phone}>
         {busy ? 'Anmelden …' : 'Anmelden'}

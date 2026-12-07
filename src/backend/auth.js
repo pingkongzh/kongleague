@@ -17,11 +17,51 @@ export async function logout() {
   await supabase.auth.signOut();
 }
 
+const NOTICE_KEY = 'kongleague-login-notice';
+
+/** Fehler, die heissen: Die Anmeldung auf diesem Gerät gilt nicht mehr (z. B. nach einem PIN-Reset). */
+export function isSessionError(error) {
+  return /session missing|refresh token|session not found|session_not_found|invalid jwt/i.test(
+    error?.message || ''
+  );
+}
+
+/**
+ * Abgelaufene Anmeldung beenden und auf der Anmeldeseite einen Hinweis zeigen.
+ * Nur lokal abmelden: Auf dem Server gibt es die Sitzung schon nicht mehr.
+ */
+export async function endExpiredSession(notice) {
+  try {
+    window.sessionStorage.setItem(NOTICE_KEY, notice);
+  } catch {
+    // ohne Speicher erscheint nur die Anmeldeseite ohne Hinweis
+  }
+  await supabase.auth.signOut({ scope: 'local' });
+}
+
+/** Hinweis für die Anmeldeseite einmal abholen. */
+export function takeLoginNotice() {
+  try {
+    const notice = window.sessionStorage.getItem(NOTICE_KEY);
+    window.sessionStorage.removeItem(NOTICE_KEY);
+    return notice || '';
+  } catch {
+    return '';
+  }
+}
+
+export const RESET_NOTICE =
+  'Ein Admin hat deinen PIN zurückgesetzt. Bitte melde dich mit deiner Nummer und dem temporären PIN an, den du bekommen hast.';
+
 /** Eigenen PIN ändern; hebt die PIN-Pflicht nach einem Reset auf. */
 export async function changePin(userId, newPin) {
   if (!/^\d{6}$/.test(newPin)) throw new Error('Der PIN muss genau 6 Ziffern haben');
   const { error } = await supabase.auth.updateUser({ password: newPin });
   if (error) {
+    if (isSessionError(error)) {
+      await endExpiredSession(RESET_NOTICE);
+      throw new Error(RESET_NOTICE);
+    }
     if (/different from the old/i.test(error.message)) {
       throw new Error('Bitte einen anderen PIN als den bisherigen wählen');
     }
