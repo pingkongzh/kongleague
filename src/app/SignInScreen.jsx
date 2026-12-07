@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { PingkongLogo } from '../components/Logo';
+import { PlatformInfoModal } from '../components/PlatformInfoModal';
 import { login, register } from '../backend/auth';
 import { STT_LEVEL_OPTIONS } from '../lib/constants';
 import { toE164 } from '../lib/phone';
@@ -177,6 +178,7 @@ function RegisterForm() {
 
 export function SignInScreen() {
   const [mode, setMode] = useState('login');
+  const [showInfo, setShowInfo] = useState(false);
 
   return (
     <div className="mx-auto max-w-md space-y-5 px-4 py-8">
@@ -208,6 +210,20 @@ export function SignInScreen() {
         </div>
         {mode === 'login' ? <LoginForm /> : <RegisterForm />}
       </Card>
+
+      <div className="flex justify-center">
+        <button
+          type="button"
+          onClick={() => setShowInfo(true)}
+          className="inline-flex items-center gap-2 rounded-full bg-[#14161A] px-3 py-1.5 text-xs font-bold text-[#F4ECC2] ring-1 ring-[#DE754B]/50 hover:bg-[#291711]"
+        >
+          <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#DE754B] text-[10px] font-black text-[#060708]">
+            i
+          </span>
+          So funktioniert die Liga
+        </button>
+      </div>
+      {showInfo && <PlatformInfoModal onClose={() => setShowInfo(false)} />}
     </div>
   );
 }

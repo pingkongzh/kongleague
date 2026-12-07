@@ -75,3 +75,23 @@ export function Notice({ tone = 'info', children }) {
     </div>
   );
 }
+
+/** Namensliste „A · B · C“, jeder Name öffnet das Spielerprofil. */
+export function NameList({ players, onSelect }) {
+  return (
+    <p className="mt-1 text-xs leading-relaxed text-[#E5E7EB]">
+      {players.map((p, i) => (
+        <span key={p.id}>
+          {i > 0 && <span className="text-[#6B7280]"> · </span>}
+          <button
+            type="button"
+            onClick={() => onSelect?.(p.id)}
+            className="underline decoration-[#DE754B]/45 underline-offset-2 hover:text-[#F4ECC2]"
+          >
+            {p.nickname}
+          </button>
+        </span>
+      ))}
+    </p>
+  );
+}

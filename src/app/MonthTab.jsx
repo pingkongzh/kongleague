@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { setParticipation } from '../backend/actions';
 import { monthPhase } from '../rules/deadlines';
-import { Button, Card, Notice } from './ui';
+import { Button, Card, NameList, Notice } from './ui';
 
 const formatter = new Intl.DateTimeFormat('de-CH', {
   timeZone: 'Europe/Zurich',
@@ -14,7 +14,7 @@ const formatter = new Intl.DateTimeFormat('de-CH', {
 export const formatDeadline = (date) => formatter.format(date);
 
 /** Teilnahme am Folgemonat und Fristen des laufenden Monats. */
-export function MonthTab({ season, me, players, onChanged, nextMonth }) {
+export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMember }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState({ tone: '', text: '' });
   // Status aus der letzten Antwort der Datenbank, bis die Daten neu geladen sind
@@ -111,9 +111,7 @@ export function MonthTab({ season, me, players, onChanged, nextMonth }) {
           {participating.length === 0 ? (
             <p className="text-xs text-[#8E95A2]">Noch niemand.</p>
           ) : (
-            <p className="mt-1 text-xs leading-relaxed text-[#E5E7EB]">
-              {participating.map((p) => p.nickname).join(' · ')}
-            </p>
+            <NameList players={participating} onSelect={onSelectMember} />
           )}
         </div>
         {[
@@ -127,9 +125,7 @@ export function MonthTab({ season, me, players, onChanged, nextMonth }) {
             {list.length === 0 ? (
               <p className="text-xs text-[#8E95A2]">Niemand.</p>
             ) : (
-              <p className="mt-1 text-xs leading-relaxed text-[#E5E7EB]">
-                {list.map((p) => p.nickname).join(' · ')}
-              </p>
+              <NameList players={list} onSelect={onSelectMember} />
             )}
           </div>
         ))}

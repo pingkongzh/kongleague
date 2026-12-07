@@ -9,7 +9,7 @@ import { WhatsAppActionButton } from '../components/WhatsApp';
 import { formatPhone, toE164 } from '../lib/phone';
 import { Button, Card, Notice, TextInput } from './ui';
 
-function MemberRow({ player, status, isMe, onChanged, onMessage }) {
+function MemberRow({ player, status, isMe, onChanged, onMessage, onSelectMember }) {
   const [editing, setEditing] = useState(false);
   const [phone, setPhone] = useState(player.phone);
   const [tempPin, setTempPin] = useState('');
@@ -51,7 +51,13 @@ function MemberRow({ player, status, isMe, onChanged, onMessage }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           <div className="truncate text-sm font-bold text-[#F3F4F6]">
-            {player.nickname}
+            <button
+              type="button"
+              onClick={() => onSelectMember?.(player.id)}
+              className="underline decoration-[#DE754B]/45 underline-offset-2"
+            >
+              {player.nickname}
+            </button>
             {player.role === 'admin' && (
               <span className="ml-2 rounded bg-[#DE754B]/20 px-1.5 py-0.5 text-[10px] font-black text-[#DE754B]">
                 Admin
@@ -394,7 +400,17 @@ function MonthControl({ activeSeason, activeCount, onChanged, onMessage }) {
   );
 }
 
-export function AdminTab({ me, players, playersById, season, activeSeason, activeMemberIds, onDecide, onChanged }) {
+export function AdminTab({
+  me,
+  players,
+  playersById,
+  season,
+  activeSeason,
+  activeMemberIds,
+  onDecide,
+  onChanged,
+  onSelectMember,
+}) {
   const [message, setMessage] = useState({ tone: '', text: '' });
   const [filter, setFilter] = useState('alle');
   const statusById = Object.fromEntries(players.map((p) => [p.id, memberStatus(p, activeMemberIds)]));
@@ -448,6 +464,7 @@ export function AdminTab({ me, players, playersById, season, activeSeason, activ
               key={p.id}
               player={p}
               status={statusById[p.id]}
+              onSelectMember={onSelectMember}
               isMe={p.id === me.id}
               onChanged={onChanged}
               onMessage={setMessage}
