@@ -117,7 +117,7 @@ export function RulesModal({ onClose }) {
           <Points
             items={[
               'Pausieren: Du kannst dich für den nächsten Monat abmelden und später wieder anmelden.',
-              'Gesperrt: Wer seine Pflichtspiele nicht erreicht, setzt den nächsten Monat aus. Mit einem Klick im Monats-Tab meldest du dich wieder an.',
+              'Gesperrt: Wer seine Pflichtspiele nicht erreicht, setzt den nächsten Monat aus. Mit einem Klick im Monats-Tab meldest du dich für den Monat danach wieder an.',
               'Beides geht bis zum vorletzten Tag des Monats um 20:00. Danach steht der Kader fest.',
             ]}
           />

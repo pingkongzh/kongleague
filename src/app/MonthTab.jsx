@@ -13,8 +13,32 @@ const formatter = new Intl.DateTimeFormat('de-CH', {
 });
 export const formatDeadline = (date) => formatter.format(date);
 
+const monthNameFormatter = new Intl.DateTimeFormat('de-CH', { month: 'long', timeZone: 'UTC' });
+
+/** Monatsname zu einem Liga-Monat ('2027-08-01') mit Versatz in Monaten, z. B. -1 = Vormonat. */
+export function monthName(month, offset = 0) {
+  const [y, m] = String(month).split('-').map(Number);
+  return monthNameFormatter.format(new Date(Date.UTC(y, m - 1 + offset, 1)));
+}
+
+/**
+ * Text für die eigene Teilnahme. Gesperrt durch den Monatswechsel heisst: im
+ * laufenden Monat nicht dabei. Von einem Admin mitten im Monat gesperrt heisst:
+ * den laufenden Monat noch fertig spielen, ab dem nächsten gesperrt.
+ */
+export function participationText({ status, inCurrentLeague, season, nextMonth }) {
+  if (status === 'blocked') {
+    if (season && !inCurrentLeague) {
+      return `Du bist im ${monthName(season.month)} gesperrt, weil du im ${monthName(season.month, -1)} deine Pflichtspiele nicht erreicht hast. Für den ${nextMonth} kannst du dich wieder anmelden.`;
+    }
+    return `Du bist für den ${nextMonth} gesperrt. Du kannst dich selbst wieder anmelden; bei Fragen hilft ein Club-Admin.`;
+  }
+  if (status === 'paused') return `Du hast dich für den ${nextMonth} abgemeldet.`;
+  return `Du bist für den ${nextMonth} angemeldet.`;
+}
+
 /** Teilnahme am Folgemonat und Fristen des laufenden Monats. */
-export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMember }) {
+export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMember, activeMemberIds }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState({ tone: '', text: '' });
   // Status aus der letzten Antwort der Datenbank, bis die Daten neu geladen sind
@@ -55,11 +79,12 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
           Deine Teilnahme im {nextMonth}
         </div>
         <p className="text-sm text-[#E5E7EB]">
-          {myStatus === 'blocked'
-            ? `Du bist für ${nextMonth} gesperrt, weil du im letzten Monat deine Pflichtspiele nicht erreicht hast. Mit einem Klick bist du wieder dabei.`
-            : myStatus === 'paused'
-              ? `Du hast dich für ${nextMonth} abgemeldet.`
-              : `Du bist für ${nextMonth} angemeldet.`}
+          {participationText({
+            status: myStatus,
+            inCurrentLeague: activeMemberIds?.has(me.id),
+            season,
+            nextMonth,
+          })}
         </p>
         {phase === 'planning' && (
           <Notice>
@@ -71,7 +96,7 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
           <Notice>Der Kader für den nächsten Monat ist eingefroren. Bei Fragen hilft ein Club-Admin.</Notice>
         ) : (
           <Button variant={paused ? 'primary' : 'secondary'} onClick={toggle} disabled={busy}>
-            {paused ? 'Wieder anmelden' : 'Nächsten Monat pausieren'}
+            {paused ? `Für ${nextMonth} anmelden` : 'Nächsten Monat pausieren'}
           </Button>
         )}
         {message.text && <Notice tone={message.tone}>{message.text}</Notice>}

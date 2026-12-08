@@ -264,6 +264,7 @@ export function MainScreen({ data }) {
             onChanged={reload}
             nextMonth={nextMonthName(activeSeason)}
             onSelectMember={setMemberId}
+            activeMemberIds={data.activeMemberIds}
           />}
 
         {tab === 'admin' && isAdmin && (

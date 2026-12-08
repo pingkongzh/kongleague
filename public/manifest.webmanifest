@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "name": "PINGKONG League",
+  "short_name": "PINGKONG",
+  "description": "Die Monatsliga des PINGKONG Clubs",
+  "lang": "de-CH",
+  "start_url": "/v2/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#060708",
+  "theme_color": "#060708",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
