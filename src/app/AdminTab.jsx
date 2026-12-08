@@ -195,10 +195,8 @@ function MemberRow({ player, status, isMe, onChanged, onMessage, onSelectMember 
   );
 }
 
-function DisputedMatches({ season, playersById, onDecide, onChanged, onMessage }) {
-  const disputed = (season?.matches || []).filter((m) => m.status === 'disputed');
+function DisputedMatches({ disputed, playersById, onDecide, onChanged, onMessage }) {
   const [busyId, setBusyId] = useState(null);
-  if (!season || season.status !== 'active') return null;
 
   const reset = async (m) => {
     setBusyId(m.id);
@@ -214,7 +212,7 @@ function DisputedMatches({ season, playersById, onDecide, onChanged, onMessage }
   };
 
   return (
-    <Card className="space-y-2">
+    <Card className={`space-y-2 ${disputed.length ? 'border-amber-500/50' : ''}`}>
       <div className="text-xs font-black tracking-wide text-[#DE754B] uppercase">
         Angefochtene Resultate ({disputed.length})
       </div>
@@ -228,26 +226,33 @@ function DisputedMatches({ season, playersById, onDecide, onChanged, onMessage }
                 <strong>{playersById[m.player1Id]?.nickname}</strong> {m.score1} : {m.score2}{' '}
                 <strong>{playersById[m.player2Id]?.nickname}</strong>
                 <div className="text-[11px] text-[#8E95A2]">
-                  angefochten von {playersById[m.disputedBy]?.nickname || 'Gegner'}
+                  {m.seasonLabel} · angefochten von {playersById[m.disputedBy]?.nickname || 'Gegner'}
+                  {!m.seasonActive && ' · Monat schon abgeschlossen, Entscheid ändert nur noch die Tabelle'}
                 </div>
               </div>
               <div className="flex gap-1.5">
                 <Button className="px-2.5 py-1.5 text-[11px]" onClick={() => onDecide(m)}>
                   Entscheiden
                 </Button>
-                <Button
-                  variant="secondary"
-                  className="px-2.5 py-1.5 text-[11px]"
-                  disabled={busyId === m.id}
-                  onClick={() => reset(m)}
-                >
-                  Zurücksetzen
-                </Button>
+                {m.seasonActive && (
+                  <Button
+                    variant="secondary"
+                    className="px-2.5 py-1.5 text-[11px]"
+                    disabled={busyId === m.id}
+                    onClick={() => reset(m)}
+                  >
+                    Zurücksetzen
+                  </Button>
+                )}
               </div>
             </li>
           ))}
         </ul>
       )}
+      <p className="text-[11px] text-[#8E95A2]">
+        Nach dem Entscheid ist die Partie abgeschlossen: Die Spieler können sie nicht mehr korrigieren
+        oder anfechten.
+      </p>
     </Card>
   );
 }
@@ -311,7 +316,7 @@ function UndoRollover({ activeSeason, onChanged, onMessage }) {
   );
 }
 
-function MonthControl({ activeSeason, activeCount, onChanged, onMessage }) {
+function MonthControl({ activeSeason, activeCount, openDisputes, onChanged, onMessage }) {
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const early = backendConfig.isDevProject;
@@ -369,6 +374,13 @@ function MonthControl({ activeSeason, activeCount, onChanged, onMessage }) {
         Der Wechsel läuft automatisch am 1. um 00:00: Endtabelle, Auf- und Abstieg, Sperre ohne Pflichtspiele,
         Spielen, Neue einstufen, Ligen ausgleichen, neuer Spielplan.
       </p>
+      {openDisputes > 0 && (
+        <Notice tone="error">
+          {openDisputes === 1 ? '1 angefochtenes Resultat ist' : `${openDisputes} angefochtene Resultate sind`} noch
+          offen. Bitte vor dem Monatswechsel entscheiden; sonst zählt für die Einteilung das
+          eingetragene Resultat.
+        </Notice>
+      )}
       {early ? (
         <p className="text-[11px] text-amber-300">
           Testversion: Du kannst den Monat hier vorzeitig abschliessen und so mehrere Monate
@@ -404,9 +416,9 @@ export function AdminTab({
   me,
   players,
   playersById,
-  season,
   activeSeason,
   activeMemberIds,
+  disputedMatches = [],
   onDecide,
   onChanged,
   onSelectMember,
@@ -425,12 +437,13 @@ export function AdminTab({
       <MonthControl
         activeSeason={activeSeason}
         activeCount={activeCount}
+        openDisputes={disputedMatches.filter((m) => m.seasonActive).length}
         onChanged={onChanged}
         onMessage={setMessage}
       />
 
       <DisputedMatches
-        season={season?.status === 'active' ? season : null}
+        disputed={disputedMatches}
         playersById={playersById}
         onDecide={onDecide}
         onChanged={onChanged}

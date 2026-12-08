@@ -7,7 +7,7 @@ Geändert wird die Datenbank nur über neue Migrationsdateien, nie von Hand im D
 
 | Tabelle | Inhalt | Wer darf schreiben |
 |---|---|---|
-| `profiles` | Nickname, WhatsApp-Nummer (+41…), Level, Rolle (player/admin), Status (active/paused/blocked), Profilbild | der Spieler selbst (ohne Rolle; Status nur bis zum Kader-Freeze), Admins |
+| `profiles` | Nickname (eindeutig, Gross-/Kleinschreibung egal), WhatsApp-Nummer (+41…), Level, Rolle (player/admin), Status (active/paused/blocked), Profilbild | der Spieler selbst (ohne Rolle; Status nur bis zum Kader-Freeze), Admins |
 | `seasons` | Liga-Monat mit Fristen (Banner, Kader-Freeze, Resultatsperre), Status active/completed | Admins, Monatswechsel-Job |
 | `leagues` | Liga pro Monat mit Stufe (1 = oberste) | Admins, Monatswechsel-Job |
 | `league_members` | wer in welcher Liga spielt, Endplatzierung | Admins, Monatswechsel-Job |
@@ -29,9 +29,9 @@ Selbst sperren kann sich niemand. Admins setzen den Status im Admin-Tab und kön
 
 ## Funktionen für die App
 
-- `submit_result(match_id, score1, score2)`: Resultat eintragen oder innerhalb der Korrekturfrist (24 h, höchstens bis zur Resultatsperre) korrigieren. Admins dürfen im laufenden Monat immer, auch um eine Anfechtung zu entscheiden.
-- `dispute_result(match_id)`: Resultat anfechten, nur durch den Gegner dessen, der zuletzt eingetragen hat, innerhalb der Korrekturfrist.
-- `reset_result(match_id)`: Resultat zurücksetzen, nur Admins.
+- `submit_result(match_id, score1, score2)`: Resultat eintragen oder innerhalb der Korrekturfrist (24 h, höchstens bis zur Resultatsperre) korrigieren. Was ein Admin einträgt oder entscheidet, ist abgeschlossen (Status `decided`): Spieler können es nicht mehr korrigieren oder anfechten. Nach dem Monatswechsel kann ein Admin nur noch offene Anfechtungen entscheiden.
+- `dispute_result(match_id)`: Resultat anfechten, nur durch den Spieler, der es nicht zuletzt eingetragen hat, und erst nach der Korrekturfrist bis zur Resultatsperre. Endet die Korrekturfrist mit der Resultatsperre (Eintrag in den letzten 24 h), geht es sofort. Angefochtene Partien bleiben beim Monatswechsel offen; ein späterer Entscheid ändert nur die Tabelle des alten Monats, nicht die Einteilung.
+- `reset_result(match_id)`: Resultat zurücksetzen, nur Admins und nur im laufenden Monat.
 - `season_deadlines(month)`: Fristen eines Monats in Schweizer Zeit, gleich wie `src/rules/deadlines.js`.
 
 ## Profilbild

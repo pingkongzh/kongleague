@@ -1,7 +1,12 @@
 import { callFunction, supabase } from './client';
 
 function unwrap({ data, error }) {
-  if (error) throw new Error(error.message);
+  if (error) {
+    if (error.code === '23505' && /nickname/.test(error.message)) {
+      throw new Error('Dieser Nickname ist bereits vergeben');
+    }
+    throw new Error(error.message);
+  }
   return data;
 }
 

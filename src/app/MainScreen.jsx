@@ -275,6 +275,7 @@ export function MainScreen({ data }) {
             season={season}
             activeSeason={activeSeason}
             activeMemberIds={data.activeMemberIds}
+            disputedMatches={data.disputedMatches}
             onSelectMember={setMemberId}
             onDecide={setRecording}
             onChanged={reload}

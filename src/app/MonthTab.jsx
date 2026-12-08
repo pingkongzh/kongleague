@@ -114,7 +114,7 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
             <dd className="text-[#F3F4F6]">{formatDeadline(season.deadlines.resultLock)}</dd>
           </dl>
           <p className="text-[11px] text-[#8E95A2]">
-            Ein eingetragenes Resultat kann der Gegner 24 Stunden lang korrigieren. Wer im Monat kein
+            Ein eingetragenes Resultat kann der Gegner 24 Stunden lang korrigieren und danach bis zur Resultatsperre anfechten. Wer im Monat kein
             Pflichtspiele (mögliche Spiele − 1) nicht erreicht, wird für den nächsten Monat gesperrt.
           </p>
         </Card>

@@ -73,8 +73,8 @@ export function RulesModal({ onClose }) {
           <Points
             items={[
               'Einer der beiden Spieler trägt das Resultat ein.',
-              'Der Gegner kann es 24 Stunden lang korrigieren oder anfechten, höchstens bis zur Resultatsperre.',
-              'Bei einer Anfechtung entscheidet ein Admin. Bis dahin zählt das eingetragene Resultat.',
+              'Der Gegner kann es 24 Stunden lang korrigieren. Danach kann er es bis zur Resultatsperre anfechten. Wird ein Resultat in den letzten 24 Stunden vor der Resultatsperre eingetragen, ist beides sofort möglich.',
+              'Bei einer Anfechtung entscheidet ein Admin; danach ist die Partie abgeschlossen. Bis zum Entscheid zählt das eingetragene Resultat, auch für die Einteilung des nächsten Monats.',
             ]}
           />
         </Section>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from './client';
-import { monthLabel, toPlayer, toSeason } from './mapping';
+import { monthLabel, toMatch, toPlayer, toSeason } from './mapping';
 
 const RELOAD_EVERY_MS = 60 * 1000;
 
@@ -17,6 +17,7 @@ export function useLeagueData(userId) {
     seasons: [],
     season: null,
     activeMemberIds: new Set(),
+    disputedMatches: [],
   });
   // null = laufender Monat (oder der neueste, falls keiner läuft)
   const [selectedSeasonId, setSelectedSeasonId] = useState(null);
@@ -34,6 +35,16 @@ export function useLeagueData(userId) {
     }
 
     const active = seasons.data.find((s) => s.status === 'active');
+    // Offene Anfechtungen aus allen Monaten (auch nach dem Monatswechsel noch zu entscheiden)
+    const disputedRes = await supabase.from('matches').select('*').eq('status', 'disputed');
+    const seasonLabelById = Object.fromEntries(seasons.data.map((x) => [x.id, monthLabel(x.month)]));
+    const disputedMatches = (disputedRes.data || []).map((m) => ({
+      ...toMatch(m),
+      seasonId: m.season_id,
+      seasonLabel: seasonLabelById[m.season_id] || '',
+      seasonActive: m.season_id === active?.id,
+    }));
+
     let activeMemberIds = [];
     if (active) {
       const am = await supabase.from('league_members').select('profile_id').eq('season_id', active.id);
@@ -70,6 +81,7 @@ export function useLeagueData(userId) {
       activeSeason: active ? toSeason(active, [], [], [], profiles.data) : null,
       // Wer im laufenden Monat in einer Liga spielt (für den Status „dabei“/„offen“)
       activeMemberIds: new Set(activeMemberIds),
+      disputedMatches,
       season: toSeason(season, leagues, members, matches, profiles.data),
     });
   }, [userId, selectedSeasonId]);

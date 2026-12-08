@@ -83,6 +83,9 @@ try {
   r = await call('register', { displayName: 'Doppelt', phone: phoneA, sttClass: 'C8', pin: '654321', clubCode });
   check(r.status === 409, 'Dieselbe Nummer kann sich nicht zweimal registrieren', r);
 
+  r = await call('register', { displayName: 'TEST a', phone: `+4179999${suffix}03`, sttClass: 'C8', pin: '654321', clubCode });
+  check(r.status === 409 && r.body.field === 'displayName', 'Derselbe Nickname (andere Gross-/Kleinschreibung) wird abgelehnt', r);
+
   const { error: signUpError } = await client().auth.signUp({ email: 'x@example.com', password: '123456' });
   check(Boolean(signUpError), 'Registrieren am Club-Code vorbei ist gesperrt');
 
