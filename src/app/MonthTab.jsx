@@ -39,19 +39,13 @@ export function participationText({ status, inCurrentLeague, season, nextMonth }
 }
 
 /**
- * Teilnehmer des nächsten Monats. Wer beim letzten Monatswechsel gesperrt wurde
- * (gesperrt und in keiner Liga des laufenden Monats), sitzt die Sperre jetzt ab
- * und ist für den nächsten Monat nicht gesperrt, nur noch nicht angemeldet.
- * Gesperrt für den nächsten Monat ist nur, wer im laufenden Monat noch spielt
- * und von einem Admin gesperrt wurde.
+ * Teilnehmer des nächsten Monats: wer angemeldet ist (Offen oder Dabei) und
+ * alle anderen (pausiert oder gesperrt). Gründe zeigt die Liste bewusst nicht.
  */
-export function nextMonthGroups(players, statusOf, activeMemberIds) {
-  const inLeague = (p) => Boolean(activeMemberIds?.has(p.id));
+export function nextMonthGroups(players, statusOf) {
   return {
     participating: players.filter((p) => statusOf(p) === 'active'),
-    paused: players.filter((p) => statusOf(p) === 'paused'),
-    notRegistered: players.filter((p) => statusOf(p) === 'blocked' && !inLeague(p)),
-    blocked: players.filter((p) => statusOf(p) === 'blocked' && inLeague(p)),
+    notRegistered: players.filter((p) => statusOf(p) === 'paused' || statusOf(p) === 'blocked'),
   };
 }
 
@@ -68,7 +62,7 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
   const paused = myStatus !== 'active'; // pausiert oder gesperrt
   // Eigener Status sofort nach dem Klick, die anderen nach dem Neuladen
   const statusOf = (p) => (p.id === me.id ? (savedStatus ?? p.status) : p.status);
-  const groups = nextMonthGroups(players, statusOf, activeMemberIds);
+  const groups = nextMonthGroups(players, statusOf);
   const participating = groups.participating;
 
   const toggle = async () => {
@@ -158,22 +152,14 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
             <NameList players={participating} onSelect={onSelectMember} />
           )}
         </div>
-        {[
-          { title: 'Pausiert', list: groups.paused },
-          { title: 'Noch nicht angemeldet (nach Sperre)', list: groups.notRegistered },
-          { title: 'Gesperrt (Pflichtspiele nicht erreicht)', list: groups.blocked },
-        ].map(({ title, list }) => (
-          <div key={title}>
-            <div className="text-xs font-bold text-[#9CA3AF]">
-              {title} ({list.length})
-            </div>
-            {list.length === 0 ? (
-              <p className="text-xs text-[#8E95A2]">Niemand.</p>
-            ) : (
-              <NameList players={list} onSelect={onSelectMember} />
-            )}
-          </div>
-        ))}
+        <div>
+          <div className="text-xs font-bold text-[#9CA3AF]">Nicht angemeldet ({groups.notRegistered.length})</div>
+          {groups.notRegistered.length === 0 ? (
+            <p className="text-xs text-[#8E95A2]">Niemand.</p>
+          ) : (
+            <NameList players={groups.notRegistered} onSelect={onSelectMember} />
+          )}
+        </div>
       </Card>
     </div>
   );

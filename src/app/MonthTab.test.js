@@ -40,18 +40,16 @@ describe('Teilnahme-Text im Monats-Tab', () => {
 
 describe('Teilnehmerliste für den nächsten Monat', () => {
   const players = [
-    { id: 'zizou', status: 'blocked' }, // beim Monatswechsel gesperrt, sitzt die Sperre jetzt ab
-    { id: 'admin', status: 'blocked' }, // spielt noch, vom Admin für den nächsten Monat gesperrt
+    { id: 'zizou', status: 'blocked' },
     { id: 'gubu', status: 'paused' },
     { id: 'gigi', status: 'active' },
+    { id: 'raus', status: 'excluded' },
   ];
-  const g = nextMonthGroups(players, (p) => p.status, new Set(['admin', 'gigi']));
+  const g = nextMonthGroups(players, (p) => p.status);
   const ids = (list) => list.map((p) => p.id);
-  it('Sperre aus dem Monatswechsel gilt nur für den laufenden Monat: nächsten Monat „noch nicht angemeldet“', () =>
-    expect(ids(g.notRegistered)).toEqual(['zizou']));
-  it('gesperrt für den nächsten Monat ist nur, wer jetzt noch spielt', () => expect(ids(g.blocked)).toEqual(['admin']));
-  it('pausiert und dabei unverändert', () => {
-    expect(ids(g.paused)).toEqual(['gubu']);
+  it('zwei Gruppen: Dabei und Nicht angemeldet (pausiert oder gesperrt)', () => {
     expect(ids(g.participating)).toEqual(['gigi']);
+    expect(ids(g.notRegistered)).toEqual(['zizou', 'gubu']);
   });
+  it('Ausgeschlossene erscheinen nicht', () => expect([...ids(g.participating), ...ids(g.notRegistered)]).not.toContain('raus'));
 });
