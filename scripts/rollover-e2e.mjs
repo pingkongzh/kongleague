@@ -200,7 +200,7 @@ try {
     `select l.tier from public.leagues l join public.league_members m on m.league_id = l.id
      where l.season_id = '${r.body.season_id}' and m.profile_id = '${starkDrei.id}'`
   );
-  check(third[0]?.tier === 2, 'Wer nach einer Pause zurückkommt, startet nach Klassierung (B14 → Liga 2)', third);
+  check(third[0]?.tier === 1, 'Wer nach einer Pause zurückkommt, startet in seiner letzten Liga (Stark Drei: Liga 1)', third);
 
   // Stündlicher Job: ruft die Funktion mit dem Geheimnis aus dem Vault auf
   await sql(`select command from cron.job where jobname = 'month-rollover'`).then((rows) =>

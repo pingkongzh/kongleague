@@ -64,3 +64,12 @@ export async function triggerRollover({ force = false } = {}) {
 export async function undoLastRollover() {
   return unwrap(await supabase.rpc('undo_last_rollover'));
 }
+
+/**
+ * Admin: Spieler dauerhaft ausschliessen (exclude = true) oder den Ausschluss aufheben.
+ * Läuft auf dem Server (Funktion „admin-exclude“), weil dabei auch das Login gesperrt
+ * bzw. wieder freigegeben wird. Nach dem Aufheben ist der Spieler pausiert.
+ */
+export async function setExcluded(profileId, exclude) {
+  return callFunction('admin-exclude', { profileId, exclude });
+}

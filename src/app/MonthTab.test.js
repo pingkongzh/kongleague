@@ -22,6 +22,12 @@ describe('Teilnahme-Text im Monats-Tab', () => {
     );
   });
 
+  it('ausgeschlossen: kein Anmelden mehr (#18)', () => {
+    expect(participationText({ status: 'excluded', inCurrentLeague: true, season: august, nextMonth: 'September' })).toMatch(
+      /Zugang zur Liga ist gesperrt/
+    );
+  });
+
   it('pausiert und angemeldet', () => {
     expect(participationText({ status: 'paused', season: august, nextMonth: 'September' })).toBe(
       'Du hast dich für den September abgemeldet.'

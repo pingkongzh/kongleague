@@ -413,6 +413,44 @@ begin
   assert not exists (select 1 from private.login_attempts where phone = '+41790000002'), 'Erfolg setzt zurück';
   v_ok := array_append(v_ok, 'Nach 5 Fehlversuchen ist eine Nummer 15 Minuten gesperrt, ein Erfolg setzt zurück');
 
+  -- ------------------------------------------------------------------
+  -- Ausschliessen (#18)
+  -- ------------------------------------------------------------------
+  perform pg_temp.as_user(v_admin);
+  begin
+    update public.profiles set status = 'excluded' where id = v_p3;
+    raise exception 'FAIL';
+  exception when others then
+    assert sqlerrm like 'Ausschliessen und Aufheben gehen nur%', 'direkt ausschliessen: ' || sqlerrm;
+  end;
+  v_ok := array_append(v_ok, 'Ausschliessen geht nur über die Admin-Funktion, auch nicht direkt durch Admins');
+
+  perform pg_temp.as_system();
+  update public.seasons set status = 'active', result_lock_at = now() + interval '2 days',
+         roster_freeze_at = now() + interval '1 day', planning_from = now() - interval '1 day'
+  where id = v_season;
+  update public.profiles set status = 'excluded' where id = v_p3;
+  update public.matches set score1 = null, score2 = null, status = 'open', entered_by = null,
+         entered_at = null, correction_until = null, disputed_by = null, disputed_at = null
+  where id = m13;
+  perform pg_temp.as_user(v_p3);
+  begin
+    perform public.submit_result(m13, 0, 3);
+    raise exception 'FAIL';
+  exception when others then
+    assert sqlerrm like 'Dein Zugang zur Liga ist gesperrt%', 'ausgeschlossen eintragen: ' || sqlerrm;
+  end;
+  begin
+    update public.profiles set status = 'active' where id = v_p3;
+    raise exception 'FAIL';
+  exception when others then
+    assert sqlerrm like 'Ausschliessen und Aufheben gehen nur%', 'selbst aufheben: ' || sqlerrm;
+  end;
+  perform pg_temp.as_user(v_p1);
+  v_row := public.submit_result(m13, 3, 1);
+  assert v_row.status = 'entered', 'Gegner trägt gegen Ausgeschlossenen weiter ein';
+  v_ok := array_append(v_ok, 'Ausgeschlossene können nichts mehr eintragen oder sich selbst freischalten; ihre Gegner spielen den Monat normal fertig');
+
   perform pg_temp.as_system();
   raise exception 'TESTS_OK %', to_json(v_ok);
 end

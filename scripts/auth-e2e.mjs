@@ -135,6 +135,25 @@ try {
   r = await call('login', { phone: phoneA, pin: '987654' });
   check(r.status === 200 && r.body.mustChangePin === false, 'Anmelden mit dem neuen PIN', r);
 
+
+  // Ausschliessen (#18): B ist Admin, A Spieler
+  r = await call('admin-exclude', { profileId: meB.user.id, exclude: true }, (await a2.auth.getSession()).data.session.access_token);
+  check(r.status === 403, 'Nur Admins können ausschliessen', r);
+  r = await call('admin-exclude', { profileId: meB.user.id, exclude: true }, (await b.auth.getSession()).data.session.access_token);
+  check(r.status === 400, 'Ein Admin kann sich nicht selbst ausschliessen', r);
+  r = await call('admin-exclude', { profileId: me.user.id, exclude: true }, (await b.auth.getSession()).data.session.access_token);
+  check(r.status === 200 && r.body.status === 'excluded', 'Admin schliesst einen Spieler aus', r);
+  r = await call('login', { phone: phoneA, pin: '987654' });
+  check(r.status === 403 && /Zugang zur Liga ist gesperrt/.test(r.body.error), 'Ausgeschlossener kann sich nicht mehr anmelden', r);
+  const { error: refreshError } = await a2.auth.refreshSession();
+  check(Boolean(refreshError), 'Auch eine bestehende Anmeldung lässt sich nicht mehr verlängern', refreshError?.message);
+  r = await call('register', { displayName: 'Neu Versuch', phone: phoneA, sttClass: 'C8', pin: '111111', clubCode });
+  check(r.status === 409, 'Mit derselben Nummer neu registrieren geht nicht', r);
+  r = await call('admin-exclude', { profileId: me.user.id, exclude: false }, (await b.auth.getSession()).data.session.access_token);
+  check(r.status === 200 && r.body.status === 'paused', 'Ausschluss aufheben: Spieler ist danach pausiert', r);
+  r = await call('login', { phone: phoneA, pin: '987654' });
+  check(r.status === 200, 'Nach dem Aufheben kann er sich wieder anmelden', r.status);
+
   console.log(`\n${passed} Prüfungen ok`);
 } finally {
   if (created.length) {

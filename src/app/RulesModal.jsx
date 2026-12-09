@@ -439,7 +439,7 @@ export function RulesModal({ onClose }) {
                 in Liga 2 eingeteilt.
               </Hint>
             </div>
-            <Point last>Wer nach einer Pause oder Sperre zurückkommt, wird ebenfalls nach Level eingeteilt.</Point>
+            <Point last>Wer nach einer Pause oder Sperre zurückkommt, startet wenn möglich in seiner letzten Liga, sonst nach Level.</Point>
           </Section>
 
           {CLUB_CONTACT_PHONE && (

@@ -27,6 +27,7 @@ export function monthName(month, offset = 0) {
  * den laufenden Monat noch fertig spielen, ab dem nächsten gesperrt.
  */
 export function participationText({ status, inCurrentLeague, season, nextMonth }) {
+  if (status === 'excluded') return 'Dein Zugang zur Liga ist gesperrt. Bei Fragen hilft ein Club-Admin.';
   if (status === 'blocked') {
     if (season && !inCurrentLeague) {
       return `Du bist im ${monthName(season.month)} gesperrt, weil du im ${monthName(season.month, -1)} deine Pflichtspiele nicht erreicht hast. Für den ${nextMonth} kannst du dich wieder anmelden.`;
@@ -92,7 +93,7 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
             {formatDeadline(season.deadlines.rosterFreeze)}.
           </Notice>
         )}
-        {frozen ? (
+        {myStatus === 'excluded' ? null : frozen ? (
           <Notice>Der Kader für den nächsten Monat ist eingefroren. Bei Fragen hilft ein Club-Admin.</Notice>
         ) : (
           <Button variant={paused ? 'primary' : 'secondary'} onClick={toggle} disabled={busy}>
@@ -114,7 +115,7 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
             <dd className="text-[#F3F4F6]">{formatDeadline(season.deadlines.resultLock)}</dd>
           </dl>
           <p className="text-[11px] text-[#8E95A2]">
-            Ein eingetragenes Resultat kann der Gegner 24 Stunden lang korrigieren und danach bis zur Resultatsperre anfechten. Wer im Monat kein
+            Ein eingetragenes Resultat kann der Gegner 24 Stunden lang korrigieren und danach bis zur Resultatsperre anfechten. Wer im Monat die
             Pflichtspiele (mögliche Spiele − 1) nicht erreicht, wird für den nächsten Monat gesperrt.
           </p>
         </Card>
