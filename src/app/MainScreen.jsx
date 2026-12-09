@@ -5,6 +5,7 @@ import { monthPhase } from '../rules/deadlines';
 import { requiredGames } from '../rules/ranking';
 import { backendConfig } from '../backend/config';
 import { PingkongLogo } from '../components/Logo';
+import { PlayerAvatar } from '../components/PlayerAvatar';
 import { PlayerCard } from './PlayerCard';
 import { RulesModal } from './RulesModal';
 import { LeagueMatchesTab } from '../features/league/LeagueMatchesTab';
@@ -12,7 +13,7 @@ import { LeagueStandingsTab } from '../features/league/LeagueStandingsTab';
 import { RecordLeagueMatchModal } from '../features/league/RecordLeagueMatchModal';
 import { getDaysRemainingInMonth } from '../lib/dates';
 import { AdminTab } from './AdminTab';
-import { MonthTab } from './MonthTab';
+import { MonthTab, monthName } from './MonthTab';
 import { ProfileModal } from './ProfileModal';
 import { TestBanner, TestPlayerSwitcher } from './TestPlayerSwitcher';
 import { Card, Notice } from './ui';
@@ -67,6 +68,13 @@ function PlanningBanner({ activeSeason, season, me }) {
       )}
     </Notice>
   );
+}
+
+/** Alle eigenen Spiele des laufenden Monats haben ein Resultat (#16). */
+export function allMyGamesEntered(season, meId) {
+  if (!season || season.status !== 'active') return false;
+  const mine = season.matches.filter((m) => m.player1Id === meId || m.player2Id === meId);
+  return mine.length > 0 && mine.every((m) => m.score1 !== null && m.score2 !== null);
 }
 
 /** Name des kommenden Monats, z. B. „Januar“ (läuft gerade Dezember). */
@@ -170,7 +178,10 @@ export function MainScreen({ data }) {
   const tabs = [
     { id: 'matches', label: 'Meine Spiele' },
     { id: 'standings', label: 'Tabelle' },
-    { id: 'month', label: nextMonthName(activeSeason) },
+    {
+      id: 'month',
+      label: `${nextMonthName(activeSeason)} (${players.filter((p) => p.status === 'active').length})`,
+    },
     ...(isAdmin ? [{ id: 'admin', label: 'Admin' }] : []),
   ];
 
@@ -207,17 +218,17 @@ export function MainScreen({ data }) {
     <div className="pb-16">
       {backendConfig.isDevProject && <TestBanner onSwitch={() => setShowSwitcher(true)} />}
       <header className="sticky top-0 z-30 border-b border-[#22252B] bg-[#060708]/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 py-2.5">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <PingkongLogo className="h-9 w-9 shrink-0" />
+        <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-3 py-2.5 sm:px-4">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
+            <PingkongLogo className="h-8 w-8 shrink-0 sm:h-9 sm:w-9" />
             <div>
               <div className="text-sm font-black tracking-[0.14em] text-[#F4ECC2] uppercase">PINGKONG</div>
-              <div className="text-[10px] font-bold tracking-[0.12em] whitespace-nowrap text-[#DE754B] uppercase">
+              <div className="text-[10px] font-bold tracking-[0.05em] whitespace-nowrap sm:tracking-[0.12em] text-[#DE754B] uppercase">
                 LEAGUE{activeSeason ? ` · ${activeSeason.label}` : ''}
               </div>
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={() => setShowInfo(true)}
@@ -231,9 +242,10 @@ export function MainScreen({ data }) {
             type="button"
             onClick={() => setShowProfile(true)}
             title="Mein Profil"
-            className="max-w-[9rem] truncate rounded-full bg-[#14161A] px-3 py-1.5 text-xs font-bold whitespace-nowrap text-[#F4ECC2] ring-1 ring-[#2B2F37] hover:ring-[#DE754B]"
+            className="flex max-w-[6.5rem] items-center gap-1.5 rounded-full bg-[#14161A] py-1 pr-2.5 pl-1 sm:max-w-[10rem] sm:pr-3 text-xs font-bold whitespace-nowrap text-[#F4ECC2] ring-1 ring-[#2B2F37] hover:ring-[#DE754B]"
           >
-            {me.nickname}
+            <PlayerAvatar player={me} sizeClass="h-6 w-6 text-[10px]" />
+            <span className="truncate">{me.nickname}</span>
           </button>
           </div>
         </div>
@@ -271,6 +283,17 @@ export function MainScreen({ data }) {
 
         {(tab === 'matches' || tab === 'standings') && season && season.leagues.length === 0 && (
           <TooFewPlayers season={season} />
+        )}
+
+        {tab === 'matches' && allMyGamesEntered(season, me.id) && (
+          <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4">
+            <p className="text-lg leading-snug font-black text-emerald-200">
+              Danke! Alle deine Spiele im {monthName(season.month)} sind eingetragen.
+            </p>
+            <p className="mt-1 text-sm text-[#E5E7EB]">
+              Bitte kontrolliere die Resultate unten und warte auf die Einteilung für {nextMonthName(activeSeason)}.
+            </p>
+          </div>
         )}
 
         {tab === 'matches' &&
@@ -313,6 +336,7 @@ export function MainScreen({ data }) {
               canRecordMatch={(m) => describeMatch(m).canRecord}
               onSelectMember={setMemberId}
               collapsibleMatches
+              markersAfterFirstResult
             />
           ) : (
             <NoSeason me={me} />

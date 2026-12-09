@@ -1,10 +1,11 @@
 import { supabase } from './client';
 
-const SIZE = 256;
+// Gross genug für die Grossansicht in der Spielerkarte (#14), auch auf Handys mit hoher Auflösung
+const SIZE = 800;
 
 /**
- * Bild quadratisch zuschneiden (Mitte) und auf 256 × 256 Pixel als JPEG
- * verkleinern. Handyfotos werden so von mehreren MB auf etwa 20–40 KB reduziert.
+ * Bild quadratisch zuschneiden (Mitte) und auf 800 × 800 Pixel als JPEG
+ * verkleinern. Handyfotos werden so von mehreren MB auf etwa 80–150 KB reduziert.
  */
 export async function squareJpeg(file) {
   if (!file || !file.type.startsWith('image/')) throw new Error('Bitte ein Bild auswählen');
