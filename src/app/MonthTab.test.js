@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { monthName, participationText } from './MonthTab.jsx';
+import { monthName, nextMonthGroups, participationText } from './MonthTab.jsx';
 
 const august = { month: '2027-08-01' };
 
@@ -35,5 +35,23 @@ describe('Teilnahme-Text im Monats-Tab', () => {
     expect(participationText({ status: 'active', season: august, nextMonth: 'September' })).toBe(
       'Du bist für den September angemeldet.'
     );
+  });
+});
+
+describe('Teilnehmerliste für den nächsten Monat', () => {
+  const players = [
+    { id: 'zizou', status: 'blocked' }, // beim Monatswechsel gesperrt, sitzt die Sperre jetzt ab
+    { id: 'admin', status: 'blocked' }, // spielt noch, vom Admin für den nächsten Monat gesperrt
+    { id: 'gubu', status: 'paused' },
+    { id: 'gigi', status: 'active' },
+  ];
+  const g = nextMonthGroups(players, (p) => p.status, new Set(['admin', 'gigi']));
+  const ids = (list) => list.map((p) => p.id);
+  it('Sperre aus dem Monatswechsel gilt nur für den laufenden Monat: nächsten Monat „noch nicht angemeldet“', () =>
+    expect(ids(g.notRegistered)).toEqual(['zizou']));
+  it('gesperrt für den nächsten Monat ist nur, wer jetzt noch spielt', () => expect(ids(g.blocked)).toEqual(['admin']));
+  it('pausiert und dabei unverändert', () => {
+    expect(ids(g.paused)).toEqual(['gubu']);
+    expect(ids(g.participating)).toEqual(['gigi']);
   });
 });
