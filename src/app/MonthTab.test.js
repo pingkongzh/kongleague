@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { monthName, participationText } from './MonthTab.jsx';
+import { monthName, nextMonthGroups, participationText } from './MonthTab.jsx';
 
 const august = { month: '2027-08-01' };
 
@@ -36,4 +36,20 @@ describe('Teilnahme-Text im Monats-Tab', () => {
       'Du bist für den September angemeldet.'
     );
   });
+});
+
+describe('Teilnehmerliste für den nächsten Monat', () => {
+  const players = [
+    { id: 'zizou', status: 'blocked' },
+    { id: 'gubu', status: 'paused' },
+    { id: 'gigi', status: 'active' },
+    { id: 'raus', status: 'excluded' },
+  ];
+  const g = nextMonthGroups(players, (p) => p.status);
+  const ids = (list) => list.map((p) => p.id);
+  it('zwei Gruppen: Dabei und Nicht angemeldet (pausiert oder gesperrt)', () => {
+    expect(ids(g.participating)).toEqual(['gigi']);
+    expect(ids(g.notRegistered)).toEqual(['zizou', 'gubu']);
+  });
+  it('Ausgeschlossene erscheinen nicht', () => expect([...ids(g.participating), ...ids(g.notRegistered)]).not.toContain('raus'));
 });

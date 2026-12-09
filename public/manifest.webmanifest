@@ -4,7 +4,7 @@
   "short_name": "PINGKONG",
   "description": "Die Monatsliga des PINGKONG Clubs",
   "lang": "de-CH",
-  "start_url": "/v2/",
+  "start_url": "/v2",
   "scope": "/",
   "display": "standalone",
   "background_color": "#060708",

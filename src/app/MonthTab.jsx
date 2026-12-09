@@ -38,6 +38,17 @@ export function participationText({ status, inCurrentLeague, season, nextMonth }
   return `Du bist für den ${nextMonth} angemeldet.`;
 }
 
+/**
+ * Teilnehmer des nächsten Monats: wer angemeldet ist (Offen oder Dabei) und
+ * alle anderen (pausiert oder gesperrt). Gründe zeigt die Liste bewusst nicht.
+ */
+export function nextMonthGroups(players, statusOf) {
+  return {
+    participating: players.filter((p) => statusOf(p) === 'active'),
+    notRegistered: players.filter((p) => statusOf(p) === 'paused' || statusOf(p) === 'blocked'),
+  };
+}
+
 /** Teilnahme am Folgemonat und Fristen des laufenden Monats. */
 export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMember, activeMemberIds }) {
   const [busy, setBusy] = useState(false);
@@ -51,9 +62,8 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
   const paused = myStatus !== 'active'; // pausiert oder gesperrt
   // Eigener Status sofort nach dem Klick, die anderen nach dem Neuladen
   const statusOf = (p) => (p.id === me.id ? (savedStatus ?? p.status) : p.status);
-  const pausedPlayers = players.filter((p) => statusOf(p) === 'paused');
-  const blockedPlayers = players.filter((p) => statusOf(p) === 'blocked');
-  const participating = players.filter((p) => statusOf(p) === 'active');
+  const groups = nextMonthGroups(players, statusOf);
+  const participating = groups.participating;
 
   const toggle = async () => {
     setBusy(true);
@@ -142,21 +152,14 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
             <NameList players={participating} onSelect={onSelectMember} />
           )}
         </div>
-        {[
-          { title: 'Pausiert', list: pausedPlayers },
-          { title: 'Gesperrt (Pflichtspiele nicht erreicht)', list: blockedPlayers },
-        ].map(({ title, list }) => (
-          <div key={title}>
-            <div className="text-xs font-bold text-[#9CA3AF]">
-              {title} ({list.length})
-            </div>
-            {list.length === 0 ? (
-              <p className="text-xs text-[#8E95A2]">Niemand.</p>
-            ) : (
-              <NameList players={list} onSelect={onSelectMember} />
-            )}
-          </div>
-        ))}
+        <div>
+          <div className="text-xs font-bold text-[#9CA3AF]">Nicht angemeldet ({groups.notRegistered.length})</div>
+          {groups.notRegistered.length === 0 ? (
+            <p className="text-xs text-[#8E95A2]">Niemand.</p>
+          ) : (
+            <NameList players={groups.notRegistered} onSelect={onSelectMember} />
+          )}
+        </div>
       </Card>
     </div>
   );
