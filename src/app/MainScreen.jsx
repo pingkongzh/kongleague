@@ -220,7 +220,7 @@ export function MainScreen({ data }) {
       <header className="sticky top-0 z-30 border-b border-[#22252B] bg-[#060708]/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-3 py-2.5 sm:px-4">
           <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
-            <PingkongLogo className="h-8 w-8 shrink-0 sm:h-9 sm:w-9" />
+            <PingkongLogo className="h-8 w-8 shrink-0 text-white sm:h-9 sm:w-9" />
             <div>
               <div className="text-sm font-black tracking-[0.14em] text-[#F4ECC2] uppercase">PINGKONG</div>
               <div className="text-[10px] font-bold tracking-[0.05em] whitespace-nowrap sm:tracking-[0.12em] text-[#DE754B] uppercase">
