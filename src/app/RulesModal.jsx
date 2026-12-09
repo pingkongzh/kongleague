@@ -5,8 +5,11 @@
 import { useEffect } from 'react';
 import { buildWhatsAppLink } from '../lib/whatsapp';
 
-/** WhatsApp-Nummer für „Fragen? Kontakt per WhatsApp“. Leer = Knopf ausgeblendet. */
-export const CLUB_CONTACT_PHONE = '';
+/**
+ * WhatsApp-Nummer für „Fragen? Kontakt per WhatsApp“ (Club-Admin Fabio, „Pärkli“).
+ * Steht bewusst im Code: Der Knopf erscheint auch vor dem Login. Leer = ausgeblendet.
+ */
+export const CLUB_CONTACT_PHONE = '+41762696689';
 
 const ACCENT = '#DE754B';
 
