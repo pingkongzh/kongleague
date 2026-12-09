@@ -41,22 +41,61 @@ describe('Was ein Mitglied mit einer Partie tun darf', () => {
     });
   });
 
-  it('Gegner in der Korrekturfrist: korrigieren oder anfechten', () => {
+  it('Gegner in der Korrekturfrist: nur korrigieren, noch nicht anfechten (#1)', () => {
     expect(matchState(entered(), { me: { id: 'b', role: 'player' }, season, now })).toMatchObject({
+      canRecord: true,
+      canDispute: false,
+    });
+  });
+
+  it('nach der Korrekturfrist: Gegner kann anfechten, Eintragender nichts mehr', () => {
+    const later = new Date('2027-01-11T10:00:00Z');
+    expect(matchState(entered(), { me: { id: 'b', role: 'player' }, season, now: later })).toMatchObject({
+      canRecord: false,
+      canDispute: true,
+      note: expect.stringMatching(/^Anfechten möglich bis/),
+    });
+    expect(matchState(entered(), { me, season, now: later })).toMatchObject({ canRecord: false, canDispute: false });
+  });
+
+  it('Eintrag in den letzten 24 h vor der Resultatsperre: korrigieren und anfechten sofort', () => {
+    const late = entered({ correctionUntil: '2027-01-31T21:00:00Z' });
+    const t = new Date('2027-01-31T10:00:00Z');
+    expect(matchState(late, { me: { id: 'b', role: 'player' }, season, now: t })).toMatchObject({
       canRecord: true,
       canDispute: true,
     });
   });
 
-  it('nach der Korrekturfrist: nichts mehr', () => {
-    const later = new Date('2027-01-11T10:00:00Z');
-    expect(matchState(entered(), { me, season, now: later })).toMatchObject({ canRecord: false, canDispute: false });
+  it('nach der Resultatsperre: weder korrigieren noch anfechten', () => {
+    const t = new Date('2027-01-31T21:00:00Z');
+    expect(matchState(entered(), { me: { id: 'b', role: 'player' }, season, now: t })).toMatchObject({
+      canRecord: false,
+      canDispute: false,
+    });
   });
 
   it('angefochten: Spieler warten, Admin entscheidet', () => {
     const m = entered({ status: 'disputed' });
     expect(matchState(m, { me, season, now })).toMatchObject({ canRecord: false, label: 'Angefochten' });
     expect(matchState(m, { me: admin, season, now })).toMatchObject({ canRecord: true, recordLabel: 'Entscheiden' });
+  });
+
+  it('vom Admin entschieden: abgeschlossen für die Spieler, erkennbar (#1)', () => {
+    const m = entered({ status: 'decided' });
+    expect(matchState(m, { me: { id: 'b', role: 'player' }, season, now })).toMatchObject({
+      canRecord: false,
+      canDispute: false,
+      label: '🔒 Vom Admin entschieden',
+    });
+  });
+
+  it('angefochten im abgeschlossenen Monat: Admin kann noch entscheiden', () => {
+    const done = { ...season, status: 'completed' };
+    expect(matchState(entered({ status: 'disputed' }), { me: admin, season: done, now })).toMatchObject({
+      canRecord: true,
+      recordLabel: 'Entscheiden',
+    });
   });
 
   it('abgeschlossener Monat: für alle gesperrt', () => {

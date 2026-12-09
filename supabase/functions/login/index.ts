@@ -33,9 +33,13 @@ serve(async (req) => {
 
   const { data: profile } = await admin
     .from('profiles')
-    .select('id, must_change_pin')
+    .select('id, must_change_pin, status')
     .eq('phone', phone)
     .maybeSingle();
+
+  if (profile?.status === 'excluded') {
+    return error('Dein Zugang zur Liga ist gesperrt. Bei Fragen hilft ein Club-Admin.', 403);
+  }
 
   // Auch für unbekannte Nummern einen Fehlversuch zählen, damit niemand
   // herausfinden kann, welche Nummern registriert sind.

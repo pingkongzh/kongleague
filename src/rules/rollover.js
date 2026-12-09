@@ -18,7 +18,8 @@ import {
  *    erreicht hat, fällt für den Folgemonat weg (gesperrt).
  * 3. An jeder Ligagrenze: Der Erste der unteren Liga mit erfüllten Pflichtspielen
  *    steigt auf. Der Letzte der oberen Liga steigt immer ab.
- * 4. Neue Spieler nach Klassierung als Letzte ihrer Ziel-Liga einordnen.
+ * 4. Neue Spieler nach Klassierung als Letzte ihrer Ziel-Liga einordnen;
+ *    Rückkehrer nach Pause oder Sperre in ihre letzte Liga, sonst nach Level.
  * 5. Ausgleich von oben nach unten: unter 3 → der Nächstplatzierte der Liga
  *    darunter rückt nach; über 5 → die Letzten rutschen eine Liga tiefer.
  *    Unten entsteht bei Bedarf eine neue Liga, leere Ligen fallen weg.
@@ -29,7 +30,9 @@ import {
  *        laufenden Monats, oberste zuerst
  * @param {object[]} input.matches  alle Partien des laufenden Monats
  * @param {string[]} [input.pausedIds]  wer sich für den Folgemonat abgemeldet hat
- * @param {{ id: string, sttClass?: string }[]} [input.newPlayers]  Neueinsteiger
+ * @param {{ id: string, sttClass?: string, lastTier?: number }[]} [input.newPlayers]
+ *        Neueinsteiger und Rückkehrer; lastTier = Liga, in der ein Rückkehrer
+ *        zuletzt gespielt hat (1 = oberste)
  * @param {string} [input.seed]  Startwert fürs Los, z. B. die Saison-ID
  * @returns {{
  *   leagues: string[][],
@@ -102,13 +105,15 @@ export function planNextMonth({ leagues, matches, pausedIds = [], newPlayers = [
     relegated.push(id);
   });
 
-  // 4. Neue Spieler, schwächste Klassierung zuletzt
+  // 4. Neue Spieler und Rückkehrer als Letzte ihrer Ziel-Liga, schwächste
+  //    Klassierung zuletzt. Rückkehrer nach Pause oder Sperre starten in ihrer
+  //    letzten Liga (lastTier), sofern es sie noch gibt; sonst nach Level.
   const alreadyIn = new Set(rosters.flat());
   sortByStt(
     newcomers.filter((p) => !alreadyIn.has(p.id)),
     seed
   ).forEach((p) => {
-    rosters[entryTier(p.sttClass, rosters.length) - 1].push(p.id);
+    rosters[targetTier(p, rosters.length) - 1].push(p.id);
   });
 
   // 5. Ausgleich. Unter 3 Spielern insgesamt gibt es keine Liga; wer angemeldet
@@ -122,6 +127,14 @@ export function planNextMonth({ leagues, matches, pausedIds = [], newPlayers = [
     relegated,
     autoPaused,
   };
+}
+
+/** Ziel-Liga: letzte Liga eines Rückkehrers, wenn es sie noch gibt; sonst nach Level. */
+export function targetTier(player, leagueCount) {
+  if (Number.isInteger(player.lastTier) && player.lastTier >= 1 && player.lastTier <= leagueCount) {
+    return player.lastTier;
+  }
+  return entryTier(player.sttClass, leagueCount);
 }
 
 /**

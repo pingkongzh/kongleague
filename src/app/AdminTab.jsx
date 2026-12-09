@@ -1,28 +1,43 @@
-import { useState } from 'react';
-import { adminUpdateProfile, resetResult, triggerRollover, undoLastRollover } from '../backend/actions';
-import { backendConfig } from '../backend/config';
-import { resetPin } from '../backend/auth';
-import { adminRemoveAvatar } from '../backend/avatar';
-import { PlayerAvatar } from '../components/PlayerAvatar';
-import { MEMBER_STATUS, memberStatus } from '../backend/memberStatus';
-import { WhatsAppActionButton } from '../components/WhatsApp';
-import { formatPhone, toE164 } from '../lib/phone';
-import { Button, Card, Notice, TextInput } from './ui';
+import { useState } from "react";
+import {
+  adminUpdateProfile,
+  resetResult,
+  setExcluded,
+  triggerRollover,
+  undoLastRollover,
+} from "../backend/actions";
+import { backendConfig } from "../backend/config";
+import { resetPin } from "../backend/auth";
+import { adminRemoveAvatar } from "../backend/avatar";
+import { PlayerAvatar } from "../components/PlayerAvatar";
+import { MEMBER_STATUS, memberStatus } from "../backend/memberStatus";
+import { WhatsAppActionButton } from "../components/WhatsApp";
+import { formatPhone, toE164 } from "../lib/phone";
+import { Button, Card, Notice, TextInput } from "./ui";
 
-function MemberRow({ player, status, isMe, onChanged, onMessage, onSelectMember }) {
+function MemberRow({
+  player,
+  status,
+  isMe,
+  onChanged,
+  onMessage,
+  onSelectMember,
+}) {
   const [editing, setEditing] = useState(false);
   const [phone, setPhone] = useState(player.phone);
-  const [tempPin, setTempPin] = useState('');
+  const [tempPin, setTempPin] = useState("");
   const [busy, setBusy] = useState(false);
+  const [confirmExclude, setConfirmExclude] = useState(false);
+  const excluded = player.status === "excluded";
 
   const run = async (action, success) => {
     setBusy(true);
     try {
       await action();
-      if (success) onMessage({ tone: 'success', text: success });
+      if (success) onMessage({ tone: "success", text: success });
       onChanged();
     } catch (error) {
-      onMessage({ tone: 'error', text: error.message });
+      onMessage({ tone: "error", text: error.message });
     } finally {
       setBusy(false);
     }
@@ -37,7 +52,7 @@ function MemberRow({ player, status, isMe, onChanged, onMessage, onSelectMember 
   const savePhone = () => {
     const normalized = toE164(phone);
     if (!normalized) {
-      onMessage({ tone: 'error', text: 'Ungültige Telefonnummer' });
+      onMessage({ tone: "error", text: "Ungültige Telefonnummer" });
       return;
     }
     run(async () => {
@@ -58,12 +73,14 @@ function MemberRow({ player, status, isMe, onChanged, onMessage, onSelectMember 
             >
               {player.nickname}
             </button>
-            {player.role === 'admin' && (
+            {player.role === "admin" && (
               <span className="ml-2 rounded bg-[#DE754B]/20 px-1.5 py-0.5 text-[10px] font-black text-[#DE754B]">
                 Admin
               </span>
             )}
-            <span className={`ml-2 rounded px-1.5 py-0.5 text-[10px] font-bold ${MEMBER_STATUS[status].className}`}>
+            <span
+              className={`ml-2 rounded px-1.5 py-0.5 text-[10px] font-bold ${MEMBER_STATUS[status].className}`}
+            >
               {MEMBER_STATUS[status].label}
             </span>
           </div>
@@ -72,7 +89,12 @@ function MemberRow({ player, status, isMe, onChanged, onMessage, onSelectMember 
           </div>
         </div>
         <div className="flex flex-wrap gap-1.5">
-          <Button variant="secondary" className="px-2.5 py-1.5 text-[11px]" disabled={busy} onClick={doReset}>
+          <Button
+            variant="secondary"
+            className="px-2.5 py-1.5 text-[11px]"
+            disabled={busy}
+            onClick={doReset}
+          >
             PIN zurücksetzen
           </Button>
           <Button
@@ -81,58 +103,78 @@ function MemberRow({ player, status, isMe, onChanged, onMessage, onSelectMember 
             disabled={busy}
             onClick={() => setEditing((v) => !v)}
           >
-            {editing ? 'Schliessen' : 'Bearbeiten'}
+            {editing ? "Schliessen" : "Bearbeiten"}
           </Button>
         </div>
       </div>
 
       {editing && (
         <div className="space-y-2 rounded-xl bg-[#0C0D10] p-3">
-          <label className="block text-[11px] font-bold text-[#F4ECC2]" htmlFor={`phone-${player.id}`}>
+          <label
+            className="block text-[11px] font-bold text-[#F4ECC2]"
+            htmlFor={`phone-${player.id}`}
+          >
             WhatsApp-Nummer (= Login)
           </label>
           <div className="flex gap-2">
-            <TextInput id={`phone-${player.id}`} type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
-            <Button disabled={busy || phone === player.phone} onClick={savePhone}>
+            <TextInput
+              id={`phone-${player.id}`}
+              type="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+            />
+            <Button
+              disabled={busy || phone === player.phone}
+              onClick={savePhone}
+            >
               Speichern
             </Button>
           </div>
-          <div className="space-y-1 pt-1">
-            <div className="text-[11px] font-bold text-[#F4ECC2]">Status für den nächsten Monat</div>
-            <div className="grid grid-cols-3 gap-1">
-              {[
-                { value: 'active', label: status === 'offen' ? 'Offen' : 'Dabei' },
-                { value: 'paused', label: 'Pausiert' },
-                { value: 'blocked', label: 'Gesperrt' },
-              ].map((o) => (
-                <button
-                  key={o.value}
-                  type="button"
-                  disabled={busy || player.status === o.value}
-                  onClick={() =>
-                    run(
-                      () => adminUpdateProfile(player.id, { status: o.value }),
-                      `${player.nickname}: ${o.value === 'active' ? 'wieder angemeldet' : o.label.toLowerCase()}`
-                    )
-                  }
-                  className={`rounded-lg py-1.5 text-[11px] font-bold transition ${
-                    player.status === o.value
-                      ? 'bg-[#DE754B] text-[#060708]'
-                      : 'bg-[#14161A] text-[#9CA3AF] ring-1 ring-[#2B2F37] hover:text-[#F4ECC2]'
-                  }`}
-                >
-                  {o.label}
-                </button>
-              ))}
+          {!excluded && (
+            <div className="space-y-1 pt-1">
+              <div className="text-[11px] font-bold text-[#F4ECC2]">
+                Status für den nächsten Monat
+              </div>
+              <div className="grid grid-cols-3 gap-1">
+                {[
+                  {
+                    value: "active",
+                    label: status === "offen" ? "Offen" : "Dabei",
+                  },
+                  { value: "paused", label: "Pausiert" },
+                  { value: "blocked", label: "Gesperrt" },
+                ].map((o) => (
+                  <button
+                    key={o.value}
+                    type="button"
+                    disabled={busy || player.status === o.value}
+                    onClick={() =>
+                      run(
+                        () =>
+                          adminUpdateProfile(player.id, { status: o.value }),
+                        `${player.nickname}: ${o.value === "active" ? "wieder angemeldet" : o.label.toLowerCase()}`,
+                      )
+                    }
+                    className={`rounded-lg py-1.5 text-[11px] font-bold transition ${
+                      player.status === o.value
+                        ? "bg-[#DE754B] text-[#060708]"
+                        : "bg-[#14161A] text-[#9CA3AF] ring-1 ring-[#2B2F37] hover:text-[#F4ECC2]"
+                    }`}
+                  >
+                    {o.label}
+                  </button>
+                ))}
+              </div>
+              <p className="text-[10px] text-[#8E95A2]">
+                „Dabei“ und „Offen“ sind beide angemeldet: Offen heisst, noch
+                keiner Liga zugeteilt.
+              </p>
             </div>
-            <p className="text-[10px] text-[#8E95A2]">
-              „Dabei“ und „Offen“ sind beide angemeldet: Offen heisst, noch keiner Liga zugeteilt.
-            </p>
-          </div>
+          )}
           <div className="flex items-center justify-between gap-2 pt-1">
             <span className="flex items-center gap-2 text-[11px] text-[#8E95A2]">
               <PlayerAvatar player={player} sizeClass="h-8 w-8 text-[11px]" />
-              {player.avatarUrl ? 'Profilbild' : 'Kein Profilbild'}
+              {player.avatarUrl ? "Profilbild" : "Kein Profilbild"}
             </span>
             {player.avatarUrl && (
               <Button
@@ -142,7 +184,7 @@ function MemberRow({ player, status, isMe, onChanged, onMessage, onSelectMember 
                 onClick={() =>
                   run(
                     () => adminRemoveAvatar(player.id, player.avatarPath),
-                    `Profilbild von ${player.nickname} gelöscht. Beim nächsten Öffnen muss ein neues hochgeladen werden.`
+                    `Profilbild von ${player.nickname} gelöscht. Beim nächsten Öffnen muss ein neues hochgeladen werden.`,
                   )
                 }
               >
@@ -153,7 +195,7 @@ function MemberRow({ player, status, isMe, onChanged, onMessage, onSelectMember 
           {!isMe && (
             <div className="flex items-center justify-between gap-2 pt-1">
               <span className="text-[11px] text-[#8E95A2]">
-                {player.role === 'admin' ? 'Ist Admin' : 'Ist Spieler'}
+                {player.role === "admin" ? "Ist Admin" : "Ist Spieler"}
               </span>
               <Button
                 variant="secondary"
@@ -161,15 +203,74 @@ function MemberRow({ player, status, isMe, onChanged, onMessage, onSelectMember 
                 disabled={busy}
                 onClick={() =>
                   run(
-                    () => adminUpdateProfile(player.id, { role: player.role === 'admin' ? 'player' : 'admin' }),
-                    player.role === 'admin'
+                    () =>
+                      adminUpdateProfile(player.id, {
+                        role: player.role === "admin" ? "player" : "admin",
+                      }),
+                    player.role === "admin"
                       ? `${player.nickname} ist kein Admin mehr`
-                      : `${player.nickname} ist jetzt Admin`
+                      : `${player.nickname} ist jetzt Admin`,
                   )
                 }
               >
-                {player.role === 'admin' ? 'Admin-Rechte entfernen' : 'Admin-Rechte geben'}
+                {player.role === "admin"
+                  ? "Admin-Rechte entfernen"
+                  : "Admin-Rechte geben"}
               </Button>
+            </div>
+          )}
+          {!isMe && (player.role !== "admin" || excluded) && (
+            <div className="space-y-2 border-t border-[#24272D] pt-2">
+              <p className="text-[10px] text-[#8E95A2]">
+                {excluded
+                  ? `${player.nickname} ist dauerhaft ausgeschlossen und kann sich nicht anmelden. Nach dem Aufheben ist ${player.nickname} pausiert und meldet sich selbst wieder an.`
+                  : "Ausschliessen: spielt den laufenden Monat fertig, kann sich sofort nicht mehr anmelden und wird ab dem nächsten Monat nicht mehr eingeteilt. Resultate bleiben erhalten."}
+              </p>
+              {confirmExclude ? (
+                <div className="space-y-2 rounded-lg bg-rose-500/10 p-2 ring-1 ring-rose-500/30">
+                  <div className="text-[11px] font-bold text-rose-200">
+                    {excluded
+                      ? `Ausschluss von ${player.nickname} wirklich aufheben?`
+                      : `${player.nickname} wirklich dauerhaft ausschliessen?`}
+                  </div>
+                  <div className="flex gap-1.5">
+                    <Button
+                      className="px-2.5 py-1.5 text-[11px]"
+                      disabled={busy}
+                      onClick={() =>
+                        run(
+                          async () => {
+                            await setExcluded(player.id, !excluded);
+                            setConfirmExclude(false);
+                          },
+                          excluded
+                            ? `Ausschluss von ${player.nickname} aufgehoben. ${player.nickname} ist pausiert und kann sich wieder anmelden.`
+                            : `${player.nickname} ist ausgeschlossen.`,
+                        )
+                      }
+                    >
+                      {excluded ? "Ja, aufheben" : "Ja, ausschliessen"}
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      className="px-2.5 py-1.5 text-[11px]"
+                      disabled={busy}
+                      onClick={() => setConfirmExclude(false)}
+                    >
+                      Abbrechen
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <Button
+                  variant="secondary"
+                  className="w-full px-2.5 py-1.5 text-[11px]"
+                  disabled={busy}
+                  onClick={() => setConfirmExclude(true)}
+                >
+                  {excluded ? "Ausschluss aufheben" : "Dauerhaft ausschliessen"}
+                </Button>
+              )}
             </div>
           )}
         </div>
@@ -179,9 +280,11 @@ function MemberRow({ player, status, isMe, onChanged, onMessage, onSelectMember 
         <Notice tone="success">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span>
-              Temporärer PIN für {player.nickname}: <strong className="text-base tracking-widest">{tempPin}</strong>
+              Temporärer PIN für {player.nickname}:{" "}
+              <strong className="text-base tracking-widest">{tempPin}</strong>
               <br />
-              Beim nächsten Anmelden muss {player.nickname} einen eigenen PIN wählen.
+              Beim nächsten Anmelden muss {player.nickname} einen eigenen PIN
+              wählen.
             </span>
             <WhatsAppActionButton
               phone={player.phone}
@@ -195,26 +298,35 @@ function MemberRow({ player, status, isMe, onChanged, onMessage, onSelectMember 
   );
 }
 
-function DisputedMatches({ season, playersById, onDecide, onChanged, onMessage }) {
-  const disputed = (season?.matches || []).filter((m) => m.status === 'disputed');
+function DisputedMatches({
+  disputed,
+  playersById,
+  onDecide,
+  onChanged,
+  onMessage,
+}) {
   const [busyId, setBusyId] = useState(null);
-  if (!season || season.status !== 'active') return null;
 
   const reset = async (m) => {
     setBusyId(m.id);
     try {
       await resetResult(m.id);
-      onMessage({ tone: 'success', text: 'Resultat zurückgesetzt, die Partie ist wieder offen' });
+      onMessage({
+        tone: "success",
+        text: "Resultat zurückgesetzt, die Partie ist wieder offen",
+      });
       onChanged();
     } catch (error) {
-      onMessage({ tone: 'error', text: error.message });
+      onMessage({ tone: "error", text: error.message });
     } finally {
       setBusyId(null);
     }
   };
 
   return (
-    <Card className="space-y-2">
+    <Card
+      className={`space-y-2 ${disputed.length ? "border-amber-500/50" : ""}`}
+    >
       <div className="text-xs font-black tracking-wide text-[#DE754B] uppercase">
         Angefochtene Resultate ({disputed.length})
       </div>
@@ -223,31 +335,47 @@ function DisputedMatches({ season, playersById, onDecide, onChanged, onMessage }
       ) : (
         <ul className="divide-y divide-[#24272D]">
           {disputed.map((m) => (
-            <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+            <li
+              key={m.id}
+              className="flex flex-wrap items-center justify-between gap-2 py-2"
+            >
               <div className="text-xs text-[#E5E7EB]">
-                <strong>{playersById[m.player1Id]?.nickname}</strong> {m.score1} : {m.score2}{' '}
+                <strong>{playersById[m.player1Id]?.nickname}</strong> {m.score1}{" "}
+                : {m.score2}{" "}
                 <strong>{playersById[m.player2Id]?.nickname}</strong>
                 <div className="text-[11px] text-[#8E95A2]">
-                  angefochten von {playersById[m.disputedBy]?.nickname || 'Gegner'}
+                  {m.seasonLabel} · angefochten von{" "}
+                  {playersById[m.disputedBy]?.nickname || "Gegner"}
+                  {!m.seasonActive &&
+                    " · Monat schon abgeschlossen, Entscheid ändert nur noch die Tabelle"}
                 </div>
               </div>
               <div className="flex gap-1.5">
-                <Button className="px-2.5 py-1.5 text-[11px]" onClick={() => onDecide(m)}>
+                <Button
+                  className="px-2.5 py-1.5 text-[11px]"
+                  onClick={() => onDecide(m)}
+                >
                   Entscheiden
                 </Button>
-                <Button
-                  variant="secondary"
-                  className="px-2.5 py-1.5 text-[11px]"
-                  disabled={busyId === m.id}
-                  onClick={() => reset(m)}
-                >
-                  Zurücksetzen
-                </Button>
+                {m.seasonActive && (
+                  <Button
+                    variant="secondary"
+                    className="px-2.5 py-1.5 text-[11px]"
+                    disabled={busyId === m.id}
+                    onClick={() => reset(m)}
+                  >
+                    Zurücksetzen
+                  </Button>
+                )}
               </div>
             </li>
           ))}
         </ul>
       )}
+      <p className="text-[11px] text-[#8E95A2]">
+        Nach dem Entscheid ist die Partie abgeschlossen: Die Spieler können sie
+        nicht mehr korrigieren oder anfechten.
+      </p>
     </Card>
   );
 }
@@ -261,14 +389,14 @@ function UndoRollover({ activeSeason, onChanged, onMessage }) {
     try {
       const result = await undoLastRollover();
       onMessage({
-        tone: 'success',
+        tone: "success",
         text: result.reopened_month
-          ? 'Monatswechsel rückgängig gemacht: Der vorherige Monat läuft wieder.'
-          : 'Startmonat gelöscht.',
+          ? "Monatswechsel rückgängig gemacht: Der vorherige Monat läuft wieder."
+          : "Startmonat gelöscht.",
       });
       onChanged();
     } catch (error) {
-      onMessage({ tone: 'error', text: error.message });
+      onMessage({ tone: "error", text: error.message });
     } finally {
       setBusy(false);
       setConfirming(false);
@@ -289,21 +417,26 @@ function UndoRollover({ activeSeason, onChanged, onMessage }) {
   return (
     <div className="space-y-2 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3">
       <p className="text-xs text-rose-100">
-        <strong>Achtung:</strong> {activeSeason.label} wird gelöscht, mit allen Ligen und allen dort
-        schon eingetragenen Resultaten. Der vorherige Monat wird wieder geöffnet, automatische Pausen
-        werden aufgehoben. Das lässt sich nicht rückgängig machen.
+        <strong>Achtung:</strong> {activeSeason.label} wird gelöscht, mit allen
+        Ligen und allen dort schon eingetragenen Resultaten. Der vorherige Monat
+        wird wieder geöffnet, automatische Pausen werden aufgehoben. Das lässt
+        sich nicht rückgängig machen.
       </p>
       {!backendConfig.isDevProject && (
         <p className="text-[11px] text-rose-200/80">
-          Ist der vorherige Monat schon vorbei, schliesst ihn der automatische Wechsel innerhalb
-          einer Stunde wieder ab.
+          Ist der vorherige Monat schon vorbei, schliesst ihn der automatische
+          Wechsel innerhalb einer Stunde wieder ab.
         </p>
       )}
       <div className="flex flex-wrap gap-2">
         <Button variant="danger" onClick={undo} disabled={busy}>
-          {busy ? 'Läuft …' : `Ja, ${activeSeason.label} löschen`}
+          {busy ? "Läuft …" : `Ja, ${activeSeason.label} löschen`}
         </Button>
-        <Button variant="secondary" onClick={() => setConfirming(false)} disabled={busy}>
+        <Button
+          variant="secondary"
+          onClick={() => setConfirming(false)}
+          disabled={busy}
+        >
           Abbrechen
         </Button>
       </div>
@@ -311,33 +444,44 @@ function UndoRollover({ activeSeason, onChanged, onMessage }) {
   );
 }
 
-function MonthControl({ activeSeason, activeCount, onChanged, onMessage }) {
+function MonthControl({
+  activeSeason,
+  activeCount,
+  openDisputes,
+  onChanged,
+  onMessage,
+}) {
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const early = backendConfig.isDevProject;
 
   const run = async () => {
     setBusy(true);
-    onMessage({ tone: '', text: '' });
+    onMessage({ tone: "", text: "" });
     try {
-      const result = await triggerRollover({ force: Boolean(activeSeason) && early });
-      if (result.status === 'done') {
+      const result = await triggerRollover({
+        force: Boolean(activeSeason) && early,
+      });
+      if (result.status === "done") {
         onMessage({
-          tone: 'success',
+          tone: "success",
           text:
-            result.kind === 'start'
+            result.kind === "start"
               ? `Startmonat angelegt: ${result.players} Spieler in ${result.leagues} Ligen`
               : `Neuer Monat gestartet: ${result.players} Spieler in ${result.leagues} Ligen · ` +
                 `${result.promoted} Auf-, ${result.relegated} Absteiger, ${result.autoPaused} gesperrt (Pflichtspiele nicht erreicht)`,
         });
-      } else if (result.status === 'not_due') {
-        onMessage({ tone: 'info', text: 'Der Monat ist noch nicht vorbei. Der Wechsel läuft automatisch am 1. um 00:00.' });
+      } else if (result.status === "not_due") {
+        onMessage({
+          tone: "info",
+          text: "Der Monat ist noch nicht vorbei. Der Wechsel läuft automatisch am 1. um 00:00.",
+        });
       } else {
-        onMessage({ tone: 'info', text: result.reason || 'Nichts zu tun' });
+        onMessage({ tone: "info", text: result.reason || "Nichts zu tun" });
       }
       onChanged();
     } catch (error) {
-      onMessage({ tone: 'error', text: error.message });
+      onMessage({ tone: "error", text: error.message });
     } finally {
       setBusy(false);
       setConfirming(false);
@@ -347,15 +491,22 @@ function MonthControl({ activeSeason, activeCount, onChanged, onMessage }) {
   if (!activeSeason) {
     return (
       <Card className="space-y-2">
-        <div className="text-xs font-black tracking-wide text-[#DE754B] uppercase">Startmonat</div>
+        <div className="text-xs font-black tracking-wide text-[#DE754B] uppercase">
+          Startmonat
+        </div>
         <p className="text-xs text-[#E5E7EB]">
-          Noch läuft kein Liga-Monat. Hier verteilst du alle {activeCount} angemeldeten Mitglieder nach
-          Klassierung auf Ligen zu 3–5 Spielern und erstellst den Spielplan für diesen Monat.
+          Noch läuft kein Liga-Monat. Hier verteilst du alle {activeCount}{" "}
+          angemeldeten Mitglieder nach Klassierung auf Ligen zu 3–5 Spielern und
+          erstellst den Spielplan für diesen Monat.
         </p>
         <Button onClick={run} disabled={busy || activeCount < 3}>
           Startmonat anlegen
         </Button>
-        {activeCount < 3 && <p className="text-[11px] text-[#8E95A2]">Dafür braucht es mindestens 3 Mitglieder.</p>}
+        {activeCount < 3 && (
+          <p className="text-[11px] text-[#8E95A2]">
+            Dafür braucht es mindestens 3 Mitglieder.
+          </p>
+        )}
       </Card>
     );
   }
@@ -366,13 +517,23 @@ function MonthControl({ activeSeason, activeCount, onChanged, onMessage }) {
         Monatswechsel {activeSeason.label}
       </div>
       <p className="text-xs text-[#E5E7EB]">
-        Der Wechsel läuft automatisch am 1. um 00:00: Endtabelle, Auf- und Abstieg, Sperre ohne Pflichtspiele,
-        Spielen, Neue einstufen, Ligen ausgleichen, neuer Spielplan.
+        Der Wechsel läuft automatisch am 1. um 00:00: Endtabelle, Auf- und
+        Abstieg, Sperre ohne Pflichtspiele, Spielen, Neue einstufen, Ligen
+        ausgleichen, neuer Spielplan.
       </p>
+      {openDisputes > 0 && (
+        <Notice tone="error">
+          {openDisputes === 1
+            ? "1 angefochtenes Resultat ist"
+            : `${openDisputes} angefochtene Resultate sind`}{" "}
+          noch offen. Bitte vor dem Monatswechsel entscheiden; sonst zählt für
+          die Einteilung das eingetragene Resultat.
+        </Notice>
+      )}
       {early ? (
         <p className="text-[11px] text-amber-300">
-          Testversion: Du kannst den Monat hier vorzeitig abschliessen und so mehrere Monate
-          hintereinander durchspielen.
+          Testversion: Du kannst den Monat hier vorzeitig abschliessen und so
+          mehrere Monate hintereinander durchspielen.
         </p>
       ) : (
         <p className="text-[11px] text-[#8E95A2]">
@@ -382,9 +543,13 @@ function MonthControl({ activeSeason, activeCount, onChanged, onMessage }) {
       {confirming ? (
         <div className="flex flex-wrap gap-2">
           <Button onClick={run} disabled={busy}>
-            {busy ? 'Läuft …' : `Ja, ${activeSeason.label} abschliessen`}
+            {busy ? "Läuft …" : `Ja, ${activeSeason.label} abschliessen`}
           </Button>
-          <Button variant="secondary" onClick={() => setConfirming(false)} disabled={busy}>
+          <Button
+            variant="secondary"
+            onClick={() => setConfirming(false)}
+            disabled={busy}
+          >
             Abbrechen
           </Button>
         </div>
@@ -394,7 +559,11 @@ function MonthControl({ activeSeason, activeCount, onChanged, onMessage }) {
         </Button>
       )}
       <div className="border-t border-[#24272D] pt-2">
-        <UndoRollover activeSeason={activeSeason} onChanged={onChanged} onMessage={onMessage} />
+        <UndoRollover
+          activeSeason={activeSeason}
+          onChanged={onChanged}
+          onMessage={onMessage}
+        />
       </div>
     </Card>
   );
@@ -404,33 +573,49 @@ export function AdminTab({
   me,
   players,
   playersById,
-  season,
   activeSeason,
   activeMemberIds,
+  disputedMatches = [],
   onDecide,
   onChanged,
   onSelectMember,
 }) {
-  const [message, setMessage] = useState({ tone: '', text: '' });
-  const [filter, setFilter] = useState('alle');
-  const statusById = Object.fromEntries(players.map((p) => [p.id, memberStatus(p, activeMemberIds)]));
-  const counts = players.reduce((acc, p) => ({ ...acc, [statusById[p.id]]: (acc[statusById[p.id]] || 0) + 1 }), {});
-  const visible = filter === 'alle' ? players : players.filter((p) => statusById[p.id] === filter);
-  const activeCount = players.filter((p) => p.status === 'active').length;
+  const [message, setMessage] = useState({ tone: "", text: "" });
+  const [filter, setFilter] = useState("alle");
+  const statusById = Object.fromEntries(
+    players.map((p) => [p.id, memberStatus(p, activeMemberIds)]),
+  );
+  const counts = players.reduce(
+    (acc, p) => ({
+      ...acc,
+      [statusById[p.id]]: (acc[statusById[p.id]] || 0) + 1,
+    }),
+    {},
+  );
+  const visible =
+    filter === "alle"
+      ? players
+      : players.filter((p) => statusById[p.id] === filter);
+  const activeCount = players.filter((p) => p.status === "active").length;
 
   return (
     <div className="space-y-4">
-      {message.text && <Notice tone={message.tone === 'info' ? 'info' : message.tone}>{message.text}</Notice>}
+      {message.text && (
+        <Notice tone={message.tone === "info" ? "info" : message.tone}>
+          {message.text}
+        </Notice>
+      )}
 
       <MonthControl
         activeSeason={activeSeason}
         activeCount={activeCount}
+        openDisputes={disputedMatches.filter((m) => m.seasonActive).length}
         onChanged={onChanged}
         onMessage={setMessage}
       />
 
       <DisputedMatches
-        season={season?.status === 'active' ? season : null}
+        disputed={disputedMatches}
         playersById={playersById}
         onDecide={onDecide}
         onChanged={onChanged}
@@ -442,22 +627,34 @@ export function AdminTab({
           Mitglieder ({players.length})
         </div>
         <div className="mt-2 flex flex-wrap gap-1.5">
-          {['alle', 'dabei', 'offen', 'pausiert', 'gesperrt'].map((f) => (
+          {[
+            "alle",
+            "dabei",
+            "offen",
+            "pausiert",
+            "gesperrt",
+            "ausgeschlossen",
+          ].map((f) => (
             <button
               key={f}
               type="button"
               onClick={() => setFilter(f)}
               className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
                 filter === f
-                  ? 'bg-[#DE754B] text-[#060708]'
-                  : 'bg-[#14161A] text-[#9CA3AF] ring-1 ring-[#2B2F37] hover:text-[#F4ECC2]'
+                  ? "bg-[#DE754B] text-[#060708]"
+                  : "bg-[#14161A] text-[#9CA3AF] ring-1 ring-[#2B2F37] hover:text-[#F4ECC2]"
               }`}
             >
-              {f === 'alle' ? 'Alle' : MEMBER_STATUS[f].label} ({f === 'alle' ? players.length : counts[f] || 0})
+              {f === "alle" ? "Alle" : MEMBER_STATUS[f].label} (
+              {f === "alle" ? players.length : counts[f] || 0})
             </button>
           ))}
         </div>
-        {visible.length === 0 && <p className="mt-3 text-xs text-[#8E95A2]">Niemand mit diesem Status.</p>}
+        {visible.length === 0 && (
+          <p className="mt-3 text-xs text-[#8E95A2]">
+            Niemand mit diesem Status.
+          </p>
+        )}
         <ul className="divide-y divide-[#24272D]">
           {visible.map((p) => (
             <MemberRow

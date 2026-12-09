@@ -48,6 +48,16 @@ serve(async (req) => {
 
   const admin = adminClient();
 
+  // Nickname eindeutig, ohne Unterschied von Gross- und Kleinschreibung
+  const { data: sameName } = await admin
+    .from('profiles')
+    .select('id')
+    .ilike('display_name', displayName.replace(/[\\%_]/g, (c) => `\\${c}`))
+    .limit(1);
+  if (sameName && sameName.length > 0) {
+    return error('Dieser Nickname ist bereits vergeben', 409, { field: 'displayName' });
+  }
+
   const { data: existing } = await admin.from('profiles').select('id').eq('phone', phone).maybeSingle();
   if (existing) {
     return error('Diese Telefonnummer ist schon registriert. Bitte anmelden.', 409, { field: 'phone' });
@@ -73,7 +83,9 @@ serve(async (req) => {
   if (profileError) {
     await admin.auth.admin.deleteUser(id);
     if (profileError.code === '23505') {
-      return error('Diese Telefonnummer ist schon registriert. Bitte anmelden.', 409, { field: 'phone' });
+      return /nickname/.test(profileError.message)
+        ? error('Dieser Nickname ist bereits vergeben', 409, { field: 'displayName' })
+        : error('Diese Telefonnummer ist schon registriert. Bitte anmelden.', 409, { field: 'phone' });
     }
     throw profileError;
   }

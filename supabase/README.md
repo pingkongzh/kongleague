@@ -7,7 +7,7 @@ Geändert wird die Datenbank nur über neue Migrationsdateien, nie von Hand im D
 
 | Tabelle | Inhalt | Wer darf schreiben |
 |---|---|---|
-| `profiles` | Nickname, WhatsApp-Nummer (+41…), Level, Rolle (player/admin), Status (active/paused/blocked), Profilbild | der Spieler selbst (ohne Rolle; Status nur bis zum Kader-Freeze), Admins |
+| `profiles` | Nickname (eindeutig, Gross-/Kleinschreibung egal), WhatsApp-Nummer (+41…), Level, Rolle (player/admin), Status (active/paused/blocked/excluded), Profilbild | der Spieler selbst (ohne Rolle; Status nur bis zum Kader-Freeze), Admins |
 | `seasons` | Liga-Monat mit Fristen (Banner, Kader-Freeze, Resultatsperre), Status active/completed | Admins, Monatswechsel-Job |
 | `leagues` | Liga pro Monat mit Stufe (1 = oberste) | Admins, Monatswechsel-Job |
 | `league_members` | wer in welcher Liga spielt, Endplatzierung | Admins, Monatswechsel-Job |
@@ -24,14 +24,15 @@ Gäste ohne Login sehen nichts. Eingeloggte Mitglieder sehen alles, auch Telefon
 | offen | `active`, keiner Liga zugeteilt | neu oder zurück aus einer Pause, wird beim nächsten Wechsel nach Level eingeteilt |
 | pausiert | `paused` | hat sich selbst abgemeldet |
 | gesperrt | `blocked` | automatisch, weil die Pflichtspiele (mögliche Spiele − 1) nicht erreicht wurden (oder durch einen Admin); kann sich selbst wieder anmelden |
+| ausgeschlossen | `excluded` | dauerhaft durch einen Admin (Serverfunktion `admin-exclude`): spielt den laufenden Monat fertig, kann sich sofort nicht mehr anmelden, keine Resultate mehr eintragen oder anfechten und wird nicht mehr eingeteilt; die Nummer bleibt belegt, Resultate bleiben erhalten |
 
-Selbst sperren kann sich niemand. Admins setzen den Status im Admin-Tab und können nach allen vier filtern.
+Selbst sperren kann sich niemand. Admins setzen den Status im Admin-Tab und können nach allen fünf filtern. Ausschliessen und Aufheben gehen nur über `admin-exclude` (mit Bestätigung in der App); Admins und sich selbst kann man nicht ausschliessen. Nach dem Aufheben ist der Spieler pausiert und meldet sich selbst wieder an.
 
 ## Funktionen für die App
 
-- `submit_result(match_id, score1, score2)`: Resultat eintragen oder innerhalb der Korrekturfrist (24 h, höchstens bis zur Resultatsperre) korrigieren. Admins dürfen im laufenden Monat immer, auch um eine Anfechtung zu entscheiden.
-- `dispute_result(match_id)`: Resultat anfechten, nur durch den Gegner dessen, der zuletzt eingetragen hat, innerhalb der Korrekturfrist.
-- `reset_result(match_id)`: Resultat zurücksetzen, nur Admins.
+- `submit_result(match_id, score1, score2)`: Resultat eintragen oder innerhalb der Korrekturfrist (24 h, höchstens bis zur Resultatsperre) korrigieren. Was ein Admin einträgt oder entscheidet, ist abgeschlossen (Status `decided`): Spieler können es nicht mehr korrigieren oder anfechten. Nach dem Monatswechsel kann ein Admin nur noch offene Anfechtungen entscheiden.
+- `dispute_result(match_id)`: Resultat anfechten, nur durch den Spieler, der es nicht zuletzt eingetragen hat, und erst nach der Korrekturfrist bis zur Resultatsperre. Endet die Korrekturfrist mit der Resultatsperre (Eintrag in den letzten 24 h), geht es sofort. Angefochtene Partien bleiben beim Monatswechsel offen; ein späterer Entscheid ändert nur die Tabelle des alten Monats, nicht die Einteilung.
+- `reset_result(match_id)`: Resultat zurücksetzen, nur Admins und nur im laufenden Monat.
 - `season_deadlines(month)`: Fristen eines Monats in Schweizer Zeit, gleich wie `src/rules/deadlines.js`.
 
 ## Profilbild
@@ -47,6 +48,7 @@ Man meldet sich mit Telefonnummer und 6-stelligem PIN an. Technisch ist das Supa
 | `register` | prüft den Club-Code, legt Konto und Profil an und meldet direkt an |
 | `login` | Anmelden mit Telefonnummer und PIN; nach 5 Fehlversuchen ist die Nummer 15 Minuten gesperrt |
 | `admin-reset-pin` | ein Admin setzt einen temporären PIN; beim nächsten Login muss der Spieler einen eigenen wählen |
+| `admin-exclude` | ein Admin schliesst einen Spieler dauerhaft aus (Login gesperrt, Status `excluded`) oder hebt den Ausschluss auf (Status `paused`) |
 
 - Die Selbst-Registrierung von Supabase ist ausgeschaltet (Auth-Einstellung „Allow new users to sign up“ aus). Neue Konten entstehen nur über `register`, also nur mit Club-Code.
 - Die Anmelde-E-Mail eines Kontos ist ein interner Wert (HMAC der Konto-ID mit `AUTH_PEPPER`). Niemand kann sie erraten und die Login-Sperre umgehen, indem er Supabase direkt anspricht.
@@ -69,9 +71,9 @@ Die Serverfunktion `rollover` berechnet mit den Ligaregeln aus `src/rules` den P
 
 Der Ablauf:
 1. Endtabellen berechnen.
-2. Wer abgemeldet ist, pausiert; wer die Pflichtspiele (mögliche Spiele − 1) nicht erreicht hat, ist gesperrt.
+2. Wer abgemeldet oder ausgeschlossen ist, wird nicht eingeteilt; wer die Pflichtspiele (mögliche Spiele − 1) nicht erreicht hat, ist gesperrt.
 3. Auf- und Abstieg.
-4. Neue und Rückkehrer nach Klassierung einstufen.
+4. Rückkehrer (nach Pause oder Sperre) starten als Letzte in ihrer letzten Liga; ist sie voll, rutschen sie eine Liga tiefer, gibt es sie nicht mehr, zählt das Level. Neue werden nach Level eingestuft.
 5. Ligen ausgleichen.
 6. Spielplan erstellen.
 7. Alter Monat abgeschlossen, alle Partien gesperrt.

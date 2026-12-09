@@ -104,6 +104,28 @@ serve(async (req) => {
   const statusById = new Map(profiles.map((p) => [p.id, p.status]));
   const inSeason = new Set(members.map((m) => m.profile_id));
 
+  // Rückkehrer: Liga (Stufe), in der sie zuletzt gespielt haben (#8)
+  const returnerIds = profiles
+    .filter((p) => p.status === 'active' && !inSeason.has(p.id))
+    .map((p) => p.id);
+  const lastTierById = new Map<string, number>();
+  if (returnerIds.length > 0) {
+    const history = unwrap(
+      await admin
+        .from('league_members')
+        .select('profile_id, leagues(tier, seasons(month))')
+        .in('profile_id', returnerIds)
+    ) as { profile_id: string; leagues: { tier: number; seasons: { month: string } } }[];
+    const latest = new Map<string, string>();
+    history.forEach((h) => {
+      const month = h.leagues?.seasons?.month || '';
+      if (month > (latest.get(h.profile_id) || '')) {
+        latest.set(h.profile_id, month);
+        lastTierById.set(h.profile_id, h.leagues.tier);
+      }
+    });
+  }
+
   const plan = planNextMonth({
     leagues: leagues.map((l) => ({
       id: l.id,
@@ -115,14 +137,14 @@ serve(async (req) => {
       score1: m.score1,
       score2: m.score2,
     })),
-    // Abgemeldet (pausiert) oder gesperrt für den Folgemonat
+    // Abgemeldet (pausiert), gesperrt oder ausgeschlossen: im Folgemonat nicht dabei
     pausedIds: members
       .map((m) => m.profile_id)
-      .filter((id) => statusById.get(id) === 'paused' || statusById.get(id) === 'blocked'),
-    // Neu registriert oder nach einer Pause wieder angemeldet
+      .filter((id) => ['paused', 'blocked', 'excluded'].includes(statusById.get(id))),
+    // Neu registriert oder nach einer Pause/Sperre wieder angemeldet (Rückkehrer mit letzter Liga)
     newPlayers: profiles
       .filter((p) => p.status === 'active' && !inSeason.has(p.id))
-      .map((p) => ({ id: p.id, sttClass: p.stt_class })),
+      .map((p) => ({ id: p.id, sttClass: p.stt_class, lastTier: lastTierById.get(p.id) })),
     seed: active.id,
   });
 

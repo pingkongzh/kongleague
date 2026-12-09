@@ -216,6 +216,45 @@ begin
   assert (select public from storage.buckets where id = 'avatars'), 'Bucket vorhanden';
   v_ok := array_append(v_ok, 'Profilbild nur aus dem eigenen Ordner; Regeln für Lesen, Hochladen, Ersetzen und Löschen eingerichtet');
 
+  -- ------------------------------------------------------------------
+  -- Offene Anfechtung beim Monatswechsel
+  -- ------------------------------------------------------------------
+  select id into v_next from public.seasons where status = 'active';
+  update public.matches set score1 = 3, score2 = 1, status = 'disputed', entered_by = p[1],
+         entered_at = now(), correction_until = now()
+  where id = (select id from public.matches where season_id = v_next order by id limit 1);
+  update public.matches set score1 = 3, score2 = 0, status = 'entered', entered_by = p[2],
+         entered_at = now(), correction_until = now()
+  where id = (select id from public.matches where season_id = v_next order by id limit 1 offset 1);
+  v_version := public.season_results_version(v_next);
+  v_result := public.apply_month_rollover(jsonb_build_object(
+    'from_season_id', v_next, 'expected_version', v_version, 'next_month', '2099-03-01', 'leagues', '[]'::jsonb
+  ));
+  assert v_result ->> 'status' = 'done', 'Wechsel mit Anfechtung: ' || v_result;
+  select count(*) into v_n from public.matches where season_id = v_next and status = 'disputed';
+  assert v_n = 1, 'Anfechtung bleibt offen: ' || v_n;
+  v_ok := array_append(v_ok, 'Beim Monatswechsel bleiben angefochtene Partien offen, alle anderen werden gesperrt');
+
+  perform set_config('request.jwt.claims', json_build_object('sub', p[2], 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+  perform public.submit_result((select id from public.matches where season_id = v_next and status = 'disputed'), 1, 3);
+  begin
+    perform public.submit_result((select id from public.matches where season_id = v_next and status = 'locked' limit 1), 3, 0);
+    raise exception 'FAIL';
+  exception when others then
+    assert sqlerrm like '%abgeschlossen%', 'gesperrte Partie im alten Monat: ' || sqlerrm;
+  end;
+  begin
+    perform public.reset_result((select id from public.matches where season_id = v_next and status = 'decided'));
+    raise exception 'FAIL';
+  exception when others then
+    assert sqlerrm like '%nur noch entscheiden%', 'zurücksetzen im alten Monat: ' || sqlerrm;
+  end;
+  perform set_config('role', 'none', true);
+  select count(*) into v_n from public.matches where season_id = v_next and status = 'decided' and score1 = 1;
+  assert v_n = 1, 'Entscheid nach dem Monatswechsel gespeichert';
+  v_ok := array_append(v_ok, 'Nach dem Monatswechsel entscheidet der Admin offene Anfechtungen noch; zurücksetzen und andere Partien ändern geht nicht');
+
   -- Stündlicher Auslöser ist eingerichtet
   select count(*) into v_n from cron.job where jobname = 'month-rollover' and schedule = '1 * * * *';
   assert v_n = 1, 'Cron-Job';

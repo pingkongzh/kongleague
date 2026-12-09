@@ -207,6 +207,38 @@ describe('Neue Spieler', () => {
   });
 });
 
+describe('Rückkehr nach Pause oder Sperre (#8)', () => {
+  const base = () => [
+    league('l1', ['a1', 'a2', 'a3', 'a4']),
+    league('l2', ['b1', 'b2', 'b3', 'b4']),
+    league('l3', ['c1', 'c2', 'c3', 'c4']),
+  ];
+
+  it('startet in der letzten Liga, als Letzter (Spony: Juni Liga 1, Juli Pause, August Liga 1)', () => {
+    const result = plan(base(), { newPlayers: [{ id: 'spony', sttClass: 'A16+', lastTier: 1 }] });
+    expect(result.leagues[0]).toEqual(['a1', 'a2', 'a3', 'b1', 'spony']);
+  });
+
+  it('gilt auch nach unten: wer zuletzt in Liga 3 spielte, startet dort, nicht nach Level in Liga 2', () => {
+    const result = plan(base(), { newPlayers: [{ id: 'r', sttClass: 'B15', lastTier: 3 }] });
+    expect(result.leagues[2].at(-1)).toBe('r');
+  });
+
+  it('gibt es die Liga nicht mehr, wird nach Level eingeteilt', () => {
+    const result = plan(base(), { newPlayers: [{ id: 'r', sttClass: 'C8', lastTier: 7 }] });
+    expect(result.leagues[1].at(-1)).toBe('r');
+  });
+
+  it('ist die letzte Liga zu voll, rutscht der Rückkehrer eine Liga tiefer', () => {
+    const full = [league('l1', ['a1', 'a2', 'a3', 'a4', 'a5']), league('l2', ['b1', 'b2', 'b3', 'b4'])];
+    // Liga 1 nach dem Wechsel: a1–a4 + Aufsteiger b1 = 5 → Rückkehrer wäre der 6.
+    const result = plan(full, { newPlayers: [{ id: 'r', sttClass: 'A16+', lastTier: 1 }] });
+    expect(result.leagues[0]).toHaveLength(5);
+    expect(result.leagues[0]).not.toContain('r');
+    expect(result.leagues[1][0]).toBe('r');
+  });
+});
+
 describe('Ausgleich', () => {
   it('fällt eine Liga unter 3, rückt der Nächstplatzierte der Liga darunter nach', () => {
     const result = plan(

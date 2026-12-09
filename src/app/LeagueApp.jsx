@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../backend/client';
-import { logout } from '../backend/auth';
+import { RESET_NOTICE, endExpiredSession, logout } from '../backend/auth';
 import { useLeagueData } from '../backend/useLeagueData';
 import { backendConfig } from '../backend/config';
 import { AvatarPicker } from './AvatarPicker';
@@ -23,6 +23,33 @@ function readSkip() {
   }
 }
 
+/**
+ * Nach einem PIN-Reset durch einen Admin. War das Gerät schon vorher angemeldet,
+ * gilt diese Anmeldung nicht mehr: dann direkt zur Anmeldung mit dem temporären PIN.
+ */
+function NewPinScreen({ userId, onDone }) {
+  useEffect(() => {
+    supabase.auth.refreshSession().then(({ error }) => {
+      if (error) endExpiredSession(RESET_NOTICE);
+    });
+  }, []);
+
+  return (
+    <div className="mx-auto max-w-md space-y-4 px-4 py-10">
+      <Card className="space-y-3">
+        <h1 className="text-sm font-black text-[#F4ECC2]">Neuen PIN wählen</h1>
+        <p className="text-xs text-[#E5E7EB]">
+          Ein Admin hat deinen PIN zurückgesetzt. Bitte wähle jetzt deinen eigenen 6-stelligen PIN.
+        </p>
+        <ChangePinForm userId={userId} onDone={onDone} submitLabel="PIN speichern und weiter" />
+      </Card>
+      <button type="button" onClick={logout} className="w-full text-center text-xs text-[#8E95A2] underline">
+        Abmelden
+      </button>
+    </div>
+  );
+}
+
 function SignedIn({ userId }) {
   const data = useLeagueData(userId);
   // Nur Testversion: Profilbild-Pflicht für diese Sitzung überspringen
@@ -43,17 +70,7 @@ function SignedIn({ userId }) {
   }
 
   if (data.me.mustChangePin) {
-    return (
-      <div className="mx-auto max-w-md space-y-4 px-4 py-10">
-        <Card className="space-y-3">
-          <h1 className="text-sm font-black text-[#F4ECC2]">Neuen PIN wählen</h1>
-          <p className="text-xs text-[#E5E7EB]">
-            Du hast dich mit einem temporären PIN angemeldet. Bitte wähle jetzt deinen eigenen 6-stelligen PIN.
-          </p>
-          <ChangePinForm userId={userId} onDone={data.reload} submitLabel="PIN speichern und weiter" />
-        </Card>
-      </div>
-    );
+    return <NewPinScreen userId={userId} onDone={data.reload} />;
   }
 
   if (!data.me.avatarUrl && !(backendConfig.isDevProject && skipAvatar)) {
