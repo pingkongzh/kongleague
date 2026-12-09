@@ -38,7 +38,7 @@ serve(async (req) => {
     .maybeSingle();
 
   if (profile?.status === 'excluded') {
-    return error('Dein Zugang zur Liga ist gesperrt. Bei Fragen hilft ein Club-Admin.', 403);
+    return error('Du bist von der Liga ausgeschlossen. Bei Fragen hilft ein Club-Admin.', 403);
   }
 
   // Auch für unbekannte Nummern einen Fehlversuch zählen, damit niemand

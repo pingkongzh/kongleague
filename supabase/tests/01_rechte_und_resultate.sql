@@ -438,7 +438,7 @@ begin
     perform public.submit_result(m13, 0, 3);
     raise exception 'FAIL';
   exception when others then
-    assert sqlerrm like 'Dein Zugang zur Liga ist gesperrt%', 'ausgeschlossen eintragen: ' || sqlerrm;
+    assert sqlerrm like 'Du bist von der Liga ausgeschlossen%', 'ausgeschlossen eintragen: ' || sqlerrm;
   end;
   begin
     update public.profiles set status = 'active' where id = v_p3;

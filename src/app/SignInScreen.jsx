@@ -93,6 +93,9 @@ function RegisterForm() {
 
   return (
     <form onSubmit={submit} className="space-y-3">
+      <Notice tone="info">
+        Die PINGKONG League ist nur für unsere Members. Für die Registrierung brauchst du einen Club-Code.
+      </Notice>
       <Label htmlFor="reg-name" hint="So sehen dich die anderen in Tabelle und Spielplan.">
         Nickname
       </Label>

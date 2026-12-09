@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { PlayerAvatar } from '../../components/PlayerAvatar';
 import { WhatsAppActionButton } from '../../components/WhatsApp';
 import { computeStandings, promotionCandidateIndex } from '../../lib/league';
@@ -11,8 +12,18 @@ export function LeagueStandingsTab({
   // Optional (neue App): blendet „Resultat“ aus, wo man nicht eintragen darf
   canRecordMatch,
   onSelectMember,
+  // Optional (neue App): Partien pro Liga zugeklappt, eigene Liga hervorgehoben
+  collapsibleMatches = false,
 }) {
   const sortedLeagues = [...season.leagues].sort((a, b) => a.tier - b.tier);
+  const [openLeagueIds, setOpenLeagueIds] = useState(() => new Set());
+  const toggleLeague = (id) =>
+    setOpenLeagueIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
 
   return (
     <div className="space-y-4">
@@ -23,23 +34,36 @@ export function LeagueStandingsTab({
         const promotionIdx = hasUpper ? promotionCandidateIndex(rows) : -1;
 
         const leagueMatches = (season.matches || []).filter(
-          (m) => m.leagueId === league.id
+          (m) => m.leagueId === league.id,
         );
         const playedMatches = leagueMatches.filter(
-          (m) => m.score1 !== null && m.score2 !== null
+          (m) => m.score1 !== null && m.score2 !== null,
         );
         const openMatches = leagueMatches.filter(
-          (m) => m.score1 === null || m.score2 === null
+          (m) => m.score1 === null || m.score2 === null,
         );
+
+        const isMyLeague =
+          collapsibleMatches && league.playerIds.includes(currentUser.id);
+        const matchesOpen = !collapsibleMatches || openLeagueIds.has(league.id);
 
         return (
           <div
             key={league.id}
-            className="overflow-hidden rounded-2xl border border-[#24272D] bg-[#181A1E]"
+            className={`overflow-hidden rounded-2xl border bg-[#181A1E] ${
+              isMyLeague
+                ? 'border-[#DE754B]/70 ring-1 ring-[#DE754B]/30'
+                : 'border-[#24272D]'
+            }`}
           >
             <div className="flex items-center justify-between border-b border-[#24272D] bg-[#1D2025] px-3.5 py-2.5">
               <span className="text-xs font-black tracking-wide text-[#DE754B] uppercase">
                 {league.name}
+                {isMyLeague && (
+                  <span className="ml-2 rounded bg-[#DE754B] px-1.5 py-0.5 text-[9px] font-black tracking-normal text-[#060708] normal-case">
+                    Deine Liga
+                  </span>
+                )}
               </span>
               <span className="text-[11px] text-[#8E95A2]">
                 {hasUpper ? '↑ Aufstieg' : ''} {hasUpper && hasLower ? '·' : ''}{' '}
@@ -50,15 +74,14 @@ export function LeagueStandingsTab({
             <div className="divide-y divide-[#22252B]">
               {rows.map((r, pos) => {
                 const isPromotion = pos === promotionIdx;
-                const isRelegation = hasLower && pos === rows.length - 1 && rows.length > 1;
+                const isRelegation =
+                  hasLower && pos === rows.length - 1 && rows.length > 1;
                 const isMe = r.playerId === currentUser.id;
 
                 return (
                   <div
                     key={r.playerId}
-                    className={`flex items-center justify-between gap-2 px-3.5 py-2 ${
-                      isMe ? 'bg-[#291711]' : ''
-                    }`}
+                    className={`flex items-center justify-between gap-2 px-3.5 py-2 ${isMe ? 'bg-[#291711]' : ''}`}
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
                       <span
@@ -66,8 +89,8 @@ export function LeagueStandingsTab({
                           isPromotion
                             ? 'bg-emerald-500/20 text-emerald-300'
                             : isRelegation
-                            ? 'bg-rose-500/20 text-rose-300'
-                            : 'bg-[#131417] text-[#9CA3AF]'
+                              ? 'bg-rose-500/20 text-rose-300'
+                              : 'bg-[#131417] text-[#9CA3AF]'
                         }`}
                       >
                         {pos + 1}
@@ -75,7 +98,9 @@ export function LeagueStandingsTab({
 
                       <button
                         type="button"
-                        onClick={() => r.player && onSelectMember?.(r.player.id)}
+                        onClick={() =>
+                          r.player && onSelectMember?.(r.player.id)
+                        }
                         className="flex min-w-0 items-center gap-2 text-left transition hover:opacity-85"
                       >
                         <PlayerAvatar
@@ -87,10 +112,14 @@ export function LeagueStandingsTab({
                           {r.player?.nickname || 'Spieler'}
                         </span>
                         {isPromotion && (
-                          <span className="text-[10px] font-black text-emerald-400">↑</span>
+                          <span className="text-[10px] font-black text-emerald-400">
+                            ↑
+                          </span>
                         )}
                         {isRelegation && (
-                          <span className="text-[10px] font-black text-rose-400">↓</span>
+                          <span className="text-[10px] font-black text-rose-400">
+                            ↓
+                          </span>
                         )}
                       </button>
                     </div>
@@ -114,7 +143,9 @@ export function LeagueStandingsTab({
                             'league_table',
                             currentUser,
                             r.player,
-                            { leagueName: league.name }
+                            {
+                              leagueName: league.name,
+                            },
                           )}
                           label=""
                           compact
@@ -127,139 +158,162 @@ export function LeagueStandingsTab({
               })}
             </div>
 
+            {collapsibleMatches && (
+              <button
+                type="button"
+                onClick={() => toggleLeague(league.id)}
+                aria-expanded={matchesOpen}
+                className="flex w-full items-center justify-between border-t border-[#24272D] bg-[#14161A] px-3.5 py-2.5 text-[11px] font-bold text-[#9CA3AF] transition hover:text-[#F4ECC2]"
+              >
+                <span>
+                  Partien: {openMatches.length} offen · {playedMatches.length}{' '}
+                  gespielt
+                </span>
+                <span aria-hidden="true" className="text-[#DE754B]">
+                  {matchesOpen ? '▲' : '▼'}
+                </span>
+              </button>
+            )}
+
             {/* Partien der Gruppe: klar getrennt in offen & bereits gespielt */}
-            <div className="space-y-2.5 border-t border-[#24272D] bg-[#14161A] p-3">
-              <div>
-                <div className="mb-1.5 flex items-center justify-between text-[10px] font-black tracking-wider text-[#DE754B] uppercase">
-                  <span>
-                    {season.status === 'completed' ? 'Nicht gespielt' : 'Offene Partien'} (
-                    {openMatches.length})
-                  </span>
+            {matchesOpen && (
+              <div className="space-y-2.5 border-t border-[#24272D] bg-[#14161A] p-3">
+                <div>
+                  <div className="mb-1.5 flex items-center justify-between text-[10px] font-black tracking-wider text-[#DE754B] uppercase">
+                    <span>
+                      {season.status === 'completed'
+                        ? 'Nicht gespielt'
+                        : 'Offene Partien'}{' '}
+                      ({openMatches.length})
+                    </span>
+                  </div>
+
+                  {openMatches.length === 0 ? (
+                    <div className="rounded-xl bg-[#181A1E] px-3 py-2 text-[11px] text-[#A8D0B1]">
+                      Alle Partien dieser Gruppe sind gespielt.
+                    </div>
+                  ) : (
+                    <div className="space-y-1.5">
+                      {openMatches.map((m) => {
+                        const p1 = playersById[m.player1Id];
+                        const p2 = playersById[m.player2Id];
+                        return (
+                          <div
+                            key={m.id}
+                            className="flex items-center justify-between gap-2 rounded-xl border border-[#22252B] bg-[#181A1E] px-3 py-2 text-xs"
+                          >
+                            <div className="flex min-w-0 items-center gap-1.5 font-bold text-[#F3F4F6]">
+                              <button
+                                type="button"
+                                onClick={() => p1 && onSelectMember?.(p1.id)}
+                                className="flex min-w-0 items-center gap-1.5 py-0.5 text-left transition hover:opacity-85"
+                              >
+                                <PlayerAvatar
+                                  player={p1}
+                                  sizeClass="h-5 w-5 text-[9px]"
+                                  isConnectAccent={p1?.connectOnly}
+                                />
+                                <span className="truncate underline decoration-[#DE754B]/45 underline-offset-2">
+                                  {p1?.nickname || 'Spieler 1'}
+                                </span>
+                              </button>
+                              <span className="shrink-0 text-[10px] font-semibold text-[#6B7280]">
+                                vs.
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => p2 && onSelectMember?.(p2.id)}
+                                className="flex min-w-0 items-center gap-1.5 py-0.5 text-left transition hover:opacity-85"
+                              >
+                                <PlayerAvatar
+                                  player={p2}
+                                  sizeClass="h-5 w-5 text-[9px]"
+                                  isConnectAccent={p2?.connectOnly}
+                                />
+                                <span className="truncate underline decoration-[#DE754B]/45 underline-offset-2">
+                                  {p2?.nickname || 'Spieler 2'}
+                                </span>
+                              </button>
+                            </div>
+                            {(!canRecordMatch || canRecordMatch(m)) && (
+                              <button
+                                type="button"
+                                onClick={() => onSelectMatchToRecord?.(m)}
+                                className="shrink-0 rounded-lg bg-[#DE754B] px-2.5 py-1 text-[10px] font-black text-[#060708] transition hover:bg-[#E78760]"
+                              >
+                                Resultat
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
 
-                {openMatches.length === 0 ? (
-                  <div className="rounded-xl bg-[#181A1E] px-3 py-2 text-[11px] text-[#A8D0B1]">
-                    Alle Partien dieser Gruppe sind gespielt.
+                <div>
+                  <div className="mb-1.5 flex items-center justify-between text-[10px] font-black tracking-wider text-[#9CA3AF] uppercase">
+                    <span>Bereits gespielt ({playedMatches.length})</span>
                   </div>
-                ) : (
-                  <div className="space-y-1.5">
-                    {openMatches.map((m) => {
-                      const p1 = playersById[m.player1Id];
-                      const p2 = playersById[m.player2Id];
-                      return (
-                        <div
-                          key={m.id}
-                          className="flex items-center justify-between gap-2 rounded-xl border border-[#22252B] bg-[#181A1E] px-3 py-2 text-xs"
-                        >
-                          <div className="flex min-w-0 items-center gap-1.5 font-bold text-[#F3F4F6]">
-                            <button
-                              type="button"
-                              onClick={() => p1 && onSelectMember?.(p1.id)}
-                              className="flex min-w-0 items-center gap-1.5 py-0.5 text-left transition hover:opacity-85"
-                            >
-                              <PlayerAvatar
-                                player={p1}
-                                sizeClass="h-5 w-5 text-[9px]"
-                                isConnectAccent={p1?.connectOnly}
-                              />
-                              <span className="truncate underline decoration-[#DE754B]/45 underline-offset-2">
-                                {p1?.nickname || 'Spieler 1'}
+
+                  {playedMatches.length === 0 ? (
+                    <div className="rounded-xl bg-[#181A1E] px-3 py-2 text-[11px] text-[#8E95A2]">
+                      Noch keine Partien eingetragen.
+                    </div>
+                  ) : (
+                    <div className="space-y-1.5">
+                      {playedMatches.map((m) => {
+                        const p1 = playersById[m.player1Id];
+                        const p2 = playersById[m.player2Id];
+                        return (
+                          <div
+                            key={m.id}
+                            className="flex items-center justify-between gap-2 rounded-xl bg-[#181A1E] px-3 py-1.5 text-xs"
+                          >
+                            <div className="flex min-w-0 items-center gap-1.5 text-[#D1D5DB]">
+                              <button
+                                type="button"
+                                onClick={() => p1 && onSelectMember?.(p1.id)}
+                                className="flex min-w-0 items-center gap-1.5 py-0.5 text-left font-bold text-[#F3F4F6] transition hover:opacity-85"
+                              >
+                                <PlayerAvatar
+                                  player={p1}
+                                  sizeClass="h-5 w-5 text-[9px]"
+                                  isConnectAccent={p1?.connectOnly}
+                                />
+                                <span className="truncate underline decoration-[#DE754B]/45 underline-offset-2">
+                                  {p1?.nickname || 'Spieler 1'}
+                                </span>
+                              </button>
+                              <span className="shrink-0 text-[10px] text-[#6B7280]">
+                                vs.
                               </span>
-                            </button>
-                            <span className="shrink-0 text-[10px] font-semibold text-[#6B7280]">
-                              vs.
+                              <button
+                                type="button"
+                                onClick={() => p2 && onSelectMember?.(p2.id)}
+                                className="flex min-w-0 items-center gap-1.5 py-0.5 text-left font-bold text-[#F3F4F6] transition hover:opacity-85"
+                              >
+                                <PlayerAvatar
+                                  player={p2}
+                                  sizeClass="h-5 w-5 text-[9px]"
+                                  isConnectAccent={p2?.connectOnly}
+                                />
+                                <span className="truncate underline decoration-[#DE754B]/45 underline-offset-2">
+                                  {p2?.nickname || 'Spieler 2'}
+                                </span>
+                              </button>
+                            </div>
+                            <span className="shrink-0 rounded-lg bg-[#111215] px-2.5 py-0.5 text-[11px] font-black text-[#F4ECC2] ring-1 ring-[#2A2D35]">
+                              {m.score1} : {m.score2}
                             </span>
-                            <button
-                              type="button"
-                              onClick={() => p2 && onSelectMember?.(p2.id)}
-                              className="flex min-w-0 items-center gap-1.5 py-0.5 text-left transition hover:opacity-85"
-                            >
-                              <PlayerAvatar
-                                player={p2}
-                                sizeClass="h-5 w-5 text-[9px]"
-                                isConnectAccent={p2?.connectOnly}
-                              />
-                              <span className="truncate underline decoration-[#DE754B]/45 underline-offset-2">
-                                {p2?.nickname || 'Spieler 2'}
-                              </span>
-                            </button>
                           </div>
-                          {(!canRecordMatch || canRecordMatch(m)) && (
-                            <button
-                              type="button"
-                              onClick={() => onSelectMatchToRecord?.(m)}
-                              className="shrink-0 rounded-lg bg-[#DE754B] px-2.5 py-1 text-[10px] font-black text-[#060708] transition hover:bg-[#E78760]"
-                            >
-                              Resultat
-                            </button>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
-              <div>
-                <div className="mb-1.5 flex items-center justify-between text-[10px] font-black tracking-wider text-[#9CA3AF] uppercase">
-                  <span>Bereits gespielt ({playedMatches.length})</span>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
-
-                {playedMatches.length === 0 ? (
-                  <div className="rounded-xl bg-[#181A1E] px-3 py-2 text-[11px] text-[#8E95A2]">
-                    Noch keine Partien eingetragen.
-                  </div>
-                ) : (
-                  <div className="space-y-1.5">
-                    {playedMatches.map((m) => {
-                      const p1 = playersById[m.player1Id];
-                      const p2 = playersById[m.player2Id];
-                      return (
-                        <div
-                          key={m.id}
-                          className="flex items-center justify-between gap-2 rounded-xl bg-[#181A1E] px-3 py-1.5 text-xs"
-                        >
-                          <div className="flex min-w-0 items-center gap-1.5 text-[#D1D5DB]">
-                            <button
-                              type="button"
-                              onClick={() => p1 && onSelectMember?.(p1.id)}
-                              className="flex min-w-0 items-center gap-1.5 py-0.5 text-left font-bold text-[#F3F4F6] transition hover:opacity-85"
-                            >
-                              <PlayerAvatar
-                                player={p1}
-                                sizeClass="h-5 w-5 text-[9px]"
-                                isConnectAccent={p1?.connectOnly}
-                              />
-                              <span className="truncate underline decoration-[#DE754B]/45 underline-offset-2">
-                                {p1?.nickname || 'Spieler 1'}
-                              </span>
-                            </button>
-                            <span className="shrink-0 text-[10px] text-[#6B7280]">vs.</span>
-                            <button
-                              type="button"
-                              onClick={() => p2 && onSelectMember?.(p2.id)}
-                              className="flex min-w-0 items-center gap-1.5 py-0.5 text-left font-bold text-[#F3F4F6] transition hover:opacity-85"
-                            >
-                              <PlayerAvatar
-                                player={p2}
-                                sizeClass="h-5 w-5 text-[9px]"
-                                isConnectAccent={p2?.connectOnly}
-                              />
-                              <span className="truncate underline decoration-[#DE754B]/45 underline-offset-2">
-                                {p2?.nickname || 'Spieler 2'}
-                              </span>
-                            </button>
-                          </div>
-                          <span className="shrink-0 rounded-lg bg-[#111215] px-2.5 py-0.5 text-[11px] font-black text-[#F4ECC2] ring-1 ring-[#2A2D35]">
-                            {m.score1} : {m.score2}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
               </div>
-            </div>
+            )}
           </div>
         );
       })}
