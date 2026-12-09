@@ -14,6 +14,8 @@ export function LeagueStandingsTab({
   onSelectMember,
   // Optional (neue App): Partien pro Liga zugeklappt, eigene Liga hervorgehoben
   collapsibleMatches = false,
+  // Optional (neue App): Auf-/Abstiegsmarkierung erst nach dem ersten Resultat der Liga (#20)
+  markersAfterFirstResult = false,
 }) {
   const sortedLeagues = [...season.leagues].sort((a, b) => a.tier - b.tier);
   const [openLeagueIds, setOpenLeagueIds] = useState(() => new Set());
@@ -73,9 +75,10 @@ export function LeagueStandingsTab({
 
             <div className="divide-y divide-[#22252B]">
               {rows.map((r, pos) => {
-                const isPromotion = pos === promotionIdx;
+                const showMarkers = !markersAfterFirstResult || playedMatches.length > 0;
+                const isPromotion = showMarkers && pos === promotionIdx;
                 const isRelegation =
-                  hasLower && pos === rows.length - 1 && rows.length > 1;
+                  showMarkers && hasLower && pos === rows.length - 1 && rows.length > 1;
                 const isMe = r.playerId === currentUser.id;
 
                 return (
