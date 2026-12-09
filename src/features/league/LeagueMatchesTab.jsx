@@ -1,7 +1,11 @@
 import { useState, useMemo } from 'react';
+import { PlayerAvatar } from '../../components/PlayerAvatar';
 import { PlayerBadge } from '../../components/PlayerBadge';
 import { WhatsAppActionButton } from '../../components/WhatsApp';
-import { buildWhatsAppLink, getContextWhatsAppMessage } from '../../lib/whatsapp';
+import {
+  buildWhatsAppLink,
+  getContextWhatsAppMessage,
+} from '../../lib/whatsapp';
 
 // ============================================================================
 // WEITERE TABS & MODALS (LIGA, HALLENTAGE, PARTIEN, ADMIN)
@@ -27,7 +31,7 @@ export function LeagueMatchesTab({
   const visibleMatches = useMemo(() => {
     if (showAllLeagues) return season.matches;
     return season.matches.filter(
-      (m) => m.player1Id === currentUser.id || m.player2Id === currentUser.id
+      (m) => m.player1Id === currentUser.id || m.player2Id === currentUser.id,
     );
   }, [season, currentUser.id, showAllLeagues]);
 
@@ -78,16 +82,26 @@ export function LeagueMatchesTab({
                 };
             const opponent = m.player1Id === currentUser.id ? p2 : p1;
             const waText = opponent
-              ? getContextWhatsAppMessage('league_match', currentUser, opponent, {
-                  leagueName: league?.name,
-                  seasonLabel: season.label,
-                })
+              ? getContextWhatsAppMessage(
+                  'league_match',
+                  currentUser,
+                  opponent,
+                  {
+                    leagueName: league?.name,
+                    seasonLabel: season.label,
+                  },
+                )
               : '';
             const waReminderText = opponent
-              ? getContextWhatsAppMessage('league_reminder', currentUser, opponent, {
-                  seasonLabel: season.label,
-                  daysRemaining,
-                })
+              ? getContextWhatsAppMessage(
+                  'league_reminder',
+                  currentUser,
+                  opponent,
+                  {
+                    seasonLabel: season.label,
+                    daysRemaining,
+                  },
+                )
               : '';
 
             return (
@@ -96,7 +110,9 @@ export function LeagueMatchesTab({
                 className="rounded-2xl border border-[#24272D] bg-[#181A1E] p-3.5"
               >
                 <div className="flex items-center justify-between text-[11px] text-[#8E95A2]">
-                  <span className="font-bold text-[#DE754B]">{league?.name}</span>
+                  <span className="font-bold text-[#DE754B]">
+                    {league?.name}
+                  </span>
                   <span
                     className={
                       state.tone === 'warn'
@@ -110,22 +126,36 @@ export function LeagueMatchesTab({
 
                 <div className="mt-2 flex items-center justify-between gap-2">
                   <div className="min-w-0 flex-1">
-                    {onSelectMember && p1 ? (
-                      <button
-                        type="button"
-                        onClick={() => onSelectMember(p1.id)}
-                        className="max-w-full truncate text-sm font-extrabold text-[#F3F4F6] underline decoration-[#DE754B]/45 underline-offset-2"
-                      >
-                        {p1.nickname}
-                      </button>
+                    {compactPlayers ? (
+                      <MatchPlayer
+                        player={p1}
+                        season={season}
+                        onSelectMember={onSelectMember}
+                      />
                     ) : (
-                      <div className="truncate text-sm font-extrabold text-[#F3F4F6]">
-                        {p1?.nickname}
-                      </div>
+                      <>
+                        {onSelectMember && p1 ? (
+                          <button
+                            type="button"
+                            onClick={() => onSelectMember(p1.id)}
+                            className="max-w-full truncate text-sm font-extrabold text-[#F3F4F6] underline decoration-[#DE754B]/45 underline-offset-2"
+                          >
+                            {p1.nickname}
+                          </button>
+                        ) : (
+                          <div className="truncate text-sm font-extrabold text-[#F3F4F6]">
+                            {p1?.nickname}
+                          </div>
+                        )}
+                        <div className="mt-0.5">
+                          <PlayerBadge
+                            player={p1}
+                            season={season}
+                            minimal={compactPlayers}
+                          />
+                        </div>
+                      </>
                     )}
-                    <div className="mt-0.5">
-                      <PlayerBadge player={p1} season={season} minimal={compactPlayers} />
-                    </div>
                   </div>
 
                   <div className="shrink-0 rounded-xl bg-[#111215] px-3 py-1.5 text-center ring-1 ring-[#2A2D35]">
@@ -134,27 +164,44 @@ export function LeagueMatchesTab({
                         {m.score1} : {m.score2}
                       </span>
                     ) : (
-                      <span className="text-xs font-bold text-[#6B7280]">vs</span>
+                      <span className="text-xs font-bold text-[#6B7280]">
+                        vs
+                      </span>
                     )}
                   </div>
 
                   <div className="min-w-0 flex-1 text-right">
-                    {onSelectMember && p2 ? (
-                      <button
-                        type="button"
-                        onClick={() => onSelectMember(p2.id)}
-                        className="max-w-full truncate text-sm font-extrabold text-[#F3F4F6] underline decoration-[#DE754B]/45 underline-offset-2"
-                      >
-                        {p2.nickname}
-                      </button>
+                    {compactPlayers ? (
+                      <MatchPlayer
+                        player={p2}
+                        season={season}
+                        onSelectMember={onSelectMember}
+                        alignRight
+                      />
                     ) : (
-                      <div className="truncate text-sm font-extrabold text-[#F3F4F6]">
-                        {p2?.nickname}
-                      </div>
+                      <>
+                        {onSelectMember && p2 ? (
+                          <button
+                            type="button"
+                            onClick={() => onSelectMember(p2.id)}
+                            className="max-w-full truncate text-sm font-extrabold text-[#F3F4F6] underline decoration-[#DE754B]/45 underline-offset-2"
+                          >
+                            {p2.nickname}
+                          </button>
+                        ) : (
+                          <div className="truncate text-sm font-extrabold text-[#F3F4F6]">
+                            {p2?.nickname}
+                          </div>
+                        )}
+                        <div className="mt-0.5 flex justify-end">
+                          <PlayerBadge
+                            player={p2}
+                            season={season}
+                            minimal={compactPlayers}
+                          />
+                        </div>
+                      </>
                     )}
-                    <div className="mt-0.5 flex justify-end">
-                      <PlayerBadge player={p2} season={season} minimal={compactPlayers} />
-                    </div>
                   </div>
                 </div>
 
@@ -168,7 +215,10 @@ export function LeagueMatchesTab({
                       />
                       {isEndOfMonthReminderWindow && (
                         <a
-                          href={buildWhatsAppLink(opponent.phone, waReminderText)}
+                          href={buildWhatsAppLink(
+                            opponent.phone,
+                            waReminderText,
+                          )}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="rounded-lg bg-amber-500/20 px-2.5 py-1.5 text-[11px] font-bold text-amber-300 ring-1 ring-amber-500/40"
@@ -202,7 +252,9 @@ export function LeagueMatchesTab({
                   )}
                 </div>
                 {state.note && (
-                  <p className="mt-2 text-right text-[10px] text-[#8E95A2]">{state.note}</p>
+                  <p className="mt-2 text-right text-[10px] text-[#8E95A2]">
+                    {state.note}
+                  </p>
                 )}
               </div>
             );
@@ -210,5 +262,33 @@ export function LeagueMatchesTab({
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * Neue App: Spieler einer Partie mit Profilbild, Nickname und Klassierung.
+ * Beide Seiten sind gleich aufgebaut, damit Namen und Klassierung auf einer Höhe stehen.
+ */
+function MatchPlayer({ player, season, onSelectMember, alignRight = false }) {
+  if (!player) return null;
+  const name = (
+    <span className="truncate text-sm font-extrabold text-[#F3F4F6] underline decoration-[#DE754B]/45 underline-offset-2">
+      {player.nickname}
+    </span>
+  );
+  return (
+    <button
+      type="button"
+      onClick={() => onSelectMember?.(player.id)}
+      className={`flex w-full min-w-0 items-center gap-2 text-left ${alignRight ? 'flex-row-reverse text-right' : ''}`}
+    >
+      <PlayerAvatar player={player} sizeClass="h-9 w-9 text-xs" />
+      <span
+        className={`flex min-w-0 flex-col gap-1 ${alignRight ? 'items-end' : 'items-start'}`}
+      >
+        {name}
+        <PlayerBadge player={player} season={season} minimal />
+      </span>
+    </button>
   );
 }

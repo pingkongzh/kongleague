@@ -256,16 +256,14 @@ export function MainScreen({ data }) {
         <PlanningBanner activeSeason={activeSeason} season={season} me={me} />
 
         <div
-          className={`grid gap-1 rounded-xl bg-[#14161A] p-1 ring-1 ring-[#DE754B]/25 ${
-            tabs.length === 4 ? 'grid-cols-4' : 'grid-cols-3'
-          }`}
+          className="flex gap-1 rounded-xl bg-[#14161A] p-1 ring-1 ring-[#DE754B]/25"
         >
           {tabs.map((t) => (
             <button
               key={t.id}
               type="button"
               onClick={() => setTab(t.id)}
-              className={`truncate rounded-lg px-1 py-2 text-[11px] font-bold transition sm:text-xs ${
+              className={`flex-auto rounded-lg px-1.5 py-2 text-[11px] font-bold whitespace-nowrap transition sm:text-xs ${
                 tab === t.id ? 'bg-[#DE754B] text-[#060708]' : 'text-[#8E95A2] hover:text-[#F4ECC2]'
               }`}
             >
@@ -337,6 +335,7 @@ export function MainScreen({ data }) {
               onSelectMember={setMemberId}
               collapsibleMatches
               markersAfterFirstResult
+              showLevel
             />
           ) : (
             <NoSeason me={me} />
