@@ -89,6 +89,54 @@ function TooFewPlayers({ season }) {
   );
 }
 
+/**
+ * „Meine Spiele“ für alle, die im laufenden Monat keiner Liga zugeteilt sind (#9):
+ * neue Spieler sehen eine Begrüssung statt einer leeren Seite.
+ */
+export function notInLeagueText(me, monthLabel) {
+  if (me.status === 'active') {
+    return {
+      title: `Willkommen bei der PINGKONG League, ${me.nickname}!`,
+      lines: [
+        `Du bist für den ${monthLabel} angemeldet. Sobald der Monat startet, findest du hier deine Partien.`,
+        `Falls du im ${monthLabel} keine Zeit hast, kannst du dich selbst pausieren.`,
+      ],
+    };
+  }
+  if (me.status === 'excluded') return null;
+  return {
+    title: `Hoi ${me.nickname}`,
+    lines: [
+      me.status === 'blocked'
+        ? 'Du bist diesen Monat gesperrt, weil du im Vormonat deine Pflichtspiele nicht erreicht hast.'
+        : 'Du pausierst diesen Monat.',
+      `Für den ${monthLabel} kannst du dich im Monats-Tab selbst anmelden.`,
+    ],
+  };
+}
+
+function NotInLeague({ me, monthLabel, onOpenMonth }) {
+  const text = notInLeagueText(me, monthLabel);
+  if (!text) return null;
+  return (
+    <Card className="space-y-2">
+      <div className="text-xs font-black tracking-wide text-[#DE754B] uppercase">{text.title}</div>
+      {text.lines.map((line) => (
+        <p key={line} className="text-sm text-[#E5E7EB]">
+          {line}
+        </p>
+      ))}
+      <button
+        type="button"
+        onClick={onOpenMonth}
+        className="rounded-lg bg-[#DE754B] px-3 py-2 text-xs font-black text-[#060708] transition hover:bg-[#E78760]"
+      >
+        Zum {monthLabel} →
+      </button>
+    </Card>
+  );
+}
+
 function NoSeason({ me }) {
   return (
     <Card className="space-y-2">
@@ -218,12 +266,24 @@ export function MainScreen({ data }) {
           <SeasonPicker seasons={seasons} season={season} onSelect={selectSeason} />
         )}
         {(tab === 'matches' || tab === 'standings') && season && season.status !== 'active' && (
-          <Notice>Du siehst den abgeschlossenen Monat {season.label}. Resultate sind gesperrt.</Notice>
+          <Notice>Du siehst den abgeschlossenen Monat {season.label}. Resultate können nicht mehr geändert werden.</Notice>
         )}
 
         {(tab === 'matches' || tab === 'standings') && season && season.leagues.length === 0 && (
           <TooFewPlayers season={season} />
         )}
+
+        {tab === 'matches' &&
+          season &&
+          activeSeason &&
+          season.id === activeSeason.id &&
+          !season.leagues.some((l) => l.playerIds.includes(me.id)) && (
+            <NotInLeague
+              me={me}
+              monthLabel={nextMonthName(activeSeason)}
+              onOpenMonth={() => setTab('month')}
+            />
+          )}
 
         {tab === 'matches' &&
           (season ? (
@@ -252,6 +312,7 @@ export function MainScreen({ data }) {
               onSelectMatchToRecord={openRecord}
               canRecordMatch={(m) => describeMatch(m).canRecord}
               onSelectMember={setMemberId}
+              collapsibleMatches
             />
           ) : (
             <NoSeason me={me} />

@@ -27,7 +27,7 @@ export function monthName(month, offset = 0) {
  * den laufenden Monat noch fertig spielen, ab dem nächsten gesperrt.
  */
 export function participationText({ status, inCurrentLeague, season, nextMonth }) {
-  if (status === 'excluded') return 'Dein Zugang zur Liga ist gesperrt. Bei Fragen hilft ein Club-Admin.';
+  if (status === 'excluded') return 'Du bist von der Liga ausgeschlossen. Bei Fragen hilft ein Club-Admin.';
   if (status === 'blocked') {
     if (season && !inCurrentLeague) {
       return `Du bist im ${monthName(season.month)} gesperrt, weil du im ${monthName(season.month, -1)} deine Pflichtspiele nicht erreicht hast. Für den ${nextMonth} kannst du dich wieder anmelden.`;
@@ -63,7 +63,9 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
       setSavedStatus(updated.status);
       setMessage({
         tone: 'success',
-        text: paused ? `Du bist für ${nextMonth} wieder dabei.` : `Du pausierst im ${nextMonth}.`,
+        text: paused
+          ? `Du bist für ${nextMonth} wieder dabei.`
+          : `Du pausierst im ${nextMonth}. Danach musst du dich selbst wieder anmelden, sonst bleibst du pausiert.`,
       });
       onChanged();
     } catch (error) {
@@ -97,7 +99,7 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
           <Notice>Der Kader für den nächsten Monat ist eingefroren. Bei Fragen hilft ein Club-Admin.</Notice>
         ) : (
           <Button variant={paused ? 'primary' : 'secondary'} onClick={toggle} disabled={busy}>
-            {paused ? `Für ${nextMonth} anmelden` : 'Nächsten Monat pausieren'}
+            {paused ? `Für ${nextMonth} anmelden` : `${nextMonth} pausieren`}
           </Button>
         )}
         {message.text && <Notice tone={message.tone}>{message.text}</Notice>}

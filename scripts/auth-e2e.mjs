@@ -144,7 +144,7 @@ try {
   r = await call('admin-exclude', { profileId: me.user.id, exclude: true }, (await b.auth.getSession()).data.session.access_token);
   check(r.status === 200 && r.body.status === 'excluded', 'Admin schliesst einen Spieler aus', r);
   r = await call('login', { phone: phoneA, pin: '987654' });
-  check(r.status === 403 && /Zugang zur Liga ist gesperrt/.test(r.body.error), 'Ausgeschlossener kann sich nicht mehr anmelden', r);
+  check(r.status === 403 && /von der Liga ausgeschlossen/.test(r.body.error), 'Ausgeschlossener kann sich nicht mehr anmelden', r);
   const { error: refreshError } = await a2.auth.refreshSession();
   check(Boolean(refreshError), 'Auch eine bestehende Anmeldung lässt sich nicht mehr verlängern', refreshError?.message);
   r = await call('register', { displayName: 'Neu Versuch', phone: phoneA, sttClass: 'C8', pin: '111111', clubCode });
