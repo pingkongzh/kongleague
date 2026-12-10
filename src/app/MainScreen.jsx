@@ -14,7 +14,7 @@ import { RecordLeagueMatchModal } from '../features/league/RecordLeagueMatchModa
 import { getDaysRemainingInMonth } from '../lib/dates';
 import { AdminTab } from './AdminTab';
 import { MonthTab, monthName } from './MonthTab';
-import { MonthPreviewTeaser } from './MonthPreview';
+import { RegistrationStatus } from './MonthPreview';
 import { nextMonthPreview } from '../backend/nextMonthPreview';
 import { ProfileModal } from './ProfileModal';
 import { TestBanner, TestPlayerSwitcher } from './TestPlayerSwitcher';
@@ -107,10 +107,7 @@ export function notInLeagueText(me, monthLabel) {
   if (me.status === 'active') {
     return {
       title: `Willkommen bei der PINGKONG League, ${me.nickname}!`,
-      lines: [
-        `Du bist für den ${monthLabel} angemeldet. Sobald der Monat startet, findest du hier deine Partien.`,
-        `Falls du im ${monthLabel} keine Zeit hast, kannst du dich selbst pausieren.`,
-      ],
+      lines: [`Ab dem ${monthLabel} findest du hier deine Partien.`],
     };
   }
   if (me.status === 'excluded') return null;
@@ -119,13 +116,12 @@ export function notInLeagueText(me, monthLabel) {
     lines: [
       me.status === 'blocked'
         ? 'Du bist diesen Monat gesperrt, weil du im Vormonat deine Pflichtspiele nicht erreicht hast.'
-        : 'Du pausierst diesen Monat.',
-      `Für den ${monthLabel} kannst du dich im Monats-Tab selbst anmelden.`,
+        : 'Diesen Monat spielst du nicht mit.',
     ],
   };
 }
 
-function NotInLeague({ me, monthLabel, onOpenMonth }) {
+function NotInLeague({ me, monthLabel }) {
   const text = notInLeagueText(me, monthLabel);
   if (!text) return null;
   return (
@@ -136,13 +132,6 @@ function NotInLeague({ me, monthLabel, onOpenMonth }) {
           {line}
         </p>
       ))}
-      <button
-        type="button"
-        onClick={onOpenMonth}
-        className="rounded-lg bg-[#DE754B] px-3 py-2 text-xs font-black text-[#060708] transition hover:bg-[#E78760]"
-      >
-        Zum {monthLabel} →
-      </button>
     </Card>
   );
 }
@@ -274,6 +263,16 @@ export function MainScreen({ data }) {
           ))}
         </div>
 
+        {tab === 'matches' && (
+          <RegistrationStatus
+            me={me}
+            phase={activeSeason ? monthPhase(new Date(), activeSeason.deadlines) : 'open'}
+            preview={nextMonthPreview(players, me)}
+            nextMonth={nextMonthName(activeSeason)}
+            onOpen={() => setTab('month')}
+          />
+        )}
+
         {(tab === 'matches' || tab === 'standings') && (
           <SeasonPicker seasons={seasons} season={season} onSelect={selectSeason} />
         )}
@@ -283,14 +282,6 @@ export function MainScreen({ data }) {
 
         {(tab === 'matches' || tab === 'standings') && season && season.leagues.length === 0 && (
           <TooFewPlayers season={season} />
-        )}
-
-        {tab === 'matches' && activeSeason && monthPhase(new Date(), activeSeason.deadlines) === 'planning' && (
-          <MonthPreviewTeaser
-            preview={nextMonthPreview(players, me)}
-            nextMonth={nextMonthName(activeSeason)}
-            onOpen={() => setTab('month')}
-          />
         )}
 
         {tab === 'matches' && allMyGamesEntered(season, me.id) && (
@@ -312,7 +303,6 @@ export function MainScreen({ data }) {
             <NotInLeague
               me={me}
               monthLabel={nextMonthName(activeSeason)}
-              onOpenMonth={() => setTab('month')}
             />
           )}
 
