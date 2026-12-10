@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { monthName, nextMonthGroups, participationText, switchHint } from './MonthTab.jsx';
+import { monthName, participationText, switchHint } from './MonthTab.jsx';
 
 const august = { month: '2027-08-01' };
 
@@ -43,20 +43,4 @@ describe('Hinweis unter dem Schalter „Ich spiele mit“', () => {
     expect(switchHint({ status: 'active', frozen: false })).toBeNull();
     expect(switchHint({ status: 'blocked', frozen: false })).toBeNull();
   });
-});
-
-describe('Teilnehmerliste für den nächsten Monat', () => {
-  const players = [
-    { id: 'zizou', status: 'blocked' },
-    { id: 'gubu', status: 'paused' },
-    { id: 'gigi', status: 'active' },
-    { id: 'raus', status: 'excluded' },
-  ];
-  const g = nextMonthGroups(players, (p) => p.status);
-  const ids = (list) => list.map((p) => p.id);
-  it('zwei Gruppen: Dabei und Nicht angemeldet (pausiert oder gesperrt)', () => {
-    expect(ids(g.participating)).toEqual(['gigi']);
-    expect(ids(g.notRegistered)).toEqual(['zizou', 'gubu']);
-  });
-  it('Ausgeschlossene erscheinen nicht', () => expect([...ids(g.participating), ...ids(g.notRegistered)]).not.toContain('raus'));
 });

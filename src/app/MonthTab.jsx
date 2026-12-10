@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { setParticipation } from '../backend/actions';
 import { monthPhase } from '../rules/deadlines';
-import { Card, NameList, Notice } from './ui';
+import { Card, Notice } from './ui';
+import { MonthPreview } from './MonthPreview';
+import { nextMonthPreview } from '../backend/nextMonthPreview';
 
 const formatter = new Intl.DateTimeFormat('de-CH', {
   timeZone: 'Europe/Zurich',
@@ -45,17 +47,6 @@ export function switchHint({ status, frozen }) {
   return null;
 }
 
-/**
- * Teilnehmer des nächsten Monats: wer angemeldet ist (Offen oder Dabei) und
- * alle anderen (pausiert oder gesperrt). Gründe zeigt die Liste bewusst nicht.
- */
-export function nextMonthGroups(players, statusOf) {
-  return {
-    participating: players.filter((p) => statusOf(p) === 'active'),
-    notRegistered: players.filter((p) => statusOf(p) === 'paused' || statusOf(p) === 'blocked'),
-  };
-}
-
 /** Teilnahme am Folgemonat und Fristen des laufenden Monats. */
 export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMember, activeMemberIds }) {
   const [busy, setBusy] = useState(false);
@@ -69,8 +60,7 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
   const paused = myStatus !== 'active'; // pausiert oder gesperrt
   // Eigener Status sofort nach dem Klick, die anderen nach dem Neuladen
   const statusOf = (p) => (p.id === me.id ? (savedStatus ?? p.status) : p.status);
-  const groups = nextMonthGroups(players, statusOf);
-  const participating = groups.participating;
+  const preview = nextMonthPreview(players, me, statusOf);
 
   const toggle = async () => {
     setBusy(true);
@@ -132,6 +122,8 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
         {error && <Notice tone="error">{error}</Notice>}
       </Card>
 
+      <MonthPreview preview={preview} nextMonth={nextMonth} onSelectMember={onSelectMember} />
+
       {season ? (
         <Card className="space-y-2">
           <div className="text-xs font-black tracking-wide text-[#DE754B] uppercase">
@@ -157,27 +149,6 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
         </Card>
       )}
 
-      <Card className="space-y-3">
-        <div className="text-xs font-black tracking-wide text-[#DE754B] uppercase">
-          Teilnehmer {nextMonth}
-        </div>
-        <div>
-          <div className="text-xs font-bold text-[#9CA3AF]">Dabei ({participating.length})</div>
-          {participating.length === 0 ? (
-            <p className="text-xs text-[#8E95A2]">Noch niemand.</p>
-          ) : (
-            <NameList players={participating} onSelect={onSelectMember} />
-          )}
-        </div>
-        <div>
-          <div className="text-xs font-bold text-[#9CA3AF]">Nicht angemeldet ({groups.notRegistered.length})</div>
-          {groups.notRegistered.length === 0 ? (
-            <p className="text-xs text-[#8E95A2]">Niemand.</p>
-          ) : (
-            <NameList players={groups.notRegistered} onSelect={onSelectMember} />
-          )}
-        </div>
-      </Card>
     </div>
   );
 }

@@ -14,6 +14,8 @@ import { RecordLeagueMatchModal } from '../features/league/RecordLeagueMatchModa
 import { getDaysRemainingInMonth } from '../lib/dates';
 import { AdminTab } from './AdminTab';
 import { MonthTab, monthName } from './MonthTab';
+import { MonthPreviewTeaser } from './MonthPreview';
+import { nextMonthPreview } from '../backend/nextMonthPreview';
 import { ProfileModal } from './ProfileModal';
 import { TestBanner, TestPlayerSwitcher } from './TestPlayerSwitcher';
 import { Card, Notice } from './ui';
@@ -281,6 +283,14 @@ export function MainScreen({ data }) {
 
         {(tab === 'matches' || tab === 'standings') && season && season.leagues.length === 0 && (
           <TooFewPlayers season={season} />
+        )}
+
+        {tab === 'matches' && activeSeason && monthPhase(new Date(), activeSeason.deadlines) === 'planning' && (
+          <MonthPreviewTeaser
+            preview={nextMonthPreview(players, me)}
+            nextMonth={nextMonthName(activeSeason)}
+            onOpen={() => setTab('month')}
+          />
         )}
 
         {tab === 'matches' && allMyGamesEntered(season, me.id) && (
