@@ -5,19 +5,21 @@ export const LEVEL_BANDS = [
   { id: 'A', label: 'A' },
   { id: 'B', label: 'B' },
   { id: 'C', label: 'C' },
-  { id: 'D', label: 'D und Hobby' },
+  { id: 'D', label: 'D' },
+  { id: 'Hobby', label: 'Hobby' },
 ];
 
-/** Niveau-Gruppe einer Klassierung oder Selbsteinschätzung: A, B, C oder D (inkl. Hobby). */
+/** Niveau-Gruppe einer Klassierung oder Selbsteinschätzung: A, B, C, D oder Hobby (auch ohne Angabe). */
 export function levelBand(sttClass) {
   const v = String(sttClass || '').trim();
   if (/^A/.test(v)) return 'A';
   if (/^B\d/.test(v) || v === '≈ B-Niveau') return 'B';
   if (/^C\d/.test(v) || v === '≈ C-Niveau') return 'C';
-  return 'D';
+  if (/^D\d/.test(v) || v === '≈ D-Niveau') return 'D';
+  return 'Hobby';
 }
 
-const RANK = { A: 4, B: 3, C: 2, D: 1 };
+const RANK = { A: 5, B: 4, C: 3, D: 2, Hobby: 1 };
 const byStrength = (a, b) =>
   RANK[levelBand(b.sttClass)] - RANK[levelBand(a.sttClass)] ||
   String(b.sttClass).localeCompare(String(a.sttClass), 'de', { numeric: true }) ||

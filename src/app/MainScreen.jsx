@@ -14,7 +14,7 @@ import { RecordLeagueMatchModal } from '../features/league/RecordLeagueMatchModa
 import { getDaysRemainingInMonth } from '../lib/dates';
 import { AdminTab } from './AdminTab';
 import { MonthTab, monthName } from './MonthTab';
-import { RegistrationStatus } from './MonthPreview';
+import { MonthPreviewTeaser, RegistrationStatus } from './MonthPreview';
 import { nextMonthPreview } from '../backend/nextMonthPreview';
 import { ProfileModal } from './ProfileModal';
 import { TestBanner, TestPlayerSwitcher } from './TestPlayerSwitcher';
@@ -267,6 +267,12 @@ export function MainScreen({ data }) {
           <RegistrationStatus
             me={me}
             phase={activeSeason ? monthPhase(new Date(), activeSeason.deadlines) : 'open'}
+            nextMonth={nextMonthName(activeSeason)}
+            onOpen={() => setTab('month')}
+          />
+        )}
+        {tab === 'matches' && me.status !== 'excluded' && (
+          <MonthPreviewTeaser
             preview={nextMonthPreview(players, me)}
             nextMonth={nextMonthName(activeSeason)}
             onOpen={() => setTab('month')}

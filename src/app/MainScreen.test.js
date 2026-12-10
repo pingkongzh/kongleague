@@ -30,12 +30,11 @@ describe('Abschlussmeldung in „Meine Spiele“ (#16)', () => {
 
 describe('Anmeldestatus in „Meine Spiele“', () => {
   it('angemeldet: Link „Ändern“', () =>
-    expect(registrationStatus({ status: 'active', phase: 'open' })).toEqual({ registered: true, action: 'Ändern', note: null, showCounts: false }));
+    expect(registrationStatus({ status: 'active', phase: 'open' })).toEqual({ registered: true, action: 'Ändern', note: null }));
   it('pausiert oder gesperrt: nicht angemeldet, Link „Anmelden“', () => {
     expect(registrationStatus({ status: 'paused', phase: 'open' })).toMatchObject({ registered: false, action: 'Anmelden' });
     expect(registrationStatus({ status: 'blocked', phase: 'open' })).toMatchObject({ registered: false, action: 'Anmelden' });
   });
-  it('während der Planung mit Zahlen', () => expect(registrationStatus({ status: 'paused', phase: 'planning' }).showCounts).toBe(true));
   it('nach dem Anmeldeschluss: kein Link, „Kader steht fest“', () => {
     expect(registrationStatus({ status: 'active', phase: 'rosterFrozen' })).toMatchObject({ action: null, note: 'Kader steht fest' });
     expect(registrationStatus({ status: 'paused', phase: 'resultsLocked' })).toMatchObject({ action: null, note: 'Kader steht fest' });

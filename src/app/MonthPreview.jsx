@@ -37,7 +37,9 @@ export function MonthPreview({ preview, nextMonth, onSelectMember }) {
       <div className="text-xs font-black tracking-wide text-[#DE754B] uppercase">Wer spielt im {nextMonth}?</div>
       <div className="flex items-baseline gap-2">
         <span className="text-3xl leading-none font-black text-[#F4ECC2]">{preview.total}</span>
-        <span className="text-sm font-bold text-[#8E95A2]">{preview.total === 1 ? 'Spieler ist dabei' : 'Spieler sind dabei'}</span>
+        <span className="text-sm font-bold text-[#8E95A2]">
+          {preview.total === 1 ? 'Spieler ist dabei' : 'Spieler sind dabei'}
+        </span>
       </div>
 
       <div className="space-y-2 rounded-xl border border-[#DE754B]/45 bg-[#291711] p-3">
@@ -83,12 +85,11 @@ export function registrationStatus({ status, phase }) {
     registered,
     action: frozen ? null : registered ? 'Ändern' : 'Anmelden',
     note: frozen ? 'Kader steht fest' : null,
-    showCounts: phase === 'planning',
   };
 }
 
 /** Zeile ganz oben in „Meine Spiele“: angemeldet oder nicht, mit Link zum Monats-Tab. */
-export function RegistrationStatus({ me, phase, preview, nextMonth, onOpen }) {
+export function RegistrationStatus({ me, phase, nextMonth, onOpen }) {
   const st = registrationStatus({ status: me.status, phase });
   if (!st) return null;
   return (
@@ -105,11 +106,6 @@ export function RegistrationStatus({ me, phase, preview, nextMonth, onOpen }) {
       )}
       <span className="min-w-0 flex-1">
         {nextMonth}: <b className="text-[#F3F4F6]">{st.registered ? 'angemeldet' : 'nicht angemeldet'}</b>
-        {st.showCounts && (
-          <span className="block text-[11px] text-[#8E95A2]">
-            {preview.total} Spieler dabei, {preview.sameLevel.length} auf deinem Niveau
-          </span>
-        )}
       </span>
       {st.action ? (
         <button
@@ -123,5 +119,34 @@ export function RegistrationStatus({ me, phase, preview, nextMonth, onOpen }) {
         <span className="shrink-0 text-xs whitespace-nowrap text-[#8E95A2]">{st.note}</span>
       )}
     </div>
+  );
+}
+
+/** Vorschau in „Meine Spiele“: wer im nächsten Monat dabei ist, führt zur ganzen Liste im Monats-Tab. */
+export function MonthPreviewTeaser({ preview, nextMonth, onOpen }) {
+  const faces = [...preview.sameLevel, ...preview.others.flatMap((g) => g.players)].slice(0, 3);
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="flex w-full items-center gap-3 rounded-xl border border-[#24272D] bg-[#14161A] px-3 py-2.5 text-left text-xs text-[#C9CDD3]"
+    >
+      {faces.length > 0 && (
+        <span className="flex shrink-0 -space-x-2">
+          {faces.map((p) => (
+            <span key={p.id} className="rounded-full ring-2 ring-[#14161A]">
+              <PlayerAvatar player={p} sizeClass="h-7 w-7 text-[11px]" />
+            </span>
+          ))}
+        </span>
+      )}
+      <span className="min-w-0 flex-1">
+        <b className="text-[#F4ECC2]">
+          {preview.total} {preview.total === 1 ? 'Spieler ist' : 'Spieler sind'}
+        </b>{' '}
+        im {nextMonth} dabei, <b className="text-[#F4ECC2]">{preview.sameLevel.length}</b> auf deinem Niveau.
+      </span>
+      <span className="shrink-0 font-extrabold whitespace-nowrap text-[#DE754B]">Ansehen →</span>
+    </button>
   );
 }

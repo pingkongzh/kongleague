@@ -44,6 +44,7 @@ export function participationText({ status, inCurrentLeague, season, nextMonth }
 export function switchHint({ status, frozen }) {
   if (frozen) return 'Anmeldeschluss vorbei, der Kader steht fest.';
   if (status === 'paused') return 'Du bleibst abgemeldet, bis du dich wieder anmeldest.';
+  if (status === 'active') return 'Du bist automatisch auch für jeden weiteren Monat angemeldet, bis du den Schalter ausschaltest.';
   return null;
 }
 
