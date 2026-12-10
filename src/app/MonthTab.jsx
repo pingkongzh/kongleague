@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { setParticipation } from '../backend/actions';
 import { monthPhase } from '../rules/deadlines';
-import { Button, Card, NameList, Notice } from './ui';
+import { Card, Notice } from './ui';
+import { MonthPreview } from './MonthPreview';
+import { nextMonthPreview } from '../backend/nextMonthPreview';
 
 const formatter = new Intl.DateTimeFormat('de-CH', {
   timeZone: 'Europe/Zurich',
@@ -22,37 +24,33 @@ export function monthName(month, offset = 0) {
 }
 
 /**
- * Text für die eigene Teilnahme. Gesperrt durch den Monatswechsel heisst: im
- * laufenden Monat nicht dabei. Von einem Admin mitten im Monat gesperrt heisst:
- * den laufenden Monat noch fertig spielen, ab dem nächsten gesperrt.
+ * Grund, warum der Schalter „Ich spiele mit“ aus ist – nur wenn es einen gibt,
+ * der nicht schon am Schalter selbst ablesbar ist. Gesperrt durch den
+ * Monatswechsel heisst: im laufenden Monat nicht dabei. Von einem Admin mitten
+ * im Monat gesperrt heisst: ab dem nächsten Monat gesperrt.
  */
 export function participationText({ status, inCurrentLeague, season, nextMonth }) {
   if (status === 'excluded') return 'Du bist von der Liga ausgeschlossen. Bei Fragen hilft ein Club-Admin.';
   if (status === 'blocked') {
     if (season && !inCurrentLeague) {
-      return `Du bist im ${monthName(season.month)} gesperrt, weil du im ${monthName(season.month, -1)} deine Pflichtspiele nicht erreicht hast. Für den ${nextMonth} kannst du dich wieder anmelden.`;
+      return `Du bist im ${monthName(season.month)} gesperrt, weil du im ${monthName(season.month, -1)} deine Pflichtspiele nicht erreicht hast.`;
     }
-    return `Du bist für den ${nextMonth} gesperrt. Du kannst dich selbst wieder anmelden; bei Fragen hilft ein Club-Admin.`;
+    return `Ein Admin hat dich für den ${nextMonth} gesperrt. Bei Fragen hilft ein Club-Admin.`;
   }
-  if (status === 'paused') return `Du hast dich für den ${nextMonth} abgemeldet.`;
-  return `Du bist für den ${nextMonth} angemeldet.`;
+  return null;
 }
 
-/**
- * Teilnehmer des nächsten Monats: wer angemeldet ist (Offen oder Dabei) und
- * alle anderen (pausiert oder gesperrt). Gründe zeigt die Liste bewusst nicht.
- */
-export function nextMonthGroups(players, statusOf) {
-  return {
-    participating: players.filter((p) => statusOf(p) === 'active'),
-    notRegistered: players.filter((p) => statusOf(p) === 'paused' || statusOf(p) === 'blocked'),
-  };
+/** Kleiner Hinweis unter dem Schalter. */
+export function switchHint({ status, frozen }) {
+  if (frozen) return 'Anmeldeschluss vorbei, der Kader steht fest.';
+  if (status === 'paused') return 'Du bleibst abgemeldet, bis du dich wieder anmeldest.';
+  return null;
 }
 
 /** Teilnahme am Folgemonat und Fristen des laufenden Monats. */
 export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMember, activeMemberIds }) {
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState({ tone: '', text: '' });
+  const [error, setError] = useState('');
   // Status aus der letzten Antwort der Datenbank, bis die Daten neu geladen sind
   const [savedStatus, setSavedStatus] = useState(null);
   const now = new Date();
@@ -62,28 +60,29 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
   const paused = myStatus !== 'active'; // pausiert oder gesperrt
   // Eigener Status sofort nach dem Klick, die anderen nach dem Neuladen
   const statusOf = (p) => (p.id === me.id ? (savedStatus ?? p.status) : p.status);
-  const groups = nextMonthGroups(players, statusOf);
-  const participating = groups.participating;
+  const preview = nextMonthPreview(players, me, statusOf);
 
   const toggle = async () => {
     setBusy(true);
-    setMessage({ tone: '', text: '' });
+    setError('');
     try {
       const updated = await setParticipation(me.id, paused ? 'active' : 'paused');
       setSavedStatus(updated.status);
-      setMessage({
-        tone: 'success',
-        text: paused
-          ? `Du bist für ${nextMonth} wieder dabei.`
-          : `Du pausierst im ${nextMonth}. Danach musst du dich selbst wieder anmelden, sonst bleibst du pausiert.`,
-      });
       onChanged();
-    } catch (error) {
-      setMessage({ tone: 'error', text: error.message });
+    } catch (err) {
+      setError(err.message);
     } finally {
       setBusy(false);
     }
   };
+
+  const lead = participationText({
+    status: myStatus,
+    inCurrentLeague: activeMemberIds?.has(me.id),
+    season,
+    nextMonth,
+  });
+  const hint = switchHint({ status: myStatus, frozen });
 
   return (
     <div className="space-y-4">
@@ -91,29 +90,39 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
         <div className="text-xs font-black tracking-wide text-[#DE754B] uppercase">
           Deine Teilnahme im {nextMonth}
         </div>
-        <p className="text-sm text-[#E5E7EB]">
-          {participationText({
-            status: myStatus,
-            inCurrentLeague: activeMemberIds?.has(me.id),
-            season,
-            nextMonth,
-          })}
-        </p>
-        {phase === 'planning' && (
-          <Notice>
-            Die Planung für den nächsten Monat läuft. An- und Abmelden geht bis{' '}
-            {formatDeadline(season.deadlines.rosterFreeze)}.
-          </Notice>
+        {lead && <p className="text-sm text-[#E5E7EB]">{lead}</p>}
+        {myStatus !== 'excluded' && (
+          <div>
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-[#24272D] bg-[#0C0D10] px-3.5 py-3">
+              <span id="participation-label" className="text-[15px] font-bold text-[#F3F4F6]">
+                Ich spiele mit
+              </span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={!paused}
+                aria-labelledby="participation-label"
+                disabled={busy || frozen}
+                onClick={toggle}
+                className={`relative h-8 w-[52px] shrink-0 rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
+                  paused ? 'bg-[#2B2F37]' : 'bg-[#DE754B]'
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`absolute top-[3px] left-[3px] h-[26px] w-[26px] rounded-full bg-white shadow transition-transform ${
+                    paused ? '' : 'translate-x-5'
+                  }`}
+                />
+              </button>
+            </div>
+            {hint && <p className="mt-2 text-xs text-[#8E95A2]">{hint}</p>}
+          </div>
         )}
-        {myStatus === 'excluded' ? null : frozen ? (
-          <Notice>Der Kader für den nächsten Monat ist eingefroren. Bei Fragen hilft ein Club-Admin.</Notice>
-        ) : (
-          <Button variant={paused ? 'primary' : 'secondary'} onClick={toggle} disabled={busy}>
-            {paused ? `Für ${nextMonth} anmelden` : `${nextMonth} pausieren`}
-          </Button>
-        )}
-        {message.text && <Notice tone={message.tone}>{message.text}</Notice>}
+        {error && <Notice tone="error">{error}</Notice>}
       </Card>
+
+      <MonthPreview preview={preview} nextMonth={nextMonth} onSelectMember={onSelectMember} />
 
       {season ? (
         <Card className="space-y-2">
@@ -140,27 +149,6 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
         </Card>
       )}
 
-      <Card className="space-y-3">
-        <div className="text-xs font-black tracking-wide text-[#DE754B] uppercase">
-          Teilnehmer {nextMonth}
-        </div>
-        <div>
-          <div className="text-xs font-bold text-[#9CA3AF]">Dabei ({participating.length})</div>
-          {participating.length === 0 ? (
-            <p className="text-xs text-[#8E95A2]">Noch niemand.</p>
-          ) : (
-            <NameList players={participating} onSelect={onSelectMember} />
-          )}
-        </div>
-        <div>
-          <div className="text-xs font-bold text-[#9CA3AF]">Nicht angemeldet ({groups.notRegistered.length})</div>
-          {groups.notRegistered.length === 0 ? (
-            <p className="text-xs text-[#8E95A2]">Niemand.</p>
-          ) : (
-            <NameList players={groups.notRegistered} onSelect={onSelectMember} />
-          )}
-        </div>
-      </Card>
     </div>
   );
 }

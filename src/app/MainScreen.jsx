@@ -14,6 +14,8 @@ import { RecordLeagueMatchModal } from '../features/league/RecordLeagueMatchModa
 import { getDaysRemainingInMonth } from '../lib/dates';
 import { AdminTab } from './AdminTab';
 import { MonthTab, monthName } from './MonthTab';
+import { RegistrationStatus } from './MonthPreview';
+import { nextMonthPreview } from '../backend/nextMonthPreview';
 import { ProfileModal } from './ProfileModal';
 import { TestBanner, TestPlayerSwitcher } from './TestPlayerSwitcher';
 import { Card, Notice } from './ui';
@@ -105,10 +107,7 @@ export function notInLeagueText(me, monthLabel) {
   if (me.status === 'active') {
     return {
       title: `Willkommen bei der PINGKONG League, ${me.nickname}!`,
-      lines: [
-        `Du bist für den ${monthLabel} angemeldet. Sobald der Monat startet, findest du hier deine Partien.`,
-        `Falls du im ${monthLabel} keine Zeit hast, kannst du dich selbst pausieren.`,
-      ],
+      lines: [`Ab dem ${monthLabel} findest du hier deine Partien.`],
     };
   }
   if (me.status === 'excluded') return null;
@@ -117,13 +116,12 @@ export function notInLeagueText(me, monthLabel) {
     lines: [
       me.status === 'blocked'
         ? 'Du bist diesen Monat gesperrt, weil du im Vormonat deine Pflichtspiele nicht erreicht hast.'
-        : 'Du pausierst diesen Monat.',
-      `Für den ${monthLabel} kannst du dich im Monats-Tab selbst anmelden.`,
+        : 'Diesen Monat spielst du nicht mit.',
     ],
   };
 }
 
-function NotInLeague({ me, monthLabel, onOpenMonth }) {
+function NotInLeague({ me, monthLabel }) {
   const text = notInLeagueText(me, monthLabel);
   if (!text) return null;
   return (
@@ -134,13 +132,6 @@ function NotInLeague({ me, monthLabel, onOpenMonth }) {
           {line}
         </p>
       ))}
-      <button
-        type="button"
-        onClick={onOpenMonth}
-        className="rounded-lg bg-[#DE754B] px-3 py-2 text-xs font-black text-[#060708] transition hover:bg-[#E78760]"
-      >
-        Zum {monthLabel} →
-      </button>
     </Card>
   );
 }
@@ -220,7 +211,7 @@ export function MainScreen({ data }) {
       <header className="sticky top-0 z-30 border-b border-[#22252B] bg-[#060708]/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-3 py-2.5 sm:px-4">
           <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
-            <PingkongLogo className="h-8 w-8 shrink-0 sm:h-9 sm:w-9" />
+            <PingkongLogo className="h-8 w-8 shrink-0 text-white sm:h-9 sm:w-9" />
             <div>
               <div className="text-sm font-black tracking-[0.14em] text-[#F4ECC2] uppercase">PINGKONG</div>
               <div className="text-[10px] font-bold tracking-[0.05em] whitespace-nowrap sm:tracking-[0.12em] text-[#DE754B] uppercase">
@@ -256,16 +247,14 @@ export function MainScreen({ data }) {
         <PlanningBanner activeSeason={activeSeason} season={season} me={me} />
 
         <div
-          className={`grid gap-1 rounded-xl bg-[#14161A] p-1 ring-1 ring-[#DE754B]/25 ${
-            tabs.length === 4 ? 'grid-cols-4' : 'grid-cols-3'
-          }`}
+          className="flex gap-1 rounded-xl bg-[#14161A] p-1 ring-1 ring-[#DE754B]/25"
         >
           {tabs.map((t) => (
             <button
               key={t.id}
               type="button"
               onClick={() => setTab(t.id)}
-              className={`truncate rounded-lg px-1 py-2 text-[11px] font-bold transition sm:text-xs ${
+              className={`flex-auto rounded-lg px-1.5 py-2 text-[11px] font-bold whitespace-nowrap transition sm:text-xs ${
                 tab === t.id ? 'bg-[#DE754B] text-[#060708]' : 'text-[#8E95A2] hover:text-[#F4ECC2]'
               }`}
             >
@@ -273,6 +262,16 @@ export function MainScreen({ data }) {
             </button>
           ))}
         </div>
+
+        {tab === 'matches' && (
+          <RegistrationStatus
+            me={me}
+            phase={activeSeason ? monthPhase(new Date(), activeSeason.deadlines) : 'open'}
+            preview={nextMonthPreview(players, me)}
+            nextMonth={nextMonthName(activeSeason)}
+            onOpen={() => setTab('month')}
+          />
+        )}
 
         {(tab === 'matches' || tab === 'standings') && (
           <SeasonPicker seasons={seasons} season={season} onSelect={selectSeason} />
@@ -304,7 +303,6 @@ export function MainScreen({ data }) {
             <NotInLeague
               me={me}
               monthLabel={nextMonthName(activeSeason)}
-              onOpenMonth={() => setTab('month')}
             />
           )}
 
@@ -337,6 +335,7 @@ export function MainScreen({ data }) {
               onSelectMember={setMemberId}
               collapsibleMatches
               markersAfterFirstResult
+              showLevel
             />
           ) : (
             <NoSeason me={me} />

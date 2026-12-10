@@ -16,6 +16,8 @@ export function LeagueStandingsTab({
   collapsibleMatches = false,
   // Optional (neue App): Auf-/Abstiegsmarkierung erst nach dem ersten Resultat der Liga (#20)
   markersAfterFirstResult = false,
+  // Optional (neue App): Klassierung neben dem Namen
+  showLevel = false,
 }) {
   const sortedLeagues = [...season.leagues].sort((a, b) => a.tier - b.tier);
   const [openLeagueIds, setOpenLeagueIds] = useState(() => new Set());
@@ -75,10 +77,14 @@ export function LeagueStandingsTab({
 
             <div className="divide-y divide-[#22252B]">
               {rows.map((r, pos) => {
-                const showMarkers = !markersAfterFirstResult || playedMatches.length > 0;
+                const showMarkers =
+                  !markersAfterFirstResult || playedMatches.length > 0;
                 const isPromotion = showMarkers && pos === promotionIdx;
                 const isRelegation =
-                  showMarkers && hasLower && pos === rows.length - 1 && rows.length > 1;
+                  showMarkers &&
+                  hasLower &&
+                  pos === rows.length - 1 &&
+                  rows.length > 1;
                 const isMe = r.playerId === currentUser.id;
 
                 return (
@@ -114,6 +120,11 @@ export function LeagueStandingsTab({
                         <span className="truncate text-xs font-bold text-[#F3F4F6] underline decoration-[#DE754B]/50 underline-offset-2">
                           {r.player?.nickname || 'Spieler'}
                         </span>
+                        {showLevel && r.player?.sttClass && (
+                          <span className="shrink-0 rounded bg-[#131417] px-1.5 py-0.5 text-[9px] font-semibold text-[#9CA3AF]">
+                            {r.player.sttClass}
+                          </span>
+                        )}
                         {isPromotion && (
                           <span className="text-[10px] font-black text-emerald-400">
                             ↑

@@ -196,7 +196,7 @@ export function SignInScreen() {
   return (
     <div className="mx-auto max-w-md space-y-5 px-4 py-8">
       <div className="flex items-center gap-3">
-        <PingkongLogo className="h-12 w-12" />
+        <PingkongLogo className="h-12 w-12 text-white" />
         <div>
           <div className="text-lg font-black tracking-[0.14em] text-[#F4ECC2] uppercase">PINGKONG</div>
           <div className="text-xs font-bold tracking-[0.16em] text-[#DE754B] uppercase">LEAGUE</div>
