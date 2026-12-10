@@ -39,8 +39,8 @@ describe('Hinweis unter dem Schalter „Ich spiele mit“', () => {
     expect(switchHint({ status: 'active', frozen: true })).toBe('Anmeldeschluss vorbei, der Kader steht fest.'));
   it('abgemeldet: bleibt so bis zur Wiederanmeldung', () =>
     expect(switchHint({ status: 'paused', frozen: false })).toBe('Du bleibst abgemeldet, bis du dich wieder anmeldest.'));
-  it('angemeldet oder gesperrt: kein Hinweis', () => {
-    expect(switchHint({ status: 'active', frozen: false })).toBeNull();
-    expect(switchHint({ status: 'blocked', frozen: false })).toBeNull();
-  });
+  it('angemeldet: automatisch auch für die weiteren Monate', () =>
+    expect(switchHint({ status: 'active', frozen: false })).toMatch(/automatisch auch für jeden weiteren Monat/));
+  it('gesperrt: kein Hinweis (der Grund steht über dem Schalter)', () =>
+    expect(switchHint({ status: 'blocked', frozen: false })).toBeNull());
 });

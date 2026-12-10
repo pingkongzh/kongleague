@@ -4,7 +4,7 @@ import { levelBand, nextMonthPreview } from './nextMonthPreview.js';
 describe('Niveau-Gruppen', () => {
   it('Klassierungen und Selbsteinschätzungen', () => {
     expect(['A16+', 'B11', 'B15', '≈ B-Niveau', 'C6', 'C10', '≈ C-Niveau', 'D1', 'D5', '≈ D-Niveau', 'Hobby', ''].map(levelBand)).toEqual(
-      ['A', 'B', 'B', 'B', 'C', 'C', 'C', 'D', 'D', 'D', 'D', 'D']
+      ['A', 'B', 'B', 'B', 'C', 'C', 'C', 'D', 'D', 'D', 'Hobby', 'Hobby']
     );
   });
 });
@@ -19,13 +19,14 @@ describe('Vorschau für den nächsten Monat', () => {
     p('zizou', 'C9', 'blocked'),
     p('velo', 'C9'),
     p('neu', 'Hobby'),
+    p('dd', 'D3'),
     p('raus', 'B12', 'excluded'),
   ];
   const v = nextMonthPreview(players, players[0]);
   const ids = (list) => list.map((x) => x.id);
 
   it('zählt nur Angemeldete; Pausierte und Gesperrte nur als Zahl, Ausgeschlossene gar nicht', () => {
-    expect(v.total).toBe(5);
+    expect(v.total).toBe(6);
     expect(v.notRegistered).toBe(2);
   });
   it('auf meinem Niveau: andere Angemeldete, stärkste zuerst', () => {
@@ -36,12 +37,13 @@ describe('Vorschau für den nächsten Monat', () => {
     expect(v.others.map((g) => [g.band.id, ids(g.players)])).toEqual([
       ['A', ['spony']],
       ['C', ['velo']],
-      ['D', ['neu']],
+      ['D', ['dd']],
+      ['Hobby', ['neu']],
     ]);
   });
   it('nach dem Anmelden zähle ich mit, stehe aber nicht in meiner eigenen Liste', () => {
     const w = nextMonthPreview(players, players[0], (x) => (x.id === 'ich' ? 'active' : x.status));
-    expect(w.total).toBe(6);
+    expect(w.total).toBe(7);
     expect(ids(w.sameLevel)).not.toContain('ich');
   });
 });
