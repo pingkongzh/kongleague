@@ -7,6 +7,7 @@ import { AvatarPicker } from './AvatarPicker';
 import { ChangePinForm } from './ChangePinForm';
 import { MainScreen } from './MainScreen';
 import { SignInScreen } from './SignInScreen';
+import { SupportButton } from '../components/SupportButton';
 import { Button, Card, Notice } from './ui';
 
 function Loading() {
@@ -126,6 +127,7 @@ export default function LeagueApp() {
       ) : (
         <SignInScreen />
       )}
+      <SupportButton />
     </div>
   );
 }

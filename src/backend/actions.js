@@ -22,14 +22,10 @@ export async function setParticipation(userId, status) {
   return unwrap(await supabase.from('profiles').update({ status }).eq('id', userId).select().single());
 }
 
-export async function updateOwnProfile(userId, { displayName, sttClass }) {
+/** Eigenen Nickname ändern. Level und Nummer ändert nur ein Admin (prüft die Datenbank). */
+export async function updateOwnProfile(userId, { displayName }) {
   return unwrap(
-    await supabase
-      .from('profiles')
-      .update({ display_name: displayName, stt_class: sttClass })
-      .eq('id', userId)
-      .select()
-      .single()
+    await supabase.from('profiles').update({ display_name: displayName }).eq('id', userId).select().single()
   );
 }
 

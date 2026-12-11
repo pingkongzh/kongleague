@@ -180,6 +180,19 @@ begin
   v_ok := array_append(v_ok, 'Telefonnummer (= Login) und PIN-Pflicht ändern nur Admins');
 
   begin
+    update public.profiles set stt_class = 'A16+' where id = v_p1;
+    raise exception 'FAIL';
+  exception when others then
+    assert sqlerrm like 'Die Klassierung kann nur ein Admin%', 'Klassierung: ' || sqlerrm;
+  end;
+  perform pg_temp.as_user(v_admin);
+  update public.profiles set stt_class = 'B11' where id = v_p1;
+  get diagnostics v_n = row_count;
+  assert v_n = 1, 'Admin ändert Klassierung';
+  perform pg_temp.as_user(v_p1);
+  v_ok := array_append(v_ok, 'Die Klassierung ändert nach der Registrierung nur ein Admin');
+
+  begin
     perform public.login_record_attempt('+41790000002', false);
     raise exception 'FAIL';
   exception when insufficient_privilege then null;

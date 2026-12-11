@@ -3,13 +3,6 @@
 // Inhalt auf dem Stand von src/rules und der Datenbank (Fristen, Sperre, Auf-/Abstieg).
 
 import { useEffect } from 'react';
-import { buildWhatsAppLink } from '../lib/whatsapp';
-
-/**
- * WhatsApp-Nummer für „Fragen? Kontakt per WhatsApp“ (Club-Admin Fabio, „Pärkli“).
- * Steht bewusst im Code: Der Knopf erscheint auch vor dem Login. Leer = ausgeblendet.
- */
-export const CLUB_CONTACT_PHONE = '+41762696689';
 
 const ACCENT = '#DE754B';
 
@@ -442,25 +435,6 @@ export function RulesModal({ onClose }) {
             <Point last>Wer nach einer Pause oder Sperre zurückkommt, startet wenn möglich in seiner letzten Liga, sonst nach Level.</Point>
           </Section>
 
-          {CLUB_CONTACT_PHONE && (
-            <div className="mt-2 flex flex-col items-center gap-3 rounded-[18px] border border-[#23262D] bg-[#14161A] p-[18px]">
-              <p className="m-0 text-center text-[15px] leading-normal font-semibold text-[#F3F4F6]">
-                Fragen? Ein Club-Admin hilft dir gerne weiter.
-              </p>
-              <a
-                href={buildWhatsAppLink(CLUB_CONTACT_PHONE, 'Hoi, ich habe eine Frage zur PINGKONG League:')}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex h-12 items-center justify-center gap-2.5 rounded-full bg-[#DE754B] px-[22px] text-[15px] font-extrabold text-[#060708] no-underline hover:text-[#060708]"
-              >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M4.5 19.5l1.2-3.6A8 8 0 1 1 8.4 18.6z" />
-                  <path d="M9 10.5c.4 1.6 1.9 3.1 3.5 3.5l1.2-1 1.8.8-.4 1.6c-3.2.2-6.6-3.2-6.4-6.4l1.6-.4.8 1.8z" />
-                </svg>
-                Kontakt per WhatsApp
-              </a>
-            </div>
-          )}
         </div>
       </div>
     </div>

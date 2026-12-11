@@ -7,7 +7,7 @@ Geändert wird die Datenbank nur über neue Migrationsdateien, nie von Hand im D
 
 | Tabelle | Inhalt | Wer darf schreiben |
 |---|---|---|
-| `profiles` | Nickname (eindeutig, Gross-/Kleinschreibung egal), WhatsApp-Nummer (+41…), Level, Rolle (player/admin), Status (active/paused/blocked/excluded), Profilbild | der Spieler selbst (ohne Rolle; Status nur bis zum Kader-Freeze), Admins |
+| `profiles` | Nickname (eindeutig, Gross-/Kleinschreibung egal), WhatsApp-Nummer (+41…), Level, Rolle (player/admin), Status (active/paused/blocked/excluded), Profilbild | der Spieler selbst (Nickname und Profilbild; Status nur bis zum Kader-Freeze; nicht Rolle, Nummer und Level), Admins |
 | `seasons` | Liga-Monat mit Fristen (Banner, Kader-Freeze, Resultatsperre), Status active/completed | Admins, Monatswechsel-Job |
 | `leagues` | Liga pro Monat mit Stufe (1 = oberste) | Admins, Monatswechsel-Job |
 | `league_members` | wer in welcher Liga spielt, Endplatzierung | Admins, Monatswechsel-Job |

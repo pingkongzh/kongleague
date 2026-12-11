@@ -7,7 +7,8 @@ import { PlayerAvatar } from '../components/PlayerAvatar';
 import { MEMBER_STATUS, memberStatus } from '../backend/memberStatus';
 import { WhatsAppActionButton } from '../components/WhatsApp';
 import { formatPhone, toE164 } from '../lib/phone';
-import { Button, Card, Notice, TextInput } from './ui';
+import { STT_LEVEL_OPTIONS } from '../lib/constants';
+import { Button, Card, Notice, Select, TextInput } from './ui';
 
 function MemberRow({ player, status, isMe, onChanged, onMessage, onSelectMember }) {
   const [editing, setEditing] = useState(false);
@@ -156,6 +157,26 @@ function MemberRow({ player, status, isMe, onChanged, onMessage, onSelectMember 
               Speichern
             </Button>
           </div>
+          <label className="block pt-1 text-[11px] font-bold text-[#F4ECC2]" htmlFor={`level-${player.id}`}>
+            Level (bestimmt Startliga und Niveau-Gruppe)
+          </label>
+          <Select
+            id={`level-${player.id}`}
+            value={player.sttClass}
+            disabled={busy}
+            onChange={(e) =>
+              run(
+                () => adminUpdateProfile(player.id, { stt_class: e.target.value }),
+                `Level von ${player.nickname}: ${e.target.value}`
+              )
+            }
+          >
+            {STT_LEVEL_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </Select>
           {!excluded && (
             <div className="space-y-1 pt-1">
               <div className="text-[11px] font-bold text-[#F4ECC2]">Status für den nächsten Monat</div>
