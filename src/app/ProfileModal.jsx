@@ -1,15 +1,13 @@
 import { useState } from 'react';
 import { updateOwnProfile } from '../backend/actions';
 import { logout } from '../backend/auth';
-import { STT_LEVEL_OPTIONS } from '../lib/constants';
 import { formatPhone } from '../lib/phone';
 import { AvatarPicker } from './AvatarPicker';
 import { ChangePinForm } from './ChangePinForm';
-import { Button, Label, Notice, Select, TextInput } from './ui';
+import { Button, Label, Notice, TextInput } from './ui';
 
 export function ProfileModal({ me, onClose, onSaved }) {
   const [displayName, setDisplayName] = useState(me.displayName);
-  const [sttClass, setSttClass] = useState(me.sttClass);
   const [showPin, setShowPin] = useState(false);
   const [message, setMessage] = useState({ tone: '', text: '' });
   const [busy, setBusy] = useState(false);
@@ -18,7 +16,7 @@ export function ProfileModal({ me, onClose, onSaved }) {
     e.preventDefault();
     setBusy(true);
     try {
-      await updateOwnProfile(me.id, { displayName: displayName.trim(), sttClass });
+      await updateOwnProfile(me.id, { displayName: displayName.trim() });
       setMessage({ tone: 'success', text: 'Profil gespeichert' });
       onSaved();
     } catch (error) {
@@ -50,18 +48,12 @@ export function ProfileModal({ me, onClose, onSaved }) {
         <form onSubmit={save} className="space-y-3">
           <Label htmlFor="p-name">Nickname</Label>
           <TextInput id="p-name" maxLength={40} value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
-          <Label htmlFor="p-stt">Dein Level</Label>
-          <Select id="p-stt" value={sttClass} onChange={(e) => setSttClass(e.target.value)}>
-            {STT_LEVEL_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </Select>
           <div className="text-xs text-[#8E95A2]">
+            Level: <span className="text-[#F3F4F6]">{me.sttClass}</span>
+            <br />
             WhatsApp-Nummer: <span className="text-[#F3F4F6]">{formatPhone(me.phone)}</span>
             <br />
-            Die Nummer ist dein Login. Ändern kann sie ein Club-Admin.
+            Die Nummer ist dein Login. Level und Nummer ändert ein Club-Admin.
           </div>
           {message.text && <Notice tone={message.tone}>{message.text}</Notice>}
           <Button type="submit" className="w-full" disabled={busy || displayName.trim().length < 2}>
