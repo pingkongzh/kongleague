@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { PingkongLogo } from '../components/Logo';
+import { SupportButton } from '../components/SupportButton';
 import { RulesModal } from './RulesModal';
 import { login, register, takeLoginNotice } from '../backend/auth';
 import { STT_LEVEL_OPTIONS } from '../lib/constants';
@@ -224,7 +225,7 @@ export function SignInScreen() {
         {mode === 'login' ? <LoginForm /> : <RegisterForm />}
       </Card>
 
-      <div className="flex justify-center">
+      <div className="flex flex-wrap items-center justify-center gap-2">
         <button
           type="button"
           onClick={() => setShowInfo(true)}
@@ -235,6 +236,7 @@ export function SignInScreen() {
           </span>
           So funktioniert die Liga
         </button>
+        <SupportButton />
       </div>
       {showInfo && <RulesModal onClose={() => setShowInfo(false)} />}
     </div>

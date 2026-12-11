@@ -5,6 +5,7 @@ import { monthPhase } from '../rules/deadlines';
 import { requiredGames } from '../rules/ranking';
 import { backendConfig } from '../backend/config';
 import { PingkongLogo } from '../components/Logo';
+import { SupportButton } from '../components/SupportButton';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { PlayerCard } from './PlayerCard';
 import { RulesModal } from './RulesModal';
@@ -373,7 +374,7 @@ export function MainScreen({ data }) {
         )}
       </main>
 
-      <footer className="mx-auto mt-10 max-w-2xl border-t border-[#1D2026] px-4 pt-4">
+      <footer className="mx-auto mt-10 flex max-w-2xl flex-wrap items-center justify-between gap-2 border-t border-[#1D2026] px-4 pt-4">
         <button
           type="button"
           onClick={() => setShowInfo(true)}
@@ -384,6 +385,7 @@ export function MainScreen({ data }) {
           </span>
           So funktioniert die Liga
         </button>
+        <SupportButton />
       </footer>
 
       {toast.text && (
