@@ -7,7 +7,7 @@ import { formatPhone } from '../lib/phone';
 const BLOCKS = [
   {
     title: 'Wer ist verantwortlich?',
-    text: `Der PINGKONG Club. Fragen an den Support per WhatsApp: ${formatPhone(SUPPORT_PHONE)}.`,
+    text: `PINGKONG, Wasserwerkstrasse 105, 8037 Zürich. Fragen an den Support per WhatsApp: ${formatPhone(SUPPORT_PHONE)}.`,
   },
   {
     title: 'Welche Daten speichern wir?',
