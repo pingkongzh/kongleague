@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { PingkongLogo } from '../components/Logo';
 import { SupportButton } from '../components/SupportButton';
+import { PrivacyModal } from './Privacy';
 import { RulesModal } from './RulesModal';
 import { login, register, takeLoginNotice } from '../backend/auth';
 import { STT_LEVEL_OPTIONS } from '../lib/constants';
@@ -60,6 +61,7 @@ function LoginForm() {
 }
 
 function RegisterForm() {
+  const [showPrivacy, setShowPrivacy] = useState(false);
   const [form, setForm] = useState({
     displayName: '',
     phone: '',
@@ -176,6 +178,17 @@ function RegisterForm() {
       />
 
       {error.message && <Notice tone="error">{error.message}</Notice>}
+      <p className="text-[11px] leading-normal text-[#8E95A2]">
+        Mit der Registrierung bist du einverstanden, dass wir deine Angaben für die Liga speichern. Nickname, Level,
+        Profilbild, Resultate und deine WhatsApp-Nummer sehen alle Mitglieder, damit ihr Spiele abmachen könnt.{' '}
+        <button
+          type="button"
+          onClick={() => setShowPrivacy(true)}
+          className="font-bold text-[#DE754B] underline underline-offset-2"
+        >
+          Datenschutz
+        </button>
+      </p>
       <Button
         type="submit"
         className="w-full"
@@ -186,6 +199,7 @@ function RegisterForm() {
       <p className="text-center text-[11px] text-[#8E95A2]">
         Neue Spieler steigen ab dem nächsten Monat in die Liga ein.
       </p>
+      {showPrivacy && <PrivacyModal onClose={() => setShowPrivacy(false)} />}
     </form>
   );
 }

@@ -3,6 +3,7 @@
 // Inhalt auf dem Stand von src/rules und der Datenbank (Fristen, Sperre, Auf-/Abstieg).
 
 import { useEffect } from 'react';
+import { PrivacyContent } from './Privacy';
 
 const ACCENT = '#DE754B';
 
@@ -38,6 +39,12 @@ const icon = (paths) => (
 );
 
 const ICONS = {
+  lock: icon(
+    <>
+      <rect x="5" y="11" width="14" height="9" rx="2" />
+      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+    </>
+  ),
   people: icon(
     <>
       <circle cx="9" cy="8" r="3.2" />
@@ -433,6 +440,10 @@ export function RulesModal({ onClose }) {
               </Hint>
             </div>
             <Point last>Wer nach einer Pause oder Sperre zurückkommt, startet wenn möglich in seiner letzten Liga, sonst nach Level.</Point>
+          </Section>
+
+          <Section iconName="lock" title="Datenschutz">
+            <PrivacyContent />
           </Section>
 
         </div>
