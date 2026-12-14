@@ -5,6 +5,7 @@
 //   node scripts/db.mjs test      Datenbank-Tests aus supabase/tests ausführen
 //   node scripts/db.mjs status    eingespielte Migrationen anzeigen
 //   node scripts/db.mjs functions Serverfunktionen aus supabase/functions bereitstellen
+//                                 (mit Namen dahinter nur diese, z. B. ohne test-login im Live-Projekt)
 //
 // Umgebungsvariablen:
 //   SUPABASE_PROJECT_REF    Projekt-ID, z. B. yvfhbrfkqfgrwhyqjfpu (Pflicht)
@@ -132,7 +133,12 @@ async function test() {
 async function functions() {
   const dir = join(root, 'supabase/functions');
   const shared = readdirSync(join(dir, '_shared')).map((f) => `_shared/${f}`);
-  const names = readdirSync(dir).filter((f) => !f.startsWith('_') && statSync(join(dir, f)).isDirectory());
+  const all = readdirSync(dir).filter((f) => !f.startsWith('_') && statSync(join(dir, f)).isDirectory());
+  // Optional nur bestimmte Funktionen: node scripts/db.mjs functions register login …
+  const wanted = process.argv.slice(3);
+  const unknown = wanted.filter((n) => !all.includes(n));
+  if (unknown.length) throw new Error(`Unbekannte Funktion: ${unknown.join(', ')}`);
+  const names = wanted.length ? wanted : all;
   const appFiles = [
     ...readdirSync(join(root, 'src/rules'))
       .filter((f) => f.endsWith('.js') && !f.endsWith('.test.js'))
