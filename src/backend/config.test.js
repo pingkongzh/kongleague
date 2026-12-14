@@ -1,24 +1,38 @@
 import { describe, expect, it } from 'vitest';
-import { chooseMode } from './config.js';
+import { DEV_PROJECT, LIVE_PROJECT, chooseBackend, chooseMode } from './config.js';
 
 describe('Welche App-Version läuft', () => {
-  it('Live-App: normale Adresse zeigt die bisherige Version', () => {
-    expect(chooseMode({ deployEnv: 'production', pathname: '/' })).toBe('legacy');
-    expect(chooseMode({ deployEnv: 'production', pathname: '/v2x' })).toBe('legacy');
+  it('überall die neue Version', () => {
+    expect(chooseMode({})).toBe('league');
+    expect(chooseMode({ override: 'league' })).toBe('league');
   });
 
-  it('Live-App: /v2 zeigt die neue Version', () => {
-    expect(chooseMode({ deployEnv: 'production', pathname: '/v2' })).toBe('league');
-    expect(chooseMode({ deployEnv: 'production', pathname: '/v2/' })).toBe('league');
+  it('VITE_APP_MODE=legacy erzwingt die alte Version', () => {
+    expect(chooseMode({ override: 'legacy' })).toBe('legacy');
+  });
+});
+
+describe('Welche Datenbank verbunden ist', () => {
+  it('Live-App (Vercel Production): Live-Projekt, kein Test-Hinweis', () => {
+    const b = chooseBackend({ deployEnv: 'production' });
+    expect(b.url).toBe(LIVE_PROJECT.url);
+    expect(b.isDevProject).toBe(false);
   });
 
-  it('Vorschau und lokal zeigen immer die neue Version', () => {
-    expect(chooseMode({ deployEnv: 'preview', pathname: '/' })).toBe('league');
-    expect(chooseMode({ deployEnv: 'local', pathname: '/' })).toBe('league');
+  it('Vorschau und lokal: Entwicklungsprojekt mit Test-Hinweis', () => {
+    for (const deployEnv of ['preview', 'development', 'local']) {
+      const b = chooseBackend({ deployEnv });
+      expect(b.url).toBe(DEV_PROJECT.url);
+      expect(b.isDevProject).toBe(true);
+    }
   });
 
-  it('VITE_APP_MODE erzwingt eine Version', () => {
-    expect(chooseMode({ override: 'league', deployEnv: 'production', pathname: '/' })).toBe('league');
-    expect(chooseMode({ override: 'legacy', deployEnv: 'preview', pathname: '/v2' })).toBe('legacy');
+  it('eigene Datenbank per Variablen, nur wenn beide gesetzt sind', () => {
+    expect(chooseBackend({ deployEnv: 'preview', url: 'https://x.supabase.co', publishableKey: 'k' })).toEqual({
+      url: 'https://x.supabase.co',
+      publishableKey: 'k',
+      isDevProject: false,
+    });
+    expect(chooseBackend({ deployEnv: 'production', url: 'https://x.supabase.co' }).url).toBe(LIVE_PROJECT.url);
   });
 });

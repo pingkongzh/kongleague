@@ -117,6 +117,19 @@ Hinter einem Proxy braucht Node zusätzlich `NODE_USE_ENV_PROXY=1`.
 
 ## Welche App-Version mit welcher Datenbank läuft
 
-Siehe `src/backend/config.js`: Die Live-App (Vercel Production) zeigt bis zum Starttermin die bisherige Version. Die Vorschau zu jedem Pull Request (Vercel Preview) und `npm run dev` zeigen die neue Version mit dem Entwicklungsprojekt.
+Siehe `src/backend/config.js`:
+
+| Wo | Datenbank |
+|---|---|
+| Live-App (Vercel Production, app.pingkong.club) | Live-Projekt `kongleague` (`fgaubohhujettaklrvla`, Zürich) |
+| Vorschau zu jedem Pull Request (Vercel Preview) und `npm run dev` | Entwicklungsprojekt `kongleague-dev` (`yvfhbrfkqfgrwhyqjfpu`), mit Hinweis „Testversion“ |
+
+Die Projekte stehen im Code, damit die Live-App nie aus Versehen mit der Testdatenbank läuft. `/v2` leitet auf `/` um (frühere Adresse der neuen Version).
+
+Im Live-Projekt wird `test-login` nicht bereitgestellt:
+
+```bash
+SUPABASE_PROJECT_REF=fgaubohhujettaklrvla node scripts/db.mjs functions register login admin-reset-pin admin-exclude rollover
+```
 
 Die Tests laufen in einem einzigen Block, der am Ende absichtlich abbricht. So rollt die Datenbank alle Testdaten wieder zurück.
