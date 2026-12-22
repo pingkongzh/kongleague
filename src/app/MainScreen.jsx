@@ -16,6 +16,7 @@ import { RecordLeagueMatchModal } from '../features/league/RecordLeagueMatchModa
 import { getDaysRemainingInMonth } from '../lib/dates';
 import { AdminTab } from './AdminTab';
 import { useHoldUpdate } from './appUpdate';
+import { InstallHint } from './InstallHint';
 import { MonthTab, monthName } from './MonthTab';
 import { NextMonthCard } from './MonthPreview';
 import { nextMonthPreview } from '../backend/nextMonthPreview';
@@ -300,6 +301,7 @@ export function MainScreen({ data }) {
           ))}
         </div>
 
+        {tab === 'matches' && <InstallHint />}
         {tab === 'matches' && (
           <NextMonthCard
             greeting={greetingFor({ me, season, activeSeason, nextMonth, phase })}
