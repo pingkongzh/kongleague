@@ -88,7 +88,7 @@ export function nextMonthStatus({ status, phase, nextMonth, total, sameLevel }) 
   const registered = status === 'active';
   return {
     registered,
-    title: registered ? `Du bist im ${nextMonth} dabei` : `Du pausierst im ${nextMonth}`,
+    title: registered ? `Du bist im ${nextMonth} angemeldet` : `Du pausierst im ${nextMonth}`,
     detail:
       total > 0
         ? `${total} ${total === 1 ? 'Person' : 'Leute'} dabei, ${sameLevel} auf deinem Niveau`
@@ -139,7 +139,10 @@ export function NextMonthCard({ greeting, me, preview, phase, nextMonth, onOpen 
           <span className="min-w-0 flex-1">
             <span className="flex items-baseline justify-between gap-2">
               <b className="text-sm text-[#F3F4F6]">{st.title}</b>
-              <span className="shrink-0 text-xs font-extrabold whitespace-nowrap text-[#DE754B]">{st.action} →</span>
+              <span className="shrink-0 text-xs font-extrabold whitespace-nowrap text-[#DE754B]">
+                {st.action === 'Ansehen' ? <span className="sr-only">Ansehen</span> : st.action}{' '}
+                <span aria-hidden="true">→</span>
+              </span>
             </span>
             <span className="block text-xs text-[#9CA3AF]">{st.detail}</span>
             {st.note && <span className="block text-xs text-[#9CA3AF]">{st.note}</span>}

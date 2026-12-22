@@ -68,7 +68,7 @@ describe('Stand für den nächsten Monat in „Meine Spiele“', () => {
   it('dabei', () =>
     expect(st()).toEqual({
       registered: true,
-      title: 'Du bist im Februar dabei',
+      title: 'Du bist im Februar angemeldet',
       detail: '45 Leute dabei, 19 auf deinem Niveau',
       note: null,
       action: 'Ansehen',
