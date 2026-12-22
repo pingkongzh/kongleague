@@ -1,4 +1,7 @@
+import { useEffect, useRef } from 'react';
+import planeImage from './assets/flieger.webp';
 import startImage from './assets/startbild.webp';
+import { SCENE, drawScene } from './startScene';
 
 const TRIP = [
   ['Von', 'Hobby'],
@@ -17,15 +20,59 @@ function Ball() {
   );
 }
 
+const PICTURE = 'absolute inset-0 h-full w-full object-cover object-top';
+const FRAME_MS = 1000 / 30;
+
+/** Fliegender Kong über dem Hintergrund. Wer am Handy „Bewegung reduzieren“ eingestellt hat, sieht ihn still. */
+function FlyingKong() {
+  const ref = useRef(null);
+
+  useEffect(() => {
+    const ctx = ref.current.getContext('2d');
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const plane = new Image();
+    let request = 0;
+    let start = null;
+    let last = -Infinity;
+
+    const frame = (now) => {
+      start ??= now;
+      if (now - last >= FRAME_MS - 2) {
+        last = now;
+        drawScene(ctx, plane, (now - start) / 1000);
+      }
+      request = window.requestAnimationFrame(frame);
+    };
+    plane.onload = () => {
+      if (still) drawScene(ctx, plane, 0);
+      else request = window.requestAnimationFrame(frame);
+    };
+    plane.src = planeImage;
+
+    return () => {
+      plane.onload = null;
+      window.cancelAnimationFrame(request);
+    };
+  }, []);
+
+  return (
+    <canvas
+      ref={ref}
+      width={1000}
+      height={Math.round((1000 * SCENE.height) / SCENE.width)}
+      role="img"
+      aria-label="Gorilla Kong fliegt im Sonnenuntergang einen Doppeldecker"
+      className={PICTURE}
+    />
+  );
+}
+
 /** Erste Seite vor dem Login: Kong im Doppeldecker und die Bordkarte mit den beiden Knöpfen. */
 export function StartScreen({ onLogin, onRegister, onShowInfo }) {
   return (
     <div className="relative mx-auto flex min-h-svh max-w-md flex-col justify-end overflow-hidden bg-[#0C0D10]">
-      <img
-        src={startImage}
-        alt="Gorilla Kong fliegt im Sonnenuntergang einen Doppeldecker"
-        className="absolute inset-0 h-full w-full object-cover object-top"
-      />
+      <img src={startImage} alt="" className={PICTURE} />
+      <FlyingKong />
       <div className="absolute inset-x-0 bottom-0 h-40 bg-linear-to-b from-transparent via-[#060708]/60 to-[#060708]/85" />
 
       <div className="relative px-6 pt-72 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">
