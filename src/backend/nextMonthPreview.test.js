@@ -25,9 +25,12 @@ describe('Vorschau für den nächsten Monat', () => {
   const v = nextMonthPreview(players, players[0]);
   const ids = (list) => list.map((x) => x.id);
 
-  it('zählt nur Angemeldete; Pausierte und Gesperrte nur als Zahl, Ausgeschlossene gar nicht', () => {
+  it('zählt nur Angemeldete, Ausgeschlossene erscheinen nirgends', () => {
     expect(v.total).toBe(6);
-    expect(v.notRegistered).toBe(2);
+    expect(ids(v.paused)).not.toContain('raus');
+  });
+  it('Pausierte und im laufenden Monat Gesperrte zusammen, stärkste zuerst', () => {
+    expect(ids(v.paused)).toEqual(['ich', 'zizou']);
   });
   it('auf meinem Niveau: andere Angemeldete, stärkste zuerst', () => {
     expect(v.myBand).toBe('B');
@@ -45,5 +48,6 @@ describe('Vorschau für den nächsten Monat', () => {
     const w = nextMonthPreview(players, players[0], (x) => (x.id === 'ich' ? 'active' : x.status));
     expect(w.total).toBe(7);
     expect(ids(w.sameLevel)).not.toContain('ich');
+    expect(ids(w.paused)).toEqual(['zizou']);
   });
 });
