@@ -29,7 +29,7 @@ function People({ players, onSelect }) {
   );
 }
 
-/** „Wer spielt im …?“ – Angemeldete nach Niveau, das eigene Niveau zuerst und hervorgehoben. */
+/** „Wer spielt im …?“ – Angemeldete nach Niveau, das eigene Niveau zuerst und hervorgehoben, am Schluss die Pausierten. */
 export function MonthPreview({ preview, nextMonth, onSelectMember }) {
   const myBandLabel = LEVEL_BANDS.find((b) => b.id === preview.myBand)?.label;
   return (
@@ -64,10 +64,14 @@ export function MonthPreview({ preview, nextMonth, onSelectMember }) {
         </div>
       ))}
 
-      {preview.notRegistered > 0 && (
-        <p className="border-t border-[#24272D] pt-2.5 text-xs text-[#8E95A2]">
-          Noch nicht angemeldet: <b className="text-[#C9CDD3]">{preview.notRegistered}</b>
-        </p>
+      {preview.paused.length > 0 && (
+        <div className="space-y-2 border-t border-[#24272D] pt-3">
+          <div className="flex justify-between text-[11px] font-extrabold tracking-wide text-[#BFD7F2] uppercase">
+            <span>Pausiert</span>
+            <span>{preview.paused.length}</span>
+          </div>
+          <People players={preview.paused} onSelect={onSelectMember} />
+        </div>
       )}
     </section>
   );

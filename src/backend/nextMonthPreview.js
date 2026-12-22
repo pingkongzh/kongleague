@@ -30,11 +30,13 @@ const byStrength = (a, b) =>
  * @param me         eigenes Profil
  * @param statusOf   Status eines Mitglieds (für das eigene sofort nach dem Umschalten)
  * @returns total (alle Angemeldeten, inkl. mir), myBand, sameLevel (andere auf meinem
- *          Niveau), others ([{ band, players }] ohne mein Niveau), notRegistered (Anzahl)
+ *          Niveau), others ([{ band, players }] ohne mein Niveau), paused (alle, die im
+ *          nächsten Monat aussetzen, inkl. mir). Eine Sperre gilt nur für den laufenden
+ *          Monat; für den nächsten zählt sie wie eine Pause, bis man sich wieder anmeldet.
  */
 export function nextMonthPreview(players, me, statusOf = (p) => p.status) {
   const registered = players.filter((p) => statusOf(p) === 'active');
-  const notRegistered = players.filter((p) => ['paused', 'blocked'].includes(statusOf(p))).length;
+  const paused = players.filter((p) => ['paused', 'blocked'].includes(statusOf(p))).sort(byStrength);
   const myBand = levelBand(me.sttClass);
   const others = registered.filter((p) => p.id !== me.id);
   return {
@@ -44,6 +46,6 @@ export function nextMonthPreview(players, me, statusOf = (p) => p.status) {
     others: LEVEL_BANDS.filter((b) => b.id !== myBand)
       .map((b) => ({ band: b, players: others.filter((p) => levelBand(p.sttClass) === b.id).sort(byStrength) }))
       .filter((g) => g.players.length > 0),
-    notRegistered,
+    paused,
   };
 }
