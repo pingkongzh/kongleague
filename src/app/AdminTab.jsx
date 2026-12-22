@@ -12,6 +12,8 @@ import { Button, Card, Notice, Select, TextInput } from './ui';
 
 function MemberRow({ player, status, isMe, onChanged, onMessage, onSelectMember }) {
   const [editing, setEditing] = useState(false);
+  const [name, setName] = useState(player.nickname);
+  const [nameError, setNameError] = useState('');
   const [phone, setPhone] = useState(player.phone);
   const [tempPin, setTempPin] = useState('');
   const [busy, setBusy] = useState(false);
@@ -38,6 +40,24 @@ function MemberRow({ player, status, isMe, onChanged, onMessage, onSelectMember 
       setTempPin(result.temporaryPin);
       setConfirmReset(false);
     });
+
+  // Fehler (z. B. Name schon vergeben) direkt beim Feld zeigen, die Meldung oben ist in der langen Liste nicht sichtbar.
+  const saveName = async (e) => {
+    e.preventDefault();
+    const nickname = name.trim();
+    setBusy(true);
+    setNameError('');
+    try {
+      await adminUpdateProfile(player.id, { display_name: nickname });
+      onMessage({ tone: 'success', text: `${player.nickname} heisst jetzt ${nickname}` });
+      setEditing(false);
+      onChanged();
+    } catch (error) {
+      setNameError(error.message);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const savePhone = () => {
     const normalized = toE164(phone);
@@ -80,6 +100,8 @@ function MemberRow({ player, status, isMe, onChanged, onMessage, onSelectMember 
           type="button"
           onClick={() => {
             setEditing((v) => !v);
+            setName(player.nickname);
+            setNameError('');
             setConfirmReset(false);
             setConfirmExclude(false);
           }}
@@ -116,6 +138,26 @@ function MemberRow({ player, status, isMe, onChanged, onMessage, onSelectMember 
 
       {editing && (
         <div className="space-y-2 rounded-xl bg-[#0C0D10] p-3">
+          <form onSubmit={saveName} className="space-y-2">
+            <label className="block text-[11px] font-bold text-[#F4ECC2]" htmlFor={`name-${player.id}`}>
+              Nickname
+            </label>
+            <div className="flex gap-2">
+              <TextInput
+                id={`name-${player.id}`}
+                maxLength={40}
+                value={name}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  setNameError('');
+                }}
+              />
+              <Button type="submit" disabled={busy || name.trim().length < 2 || name.trim() === player.nickname}>
+                Speichern
+              </Button>
+            </div>
+            {nameError && <Notice tone="error">{nameError}</Notice>}
+          </form>
           {confirmReset ? (
             <div className="space-y-2 rounded-lg bg-[#291711] p-2 ring-1 ring-[#DE754B]/40">
               <div className="text-[11px] font-bold text-[#F4ECC2]">
@@ -167,7 +209,7 @@ function MemberRow({ player, status, isMe, onChanged, onMessage, onSelectMember 
             onChange={(e) =>
               run(
                 () => adminUpdateProfile(player.id, { stt_class: e.target.value }),
-                `Level von ${player.nickname}: ${e.target.value}`
+                `Level von ${player.nickname}: ${e.target.value}`,
               )
             }
           >
