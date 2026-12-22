@@ -7,7 +7,7 @@
  * @param {Map<string, { month: string, label: string }>} seasonsById
  * @param {number} [recentCount]
  */
-export function playerStats(playerId, viewerId, matches, seasonsById, recentCount = 6) {
+export function playerStats(playerId, viewerId, matches, seasonsById, recentCount = 10) {
   let wins = 0;
   let losses = 0;
   let duelWins = 0;
