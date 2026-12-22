@@ -6,6 +6,7 @@ import { RulesModal } from './RulesModal';
 import { login, register, takeLoginNotice } from '../backend/auth';
 import { STT_LEVEL_OPTIONS } from '../lib/constants';
 import { toE164 } from '../lib/phone';
+import { useHoldUpdate } from './appUpdate';
 import { Button, Card, Label, Notice, PinInput, Select, TextInput } from './ui';
 
 function LoginForm() {
@@ -15,6 +16,8 @@ function LoginForm() {
   const [message, setMessage] = useState('');
   // z. B. nach einem PIN-Reset: warum man sich neu anmelden muss
   const [notice] = useState(takeLoginNotice);
+  // notice: Sie wird nur einmal gezeigt und wäre nach dem Neuladen weg
+  useHoldUpdate(Boolean(phone || pin || busy || notice));
 
   const submit = async (e) => {
     e.preventDefault();
@@ -72,6 +75,7 @@ function RegisterForm() {
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState({ message: '', field: '' });
+  useHoldUpdate(showPrivacy || busy || Object.values(form).some(Boolean));
   const set = (field) => (value) => setForm((f) => ({ ...f, [field]: value }));
   const setFromEvent = (field) => (e) => set(field)(e.target.value);
 
@@ -207,6 +211,7 @@ function RegisterForm() {
 export function SignInScreen() {
   const [mode, setMode] = useState('login');
   const [showInfo, setShowInfo] = useState(false);
+  useHoldUpdate(showInfo);
 
   return (
     <div className="mx-auto max-w-md space-y-5 px-4 py-8">
