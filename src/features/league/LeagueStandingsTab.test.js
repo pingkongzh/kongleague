@@ -48,3 +48,12 @@ describe('Tabelle: nur die eigene Liga offen', () => {
     expect(old).toContain('per WhatsApp anschreiben');
   });
 });
+
+describe('Tabelle: Resultat ändern', () => {
+  it('„Ändern“ bei gespielten Partien nur für Admins und nur, wo es erlaubt ist', () => {
+    const open = { matches: [match], collapsibleMatches: false };
+    expect(render('a', { ...open, canEditPlayed: true, canRecordMatch: () => true })).toContain('Ändern');
+    expect(render('a', { ...open, canEditPlayed: true, canRecordMatch: () => false })).not.toContain('Ändern');
+    expect(render('a', { ...open, canRecordMatch: () => true })).not.toContain('Ändern');
+  });
+});

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allMyGamesEntered, beforeStartText, nextMonthName, notInLeagueText } from './MainScreen.jsx';
+import { allEnteredText, allMyGamesEntered, beforeStartText, nextMonthName, notInLeagueText } from './MainScreen.jsx';
 import { nextMonthStatus } from './MonthPreview.jsx';
 
 describe('„Meine Spiele“ ohne Liga (#9)', () => {
@@ -54,6 +54,14 @@ describe('Abschlussmeldung in „Meine Spiele“ (#16)', () => {
   const season = (matches, status = 'active') => ({ status, matches });
   it('alle eigenen Spiele mit Resultat, egal wer eingetragen hat', () =>
     expect(allMyGamesEntered(season([m('a', 'b', 3, 1), m('c', 'a', 0, 3), m('b', 'c', null, null)]), 'a')).toBe(true));
+  it('Dank mit Ausblick, ohne Ausblick für alle, die im nächsten Monat aussetzen', () => {
+    const text = (status) =>
+      allEnteredText({ nickname: 'Spony', status }, { season: { month: '2027-01-01' }, nextMonth: 'Februar' }).text;
+    expect(text('active')).toBe(
+      'Alle deine Spiele im Januar sind eingetragen. Am 1. Februar siehst du hier deine neuen Spiele.',
+    );
+    expect(text('paused')).toBe('Alle deine Spiele im Januar sind eingetragen.');
+  });
   it('ein eigenes Spiel offen (z. B. nach dem Zurücksetzen) → keine Meldung', () =>
     expect(allMyGamesEntered(season([m('a', 'b', 3, 1), m('c', 'a', null, null)]), 'a')).toBe(false));
   it('ohne eigene Spiele oder im abgeschlossenen Monat → keine Meldung', () => {
