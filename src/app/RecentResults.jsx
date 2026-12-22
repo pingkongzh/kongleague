@@ -47,7 +47,7 @@ export function RecentResults({ season, playersById, onSelectMember }) {
   const leagueNames = Object.fromEntries(season.leagues.map((l) => [l.id, l.name]));
   return (
     <section className="space-y-3">
-      <h2 className="text-xs font-bold text-[#9CA3AF]">Vergangene Spiele aus allen Ligen</h2>
+      <h2 className="text-xs font-bold text-[#9CA3AF]">{monthName(season.month)}-Spiele aus allen Ligen</h2>
       <div className="rounded-2xl border border-[#24272D] bg-[#181A1E] px-3.5 text-[13px]">
         {results.length === 0 && (
           <p className="py-3 text-xs text-[#9CA3AF]">Im {monthName(season.month)} gibt es noch keine Resultate.</p>

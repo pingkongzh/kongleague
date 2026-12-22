@@ -18,7 +18,8 @@ const render = (matches) =>
     createElement(RecentResults, { season: season(matches), playersById: { a: { id: 'a', nickname: 'Mika' } } }),
   );
 
-describe('Vergangene Spiele aus allen Ligen', () => {
+describe('Spiele aus allen Ligen', () => {
+  it('Titel mit dem Monat', () => expect(render([])).toContain('Januar-Spiele aus allen Ligen'));
   it('nur Partien mit Resultat, die neuste zuerst', () =>
     expect(
       recentResults(season([match('alt', '05'), match('offen', null, null, null), match('neu', '15')])).map(
