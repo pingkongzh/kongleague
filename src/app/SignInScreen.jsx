@@ -261,7 +261,7 @@ export function SignInScreen() {
         >
           <ChevronLeft className="h-5 w-5" />
         </button>
-        <PingkongLogo className="h-12 w-12 text-white" />
+        <PingkongLogo className="h-12 w-12 text-[#F4ECC2]" />
         <div>
           <div className="text-lg font-black tracking-[0.14em] text-[#F4ECC2] uppercase">PINGKONG</div>
           <div className="text-xs font-bold tracking-[0.16em] text-[#DE754B] uppercase">LEAGUE</div>
