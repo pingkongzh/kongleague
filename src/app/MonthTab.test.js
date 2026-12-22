@@ -11,36 +11,38 @@ describe('Teilnahme-Text im Monats-Tab', () => {
   });
 
   it('gesperrt durch den Monatswechsel: Sperrmonat, verpasster Monat und Anmeldemonat stimmen (#19)', () => {
-    expect(participationText({ status: 'blocked', inCurrentLeague: false, season: august, nextMonth: 'September' })).toBe(
-      'Du bist im August gesperrt, weil du im Juli deine Pflichtspiele nicht erreicht hast.'
-    );
+    expect(
+      participationText({ status: 'blocked', inCurrentLeague: false, season: august, nextMonth: 'September' }),
+    ).toBe('Du bist im August gesperrt, weil du im Juli deine Pflichtspiele nicht erreicht hast.');
   });
 
   it('von einem Admin mitten im Monat gesperrt: gilt ab dem nächsten Monat', () => {
-    expect(participationText({ status: 'blocked', inCurrentLeague: true, season: august, nextMonth: 'September' })).toMatch(
-      /^Ein Admin hat dich für den September gesperrt\./
-    );
+    expect(
+      participationText({ status: 'blocked', inCurrentLeague: true, season: august, nextMonth: 'September' }),
+    ).toMatch(/^Ein Admin hat dich für den September gesperrt\./);
   });
 
   it('ausgeschlossen: kein Anmelden mehr (#18)', () => {
-    expect(participationText({ status: 'excluded', inCurrentLeague: true, season: august, nextMonth: 'September' })).toMatch(
-      /von der Liga ausgeschlossen/
-    );
+    expect(
+      participationText({ status: 'excluded', inCurrentLeague: true, season: august, nextMonth: 'September' }),
+    ).toMatch(/von der Liga ausgeschlossen/);
   });
 
-  it('pausiert und angemeldet: kein Text, der Schalter zeigt den Zustand', () => {
+  it('pausiert und angemeldet: kein Text, die Auswahl zeigt den Zustand', () => {
     expect(participationText({ status: 'paused', season: august, nextMonth: 'September' })).toBeNull();
     expect(participationText({ status: 'active', season: august, nextMonth: 'September' })).toBeNull();
   });
 });
 
-describe('Hinweis unter dem Schalter „Ich spiele mit“', () => {
+describe('Hinweis unter der Auswahl „Ich spiele mit“ / „Ich pausiere“', () => {
   it('nach dem Anmeldeschluss: Kader steht fest', () =>
     expect(switchHint({ status: 'active', frozen: true })).toBe('Anmeldeschluss vorbei, der Kader steht fest.'));
   it('abgemeldet: bleibt so bis zur Wiederanmeldung', () =>
-    expect(switchHint({ status: 'paused', frozen: false })).toBe('Du bleibst abgemeldet, bis du dich wieder anmeldest.'));
+    expect(switchHint({ status: 'paused', frozen: false })).toBe(
+      'Deine Pause gilt, bis du wieder „Ich spiele mit“ wählst.',
+    ));
   it('angemeldet: automatisch auch für die weiteren Monate', () =>
-    expect(switchHint({ status: 'active', frozen: false })).toMatch(/automatisch auch für jeden weiteren Monat/));
-  it('gesperrt: kein Hinweis (der Grund steht über dem Schalter)', () =>
+    expect(switchHint({ status: 'active', frozen: false })).toMatch(/auch in den folgenden Monaten automatisch dabei/));
+  it('gesperrt: kein Hinweis (der Grund steht über der Auswahl)', () =>
     expect(switchHint({ status: 'blocked', frozen: false })).toBeNull());
 });
