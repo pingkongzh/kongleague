@@ -56,7 +56,7 @@ const GUIDES = {
 };
 
 /** Anleitung in 3 Schritten, passend zum Browser. */
-function InstallGuide({ guide, onClose }) {
+function InstallGuide({ guide, beforeLogin, onClose }) {
   useHoldUpdate(true);
   // Mit der Escape-Taste schliessen; Seite dahinter nicht mitscrollen
   useEffect(() => {
@@ -114,15 +114,22 @@ function InstallGuide({ guide, onClose }) {
         </ol>
         {/* Die App vom Home-Bildschirm teilt am iPhone die Anmeldung nicht mit dem Browser */}
         {guide !== 'android' && (
-          <p className="mt-2 text-xs text-[#9CA3AF]">In der App meldest du dich dann einmal neu an.</p>
+          <p className="mt-2 text-xs text-[#9CA3AF]">
+            {beforeLogin
+              ? 'Danach meldest du dich direkt in der App an.'
+              : 'In der App meldest du dich dann einmal neu an.'}
+          </p>
         )}
       </div>
     </div>
   );
 }
 
-/** Schmale Zeile über „Meine Spiele“, nur am Handy im Browser (siehe appInstall.js). */
-export function InstallHint() {
+/**
+ * Schmale Zeile, nur am Handy im Browser (siehe appInstall.js). Schon auf der Anmeldeseite (`beforeLogin`), damit man
+ * sich am iPhone nur einmal anmeldet, und über „Meine Spiele“ für alle, die bereits angemeldet sind.
+ */
+export function InstallHint({ beforeLogin = false }) {
   const { visible, guide, install, dismiss } = useInstallHint();
   const [open, setOpen] = useState(false);
   if (!visible) return null;
@@ -132,7 +139,9 @@ export function InstallHint() {
         <img src="/icons/icon-192.png" alt="" className="h-10 w-10 shrink-0 rounded-xl border border-[#2B2F37]" />
         <div className="min-w-0 flex-1">
           <b className="block text-sm text-[#F3F4F6]">Als App aufs Handy</b>
-          <span className="block text-xs text-[#9CA3AF]">Startet ohne Browser</span>
+          <span className="block text-xs text-[#9CA3AF]">
+            {beforeLogin ? 'Am besten gleich jetzt' : 'Startet ohne Browser'}
+          </span>
         </div>
         <button
           type="button"
@@ -150,7 +159,7 @@ export function InstallHint() {
           ✕
         </button>
       </div>
-      {open && <InstallGuide guide={guide} onClose={() => setOpen(false)} />}
+      {open && <InstallGuide guide={guide} beforeLogin={beforeLogin} onClose={() => setOpen(false)} />}
     </>
   );
 }
