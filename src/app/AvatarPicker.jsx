@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { uploadOwnAvatar } from '../backend/avatar';
 import { PlayerAvatar } from '../components/PlayerAvatar';
+import { useHoldUpdate } from './appUpdate';
 import { Button, Notice } from './ui';
 
 /** Profilbild wählen (Kamera oder Galerie), zuschneiden und hochladen. */
@@ -9,10 +10,26 @@ export function AvatarPicker({ me, onDone, label = 'Bild auswählen' }) {
   const [preview, setPreview] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // Kamera und Galerie legen die App kurz in den Hintergrund: beim Zurückkehren nicht neu laden
+  const [choosing, setChoosing] = useState(false);
+  useHoldUpdate(choosing || busy);
+
+  useEffect(() => {
+    const el = input.current;
+    const onCancel = () => setChoosing(false);
+    el.addEventListener('cancel', onCancel);
+    return () => el.removeEventListener('cancel', onCancel);
+  }, []);
+
+  const choose = () => {
+    setChoosing(true);
+    input.current?.click();
+  };
 
   const pick = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = '';
+    setChoosing(false);
     if (!file) return;
     setError('');
     setBusy(true);
@@ -35,7 +52,7 @@ export function AvatarPicker({ me, onDone, label = 'Bild auswählen' }) {
         ) : (
           <PlayerAvatar player={me} sizeClass="h-16 w-16 text-lg" />
         )}
-        <Button variant={me.avatarUrl ? 'secondary' : 'primary'} disabled={busy} onClick={() => input.current?.click()}>
+        <Button variant={me.avatarUrl ? 'secondary' : 'primary'} disabled={busy} onClick={choose}>
           {busy ? 'Hochladen …' : label}
         </Button>
         <input ref={input} type="file" accept="image/*" className="hidden" onChange={pick} />

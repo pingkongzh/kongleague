@@ -14,6 +14,7 @@ import { LeagueStandingsTab } from '../features/league/LeagueStandingsTab';
 import { RecordLeagueMatchModal } from '../features/league/RecordLeagueMatchModal';
 import { getDaysRemainingInMonth } from '../lib/dates';
 import { AdminTab } from './AdminTab';
+import { useHoldUpdate } from './appUpdate';
 import { MonthTab, monthName } from './MonthTab';
 import { MonthPreviewTeaser, RegistrationStatus } from './MonthPreview';
 import { nextMonthPreview } from '../backend/nextMonthPreview';
@@ -158,6 +159,10 @@ export function MainScreen({ data }) {
   const [showInfo, setShowInfo] = useState(false);
   const [showSwitcher, setShowSwitcher] = useState(false);
   const [toast, setToast] = useState({ tone: '', text: '' });
+
+  // Offene Fenster nicht durch ein Update schliessen. Im Admin-Tab nie: Dort stehen
+  // angefangene Änderungen und temporäre PINs, die nach dem Neuladen weg wären.
+  useHoldUpdate(Boolean(recording || memberId || showProfile || showInfo || showSwitcher || tab === 'admin'));
 
   useEffect(() => {
     if (!toast.text) return undefined;

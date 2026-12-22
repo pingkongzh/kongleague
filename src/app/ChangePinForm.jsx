@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { changePin } from '../backend/auth';
+import { useHoldUpdate } from './appUpdate';
 import { Button, Label, Notice, PinInput } from './ui';
 
 /** Neuen PIN wählen, z. B. nach einem Reset durch einen Admin. */
@@ -8,6 +9,7 @@ export function ChangePinForm({ userId, onDone, submitLabel = 'PIN speichern' })
   const [repeat, setRepeat] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  useHoldUpdate(Boolean(pin || repeat || busy));
 
   const submit = async (e) => {
     e.preventDefault();

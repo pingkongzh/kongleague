@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { setParticipation } from '../backend/actions';
 import { monthPhase } from '../rules/deadlines';
+import { useHoldUpdate } from './appUpdate';
 import { Card, Notice } from './ui';
 import { MonthPreview } from './MonthPreview';
 import { nextMonthPreview } from '../backend/nextMonthPreview';
@@ -54,6 +55,7 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
   const [error, setError] = useState('');
   // Status aus der letzten Antwort der Datenbank, bis die Daten neu geladen sind
   const [savedStatus, setSavedStatus] = useState(null);
+  useHoldUpdate(busy);
   const now = new Date();
   const phase = season ? monthPhase(now, season.deadlines) : 'open';
   const frozen = phase === 'rosterFrozen' || phase === 'resultsLocked';
