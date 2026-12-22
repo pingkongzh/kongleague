@@ -154,10 +154,21 @@ export function notInLeagueText(me, { season, nextMonth, frozen = false }) {
 
 const isInLeague = (season, meId) => season.leagues.some((l) => l.playerIds.includes(meId));
 
-/** Begrüssung in „Meine Spiele“; null für alle, die gerade in einer Liga spielen. */
+/** Dank, sobald alle eigenen Spiele des laufenden Monats eingetragen sind (#16). */
+export function allEnteredText(me, { season, nextMonth }) {
+  const next = me.status === 'active' ? ` Am 1. ${nextMonth} siehst du hier deine neuen Spiele.` : '';
+  return {
+    title: `Danke, ${me.nickname}!`,
+    text: `Alle deine Spiele im ${monthName(season.month)} sind eingetragen.${next}`,
+  };
+}
+
+/** Text oben in „Meine Spiele“: Begrüssung oder Dank; null, solange man eigene Spiele offen hat. */
 function greetingFor({ me, season, activeSeason, nextMonth, phase }) {
   if (!season) return beforeStartText(me, nextMonth);
-  if (season.id !== activeSeason?.id || isInLeague(season, me.id)) return null;
+  if (season.id !== activeSeason?.id) return null;
+  if (allMyGamesEntered(season, me.id)) return allEnteredText(me, { season, nextMonth });
+  if (isInLeague(season, me.id)) return null;
   return notInLeagueText(me, { season, nextMonth, frozen: phase === 'rosterFrozen' || phase === 'resultsLocked' });
 }
 
@@ -313,17 +324,6 @@ export function MainScreen({ data }) {
 
         {(tab === 'matches' || tab === 'standings') && season && season.leagues.length === 0 && (
           <TooFewPlayers season={season} />
-        )}
-
-        {tab === 'matches' && allMyGamesEntered(season, me.id) && (
-          <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4">
-            <p className="text-lg leading-snug font-black text-emerald-200">
-              Danke! Alle deine Spiele im {monthName(season.month)} sind eingetragen.
-            </p>
-            <p className="mt-1 text-sm text-[#E5E7EB]">
-              Bitte kontrolliere die Resultate unten und warte auf die Einteilung für {nextMonth}.
-            </p>
-          </div>
         )}
 
         {tab === 'matches' && season && isInLeague(season, me.id) && (
