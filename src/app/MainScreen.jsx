@@ -19,6 +19,7 @@ import { useHoldUpdate } from './appUpdate';
 import { MonthTab, monthName } from './MonthTab';
 import { NextMonthCard } from './MonthPreview';
 import { nextMonthPreview } from '../backend/nextMonthPreview';
+import { FIRST_MONTH } from '../backend/groupPreview';
 import { ProfileModal } from './ProfileModal';
 import { TestBanner, TestPlayerSwitcher } from './TestPlayerSwitcher';
 import { Card, Notice } from './ui';
@@ -78,9 +79,6 @@ export function allMyGamesEntered(season, meId) {
   const mine = season.matches.filter((m) => m.player1Id === meId || m.player2Id === meId);
   return mine.length > 0 && mine.every((m) => m.score1 !== null && m.score2 !== null);
 }
-
-/** Erste Runde der Liga. */
-const FIRST_MONTH = { year: 2027, month: 1 };
 
 /**
  * Name des kommenden Monats, z. B. „Januar“ (läuft gerade Dezember). Den ersten Monat legt ein Admin

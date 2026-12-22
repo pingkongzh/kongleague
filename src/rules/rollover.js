@@ -34,6 +34,8 @@ import {
  *        Neueinsteiger und Rückkehrer; lastTier = Liga, in der ein Rückkehrer
  *        zuletzt gespielt hat (1 = oberste)
  * @param {string} [input.seed]  Startwert fürs Los, z. B. die Saison-ID
+ * @param {boolean} [input.assumeRequired]  nur für die Vorschau im laufenden Monat: Wer
+ *        seine Pflichtspiele noch nicht hat, steht in autoPaused, bleibt aber eingeteilt
  * @returns {{
  *   leagues: string[][],
  *   standings: object[][],
@@ -42,7 +44,7 @@ import {
  *   autoPaused: string[],
  * }}
  */
-export function planNextMonth({ leagues, matches, pausedIds = [], newPlayers = [], seed = '' }) {
+export function planNextMonth({ leagues, matches, pausedIds = [], newPlayers = [], seed = '', assumeRequired = false }) {
   const paused = new Set(pausedIds);
   const newcomers = newPlayers.filter((p) => !paused.has(p.id));
 
@@ -69,7 +71,7 @@ export function planNextMonth({ leagues, matches, pausedIds = [], newPlayers = [
         // Pflichtspiele (mögliche Spiele − 1) nicht erreicht → für den Folgemonat gesperrt
         if (!r.meetsRequired) {
           autoPaused.push(r.playerId);
-          return false;
+          return assumeRequired;
         }
         return true;
       })
@@ -82,7 +84,7 @@ export function planNextMonth({ leagues, matches, pausedIds = [], newPlayers = [
   const promotedFrom = new Map(); // Liga-Index → aufsteigender Spieler
   for (let i = 1; i < leagues.length; i += 1) {
     const stillIn = new Set(continuing[i]);
-    const up = standings[i].find((r) => stillIn.has(r.playerId) && r.meetsRequired);
+    const up = standings[i].find((r) => stillIn.has(r.playerId) && (r.meetsRequired || assumeRequired));
     if (up) promotedFrom.set(i, up.playerId);
   }
   const relegatedFrom = new Map();

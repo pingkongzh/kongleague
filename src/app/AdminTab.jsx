@@ -9,6 +9,7 @@ import { matchesMember } from '../backend/memberSearch';
 import { WhatsAppActionButton } from '../components/WhatsApp';
 import { formatPhone, toE164 } from '../lib/phone';
 import { STT_LEVEL_OPTIONS } from '../lib/constants';
+import { GroupPreview } from './GroupPreview';
 import { Button, Card, Notice, Select, TextInput } from './ui';
 
 function MemberRow({ player, status, isMe, onChanged, onMessage, onSelectMember }) {
@@ -640,6 +641,8 @@ export function AdminTab({
         onChanged={onChanged}
         onMessage={setMessage}
       />
+
+      <GroupPreview players={players} activeSeason={activeSeason} onSelectMember={onSelectMember} />
 
       <DisputedMatches
         disputed={disputedMatches}
