@@ -37,27 +37,18 @@ export function LeagueStandingsTab({
         const hasLower = idx < sortedLeagues.length - 1;
         const promotionIdx = hasUpper ? promotionCandidateIndex(rows) : -1;
 
-        const leagueMatches = (season.matches || []).filter(
-          (m) => m.leagueId === league.id,
-        );
-        const playedMatches = leagueMatches.filter(
-          (m) => m.score1 !== null && m.score2 !== null,
-        );
-        const openMatches = leagueMatches.filter(
-          (m) => m.score1 === null || m.score2 === null,
-        );
+        const leagueMatches = (season.matches || []).filter((m) => m.leagueId === league.id);
+        const playedMatches = leagueMatches.filter((m) => m.score1 !== null && m.score2 !== null);
+        const openMatches = leagueMatches.filter((m) => m.score1 === null || m.score2 === null);
 
-        const isMyLeague =
-          collapsibleMatches && league.playerIds.includes(currentUser.id);
+        const isMyLeague = collapsibleMatches && league.playerIds.includes(currentUser.id);
         const matchesOpen = !collapsibleMatches || openLeagueIds.has(league.id);
 
         return (
           <div
             key={league.id}
             className={`overflow-hidden rounded-2xl border bg-[#181A1E] ${
-              isMyLeague
-                ? 'border-[#DE754B]/70 ring-1 ring-[#DE754B]/30'
-                : 'border-[#24272D]'
+              isMyLeague ? 'border-[#DE754B]/70 ring-1 ring-[#DE754B]/30' : 'border-[#24272D]'
             }`}
           >
             <div className="flex items-center justify-between border-b border-[#24272D] bg-[#1D2025] px-3.5 py-2.5">
@@ -70,21 +61,15 @@ export function LeagueStandingsTab({
                 )}
               </span>
               <span className="text-[11px] text-[#8E95A2]">
-                {hasUpper ? '↑ Aufstieg' : ''} {hasUpper && hasLower ? '·' : ''}{' '}
-                {hasLower ? '↓ Abstieg' : ''}
+                {hasUpper ? '↑ Aufstieg' : ''} {hasUpper && hasLower ? '·' : ''} {hasLower ? '↓ Abstieg' : ''}
               </span>
             </div>
 
             <div className="divide-y divide-[#22252B]">
               {rows.map((r, pos) => {
-                const showMarkers =
-                  !markersAfterFirstResult || playedMatches.length > 0;
+                const showMarkers = !markersAfterFirstResult || playedMatches.length > 0;
                 const isPromotion = showMarkers && pos === promotionIdx;
-                const isRelegation =
-                  showMarkers &&
-                  hasLower &&
-                  pos === rows.length - 1 &&
-                  rows.length > 1;
+                const isRelegation = showMarkers && hasLower && pos === rows.length - 1 && rows.length > 1;
                 const isMe = r.playerId === currentUser.id;
 
                 return (
@@ -107,9 +92,7 @@ export function LeagueStandingsTab({
 
                       <button
                         type="button"
-                        onClick={() =>
-                          r.player && onSelectMember?.(r.player.id)
-                        }
+                        onClick={() => r.player && onSelectMember?.(r.player.id)}
                         className="flex min-w-0 items-center gap-2 text-left transition hover:opacity-85"
                       >
                         <PlayerAvatar
@@ -125,16 +108,8 @@ export function LeagueStandingsTab({
                             {r.player.sttClass}
                           </span>
                         )}
-                        {isPromotion && (
-                          <span className="text-[10px] font-black text-emerald-400">
-                            ↑
-                          </span>
-                        )}
-                        {isRelegation && (
-                          <span className="text-[10px] font-black text-rose-400">
-                            ↓
-                          </span>
-                        )}
+                        {isPromotion && <span className="text-[10px] font-black text-emerald-400">↑</span>}
+                        {isRelegation && <span className="text-[10px] font-black text-rose-400">↓</span>}
                       </button>
                     </div>
 
@@ -153,14 +128,9 @@ export function LeagueStandingsTab({
                       {!isMe && r.player && (
                         <WhatsAppActionButton
                           phone={r.player.phone}
-                          message={getContextWhatsAppMessage(
-                            'league_table',
-                            currentUser,
-                            r.player,
-                            {
-                              leagueName: league.name,
-                            },
-                          )}
+                          message={getContextWhatsAppMessage('league_table', currentUser, r.player, {
+                            leagueName: league.name,
+                          })}
                           label=""
                           compact
                           title={`${r.player.nickname} per WhatsApp anschreiben`}
@@ -180,8 +150,7 @@ export function LeagueStandingsTab({
                 className="flex w-full items-center justify-between border-t border-[#24272D] bg-[#14161A] px-3.5 py-2.5 text-[11px] font-bold text-[#9CA3AF] transition hover:text-[#F4ECC2]"
               >
                 <span>
-                  Partien: {openMatches.length} offen · {playedMatches.length}{' '}
-                  gespielt
+                  Partien: {openMatches.length} offen · {playedMatches.length} gespielt
                 </span>
                 <span aria-hidden="true" className="text-[#DE754B]">
                   {matchesOpen ? '▲' : '▼'}
@@ -195,10 +164,7 @@ export function LeagueStandingsTab({
                 <div>
                   <div className="mb-1.5 flex items-center justify-between text-[10px] font-black tracking-wider text-[#DE754B] uppercase">
                     <span>
-                      {season.status === 'completed'
-                        ? 'Nicht gespielt'
-                        : 'Offene Partien'}{' '}
-                      ({openMatches.length})
+                      {season.status === 'completed' ? 'Nicht gespielt' : 'Offene Partien'} ({openMatches.length})
                     </span>
                   </div>
 
@@ -231,9 +197,7 @@ export function LeagueStandingsTab({
                                   {p1?.nickname || 'Spieler 1'}
                                 </span>
                               </button>
-                              <span className="shrink-0 text-[10px] font-semibold text-[#6B7280]">
-                                vs.
-                              </span>
+                              <span className="shrink-0 text-[10px] font-semibold text-[#6B7280]">vs.</span>
                               <button
                                 type="button"
                                 onClick={() => p2 && onSelectMember?.(p2.id)}
@@ -299,9 +263,7 @@ export function LeagueStandingsTab({
                                   {p1?.nickname || 'Spieler 1'}
                                 </span>
                               </button>
-                              <span className="shrink-0 text-[10px] text-[#6B7280]">
-                                vs.
-                              </span>
+                              <span className="shrink-0 text-[10px] text-[#6B7280]">vs.</span>
                               <button
                                 type="button"
                                 onClick={() => p2 && onSelectMember?.(p2.id)}
