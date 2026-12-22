@@ -77,12 +77,14 @@ function SignedIn({ userId }) {
     return (
       <div className="mx-auto max-w-md space-y-4 px-4 py-10">
         <Card className="space-y-3">
-          <h1 className="text-sm font-black text-[#F4ECC2]">Profilbild hochladen</h1>
-          <p className="text-xs text-[#E5E7EB]">
-            Damit dich die anderen in der Halle erkennen, braucht jedes Mitglied ein Profilbild. Am
-            besten ein Foto, auf dem dein Gesicht gut zu sehen ist.
-          </p>
-          <AvatarPicker me={data.me} onDone={data.reload} />
+          <h1 className="text-sm font-black text-[#F4ECC2]">Foto von dir hochladen</h1>
+          <p className="text-sm font-bold text-[#F3F4F6]">Bitte lade ein Foto hoch, auf dem man dich klar erkennt.</p>
+          <p className="text-xs text-[#E5E7EB]">So erkennen wir uns in der Halle, und die Liga wird weniger anonym.</p>
+          <ul className="space-y-1 text-xs text-[#E5E7EB]">
+            <li>✅ Nur du auf dem Bild, dein Gesicht gut sichtbar</li>
+            <li>❌ Bitte kein Logo, Tier, Landschafts- oder Gruppenbild</li>
+          </ul>
+          <AvatarPicker me={data.me} label="Foto auswählen" onDone={data.reload} />
         </Card>
         {backendConfig.isDevProject && (
           <button
