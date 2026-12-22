@@ -3,24 +3,29 @@ import { allMyGamesEntered, beforeStartText, nextMonthName, notInLeagueText } fr
 import { nextMonthStatus } from './MonthPreview.jsx';
 
 describe('„Meine Spiele“ ohne Liga (#9)', () => {
-  const months = { month: 'Januar', nextMonth: 'Februar' };
-  it('mitten im Monat registriert: Einstieg im nächsten Monat', () =>
-    expect(notInLeagueText({ nickname: 'Spony', status: 'active' }, months)).toEqual({
-      title: 'Willkommen, Spony!',
-      text: 'Der Januar läuft schon. Im Februar steigst du automatisch ein und findest hier deine Spiele.',
-    }));
-  it('diesen Monat gibt es keine Liga: ohne „läuft schon“', () =>
-    expect(notInLeagueText({ nickname: 'X', status: 'active' }, { ...months, month: null }).text).toMatch(
-      /^Im Februar/,
-    ));
-  it('pausiert oder gesperrt', () => {
-    expect(notInLeagueText({ nickname: 'X', status: 'paused' }, months).text).toBe(
-      'Diesen Monat spielst du nicht mit.',
+  const season = { month: '2027-01-01', leagues: [{ playerIds: [] }] };
+  const text = (status, o = {}, createdAt = '2026-12-10T12:00:00Z') =>
+    notInLeagueText({ nickname: 'Spony', status, createdAt }, { season, nextMonth: 'Februar', ...o })?.text;
+  const NEW = '2027-01-15T12:00:00Z';
+  it('mitten im Monat registriert: Einstieg im nächsten Monat', () => {
+    expect(text('active', {}, NEW)).toBe(
+      'Der Januar läuft schon. Im Februar steigst du automatisch ein und findest hier deine Spiele.',
     );
-    expect(notInLeagueText({ nickname: 'X', status: 'blocked' }, months).text).toMatch(/gesperrt, weil/);
+    expect(text('active', { season: { ...season, leagues: [] } }, NEW)).toMatch(/^Im Februar/);
   });
-  it('ausgeschlossen: keine Begrüssung', () =>
-    expect(notInLeagueText({ nickname: 'X', status: 'excluded' }, months)).toBeNull());
+  it('mitten im Monat registriert und pausiert: hat im Januar nicht pausiert', () =>
+    expect(text('paused', {}, NEW)).toBe('Der Januar läuft schon. Willst du im Februar mitspielen?'));
+  it('pausiert: Monatsname und Frage', () =>
+    expect(text('paused')).toBe('Du hast im Januar pausiert. Willst du im Februar wieder mitspielen?'));
+  it('gesperrt: Monatsnamen und Frage', () =>
+    expect(text('blocked')).toBe(
+      'Du bist im Januar gesperrt, weil du im Dezember deine Pflichtspiele nicht erreicht hast. Willst du im Februar wieder mitspielen?',
+    ));
+  it('nach dem Anmeldeschluss keine Frage mehr', () =>
+    expect(text('paused', { frozen: true })).toBe('Du hast im Januar pausiert.'));
+  it('nach Pause oder Sperre wieder angemeldet', () =>
+    expect(text('active')).toBe('Im Februar steigst du wieder ein und findest hier deine Spiele.'));
+  it('ausgeschlossen: keine Begrüssung', () => expect(text('excluded')).toBeUndefined());
 });
 
 describe('vor dem ersten Monat', () => {
@@ -31,8 +36,10 @@ describe('vor dem ersten Monat', () => {
       'Im Januar geht es los. Dann findest du hier die Tabelle.',
     );
   });
-  it('wer pausiert, bekommt keine Spiele versprochen', () =>
-    expect(beforeStartText({ nickname: 'X', status: 'paused' }, 'Januar').text).toBe('Im Januar geht es los.'));
+  it('wer pausiert, wird gefragt', () =>
+    expect(beforeStartText({ nickname: 'X', status: 'paused' }, 'Januar').text).toBe(
+      'Im Januar geht es los. Willst du mitspielen?',
+    ));
   it('am 1. Januar 2027 vor dem Start heisst es noch Januar', () => {
     expect(nextMonthName(null, new Date(2026, 11, 22))).toBe('Januar');
     expect(nextMonthName(null, new Date(2027, 0, 1, 9))).toBe('Januar');

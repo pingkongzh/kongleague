@@ -109,42 +109,54 @@ function TooFewPlayers({ season }) {
 
 /** Vor dem ersten Monat: Begrüssung, je nach Tab mit dem, was dort später steht. */
 export function beforeStartText(me, nextMonth, content = 'deine Spiele') {
-  const joins = me.status === 'active' || content !== 'deine Spiele';
-  return {
-    title: `Willkommen, ${me.nickname}!`,
-    text: `Im ${nextMonth} geht es los.${joins ? ` Dann findest du hier ${content}.` : ''}`,
-  };
+  const start = `Im ${nextMonth} geht es los.`;
+  const paused = me.status === 'paused' || me.status === 'blocked';
+  let next = ` Dann findest du hier ${content}.`;
+  if (content === 'deine Spiele' && me.status !== 'active') next = paused ? ' Willst du mitspielen?' : '';
+  return { title: `Willkommen, ${me.nickname}!`, text: start + next };
 }
 
 /**
- * „Meine Spiele“ für alle, die im laufenden Monat keiner Liga zugeteilt sind (#9):
- * Wer sich mitten im Monat registriert, sieht, ab wann es losgeht.
- * month: laufender Monat, null wenn es diesen Monat keine Liga gibt.
+ * „Meine Spiele“ für alle, die im laufenden Monat keiner Liga zugeteilt sind (#9).
+ * season: laufender Monat, frozen: Anmeldeschluss vorbei (dann keine Frage mehr, ob man mitspielen will).
  */
-export function notInLeagueText(me, { month, nextMonth }) {
+export function notInLeagueText(me, { season, nextMonth, frozen = false }) {
   if (me.status === 'excluded') return null;
-  if (me.status === 'active') {
+  const month = monthName(season.month);
+  const hasLeagues = season.leagues.length > 0;
+  const [year, m] = season.month.split('-').map(Number);
+  const isNew = new Date(me.createdAt) >= new Date(year, m - 1, 1); // erst in diesem Monat registriert
+  const running = hasLeagues ? `Der ${month} läuft schon.` : '';
+  const join = (...parts) => parts.filter(Boolean).join(' ');
+
+  if (isNew) {
     return {
       title: `Willkommen, ${me.nickname}!`,
-      text: `${month ? `Der ${month} läuft schon. ` : ''}Im ${nextMonth} steigst du automatisch ein und findest hier deine Spiele.`,
+      text:
+        me.status === 'active'
+          ? join(running, `Im ${nextMonth} steigst du automatisch ein und findest hier deine Spiele.`)
+          : join(running, !frozen && `Willst du im ${nextMonth} mitspielen?`) ||
+            `Im ${nextMonth} spielst du nicht mit.`,
     };
   }
-  return {
-    title: `Hoi ${me.nickname}`,
-    text:
-      me.status === 'blocked'
-        ? 'Du bist diesen Monat gesperrt, weil du im Vormonat deine Pflichtspiele nicht erreicht hast.'
-        : 'Diesen Monat spielst du nicht mit.',
-  };
+  const title = `Hoi ${me.nickname}`;
+  if (me.status === 'active') {
+    return { title, text: `Im ${nextMonth} steigst du wieder ein und findest hier deine Spiele.` };
+  }
+  const reason =
+    me.status === 'blocked'
+      ? `Du bist im ${month} gesperrt, weil du im ${monthName(season.month, -1)} deine Pflichtspiele nicht erreicht hast.`
+      : `Du hast im ${month} pausiert.`;
+  return { title, text: join(reason, !frozen && `Willst du im ${nextMonth} wieder mitspielen?`) };
 }
 
 const isInLeague = (season, meId) => season.leagues.some((l) => l.playerIds.includes(meId));
 
 /** Begrüssung in „Meine Spiele“; null für alle, die gerade in einer Liga spielen. */
-function greetingFor({ me, season, activeSeason, nextMonth }) {
+function greetingFor({ me, season, activeSeason, nextMonth, phase }) {
   if (!season) return beforeStartText(me, nextMonth);
   if (season.id !== activeSeason?.id || isInLeague(season, me.id)) return null;
-  return notInLeagueText(me, { month: season.leagues.length > 0 ? monthName(season.month) : null, nextMonth });
+  return notInLeagueText(me, { season, nextMonth, frozen: phase === 'rosterFrozen' || phase === 'resultsLocked' });
 }
 
 /** Tab „Tabelle“ vor dem ersten Monat. */
@@ -181,6 +193,7 @@ export function MainScreen({ data }) {
   const isAdmin = me.role === 'admin';
   const daysRemaining = getDaysRemainingInMonth();
   const nextMonth = nextMonthName(activeSeason);
+  const phase = activeSeason ? monthPhase(new Date(), activeSeason.deadlines) : 'open';
   const tabs = [
     { id: 'matches', label: 'Meine Spiele' },
     { id: 'standings', label: 'Tabelle' },
@@ -278,10 +291,10 @@ export function MainScreen({ data }) {
 
         {tab === 'matches' && (
           <NextMonthCard
-            greeting={greetingFor({ me, season, activeSeason, nextMonth })}
+            greeting={greetingFor({ me, season, activeSeason, nextMonth, phase })}
             me={me}
             preview={nextMonthPreview(players, me)}
-            phase={activeSeason ? monthPhase(new Date(), activeSeason.deadlines) : 'open'}
+            phase={phase}
             nextMonth={nextMonth}
             onOpen={() => setTab('month')}
           />
