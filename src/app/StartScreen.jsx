@@ -9,7 +9,7 @@ const TRIP = [
   ['Abflug', 'Monatlich'],
 ];
 
-const PICTURE = 'absolute inset-0 h-full w-full object-cover object-top short:object-[50%_25%]';
+const PICTURE = 'absolute inset-0 h-full w-full object-cover object-top short:object-[50%_-36px]';
 const FRAME_MS = 1000 / 30;
 
 function loadImage(src) {
@@ -74,6 +74,24 @@ function FlyingKong() {
   );
 }
 
+/**
+ * Farbe des Himmels am oberen Rand. iOS 26 färbt die Statusleiste mit der Hintergrundfarbe der Seite (gleiche Farbe
+ * im `bg-[…]` unten), ältere Safari-Versionen und Android nehmen `theme-color`.
+ */
+const SKY = '#1B1B27';
+
+function useSkyStatusBar() {
+  useEffect(() => {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (!meta) return undefined;
+    const before = meta.content;
+    meta.content = SKY;
+    return () => {
+      meta.content = before;
+    };
+  }, []);
+}
+
 /** Solange die Startseite offen ist, lässt sich die Seite nicht scrollen und federt nicht nach. */
 function useNoScroll() {
   useEffect(() => {
@@ -94,10 +112,13 @@ function useNoScroll() {
  */
 export function StartScreen({ onLogin, onRegister, onShowInfo }) {
   useNoScroll();
+  useSkyStatusBar();
 
   return (
-    <div className="fixed inset-0 mx-auto flex max-w-md touch-pinch-zoom flex-col justify-end overflow-hidden bg-[#0C0D10]">
+    <div className="fixed inset-0 mx-auto flex max-w-md touch-pinch-zoom flex-col justify-end overflow-hidden bg-[#1B1B27]">
       <FlyingKong />
+      {/* Der Himmel läuft oben in die Farbe der Statusleiste (SKY) aus, sonst wirkt das Bild dort abgeschnitten */}
+      <div className="absolute inset-x-0 top-0 h-32 bg-linear-to-b from-[#1B1B27] via-[#1B1B27]/45 to-transparent short:h-16" />
       <div className="absolute inset-x-0 bottom-0 h-40 bg-linear-to-b from-transparent via-[#060708]/60 to-[#060708]/85" />
 
       <div className="relative px-6 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">
