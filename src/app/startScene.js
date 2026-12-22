@@ -5,7 +5,7 @@ export const SCENE = { width: 1170, height: 2532 };
 /** Lage des freigestellten Fliegers (`flieger.webp`) in der Vorlage. */
 const PLANE = { x: 180, y: 370, width: 900, height: 540 };
 /** Bereich, in dem sich etwas bewegt; nur er wird neu gezeichnet. */
-const MOVING = { y: 330, height: 760 };
+const MOVING = { y: 330, height: 900 };
 const PIVOT = { x: 640, y: 740 };
 const TAU = Math.PI * 2;
 
@@ -20,39 +20,39 @@ const TAIL = [
   [264, 804, -40, 880],
 ];
 const UPPER = [
-  [650, 641, 450, 668],
-  [620, 642, 455, 716],
-  [600, 646, 460, 726],
+  [650, 641, 70, 672],
+  [620, 642, 20, 712],
+  [600, 646, 110, 742],
   [780, 624, 565, 716],
   [800, 620, 610, 712],
   [760, 628, 655, 704],
-  [1050, 568, 830, 646],
+  [1050, 568, 700, 668],
   [930, 595, 812, 682],
   [1050, 568, 760, 630],
 ];
 const LOWER = [
-  [440, 896, 53, 993],
-  [420, 895, 125, 975],
-  [480, 893, 113, 989],
-  [500, 892, 192, 976],
-  [520, 890, 93, 1024],
-  [560, 886, 254, 997],
-  [580, 884, 310, 995],
-  [600, 882, 342, 984],
-  [580, 884, 363, 981],
-  [660, 874, 410, 972],
-  [670, 872, 425, 942],
-  [690, 870, 433, 984],
-  [710, 866, 455, 965],
-  [730, 864, 508, 921],
-  [750, 860, 530, 916],
-  [770, 857, 550, 935],
-  [790, 853, 610, 922],
-  [810, 850, 607, 930],
-  [845, 845, 625, 945],
-  [850, 848, 680, 936],
-  [1010, 816, 820, 852],
-  [1032, 808, 850, 846],
+  [440, 896, -218, 1037],
+  [420, 895, -82, 1011],
+  [480, 893, -144, 1032],
+  [500, 892, -24, 1014],
+  [520, 890, -206, 1084],
+  [560, 886, 40, 1047],
+  [580, 884, 121, 1045],
+  [600, 882, 161, 1030],
+  [580, 884, 211, 1025],
+  [660, 874, 235, 1016],
+  [670, 872, 254, 974],
+  [690, 870, 253, 1035],
+  [710, 866, 276, 1010],
+  [730, 864, 353, 947],
+  [750, 860, 376, 941],
+  [770, 857, 396, 970],
+  [790, 853, 484, 953],
+  [810, 850, 465, 966],
+  [845, 845, 471, 990],
+  [850, 848, 561, 976],
+  [1010, 816, 687, 868],
+  [1032, 808, 723, 863],
 ];
 
 const strand =
@@ -64,7 +64,7 @@ const strand =
     y1,
     sag,
     // Kurze Fäden schlagen weniger aus als lange
-    amplitude: amplitude * Math.min(1, Math.hypot(x1 - x0, y1 - y0) / 260),
+    amplitude: amplitude * Math.min(1.5, Math.hypot(x1 - x0, y1 - y0) / 300),
     phase: (i * 2.4) % TAU,
     beat: i % 3,
     warm: i % 4 === 1,
@@ -75,7 +75,7 @@ const strand =
 const STRANDS = [...TAIL.map(strand(0.09, 11, 0.12)), ...UPPER.map(strand(0.11, 5)), ...LOWER.map(strand(0.1, 15))];
 
 /** Punkte eines Fadens zur Zeit t (Sekunden): am Ansatz fest, zum Ende hin immer beweglicher. */
-export function strandPoints(s, t, steps = 14) {
+export function strandPoints(s, t, steps = 20) {
   const dx = s.x1 - s.x0;
   const dy = s.y1 - s.y0;
   const length = Math.hypot(dx, dy);
@@ -213,6 +213,6 @@ export function drawScene(ctx, plane, t) {
   ctx.drawImage(plane, PLANE.x, PLANE.y, PLANE.width, PLANE.height);
   drawPropeller(ctx, t);
   drawn.forEach((points, i) => {
-    if (i % 3 === 0) drawSparkle(ctx, points[5 + (i % 7)], 15 * Math.sin(TAU * (t / 2 + i * 0.29)));
+    if (i % 3 === 0) drawSparkle(ctx, points[6 + (i % 11)], 15 * Math.sin(TAU * (t / 2 + i * 0.29)));
   });
 }

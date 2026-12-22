@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import planeImage from './assets/flieger.webp';
 import startImage from './assets/startbild.webp';
 import { SCENE, drawScene } from './startScene';
@@ -23,47 +23,65 @@ function Ball() {
 const PICTURE = 'absolute inset-0 h-full w-full object-cover object-top';
 const FRAME_MS = 1000 / 30;
 
-/** Fliegender Kong über dem Hintergrund. Wer am Handy „Bewegung reduzieren“ eingestellt hat, sieht ihn still. */
+function loadImage(src) {
+  const image = new Image();
+  image.src = src;
+  return image.decode().then(() => image);
+}
+
+/**
+ * Kong im Doppeldecker. Hintergrund und Flieger erscheinen zusammen, sobald beide geladen sind.
+ * Wer am Handy „Bewegung reduzieren“ eingestellt hat, sieht das Bild still.
+ */
 function FlyingKong() {
   const ref = useRef(null);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     const ctx = ref.current.getContext('2d');
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const plane = new Image();
+    let stopped = false;
     let request = 0;
-    let start = null;
-    let last = -Infinity;
 
-    const frame = (now) => {
-      start ??= now;
-      if (now - last >= FRAME_MS - 2) {
-        last = now;
-        drawScene(ctx, plane, (now - start) / 1000);
-      }
-      request = window.requestAnimationFrame(frame);
-    };
-    plane.onload = () => {
-      if (still) drawScene(ctx, plane, 0);
-      else request = window.requestAnimationFrame(frame);
-    };
-    plane.src = planeImage;
+    Promise.all([loadImage(planeImage), loadImage(startImage)])
+      .then(([plane]) => {
+        if (stopped) return;
+        drawScene(ctx, plane, 0);
+        setReady(true);
+        if (still) return;
+        let start = null;
+        let last = -Infinity;
+        const frame = (now) => {
+          start ??= now;
+          if (now - last >= FRAME_MS - 2) {
+            last = now;
+            drawScene(ctx, plane, (now - start) / 1000);
+          }
+          request = window.requestAnimationFrame(frame);
+        };
+        request = window.requestAnimationFrame(frame);
+      })
+      // Ohne Bild bleibt der dunkle Hintergrund, die Knöpfe funktionieren trotzdem
+      .catch(() => {});
 
     return () => {
-      plane.onload = null;
+      stopped = true;
       window.cancelAnimationFrame(request);
     };
   }, []);
 
   return (
-    <canvas
-      ref={ref}
-      width={1000}
-      height={Math.round((1000 * SCENE.height) / SCENE.width)}
-      role="img"
-      aria-label="Gorilla Kong fliegt im Sonnenuntergang einen Doppeldecker"
-      className={PICTURE}
-    />
+    <div className={`absolute inset-0 transition-opacity duration-300 ${ready ? 'opacity-100' : 'opacity-0'}`}>
+      <img src={startImage} alt="" className={PICTURE} />
+      <canvas
+        ref={ref}
+        width={1000}
+        height={Math.round((1000 * SCENE.height) / SCENE.width)}
+        role="img"
+        aria-label="Gorilla Kong fliegt im Sonnenuntergang einen Doppeldecker"
+        className={PICTURE}
+      />
+    </div>
   );
 }
 
@@ -71,7 +89,6 @@ function FlyingKong() {
 export function StartScreen({ onLogin, onRegister, onShowInfo }) {
   return (
     <div className="relative mx-auto flex min-h-svh max-w-md flex-col justify-end overflow-hidden bg-[#0C0D10]">
-      <img src={startImage} alt="" className={PICTURE} />
       <FlyingKong />
       <div className="absolute inset-x-0 bottom-0 h-40 bg-linear-to-b from-transparent via-[#060708]/60 to-[#060708]/85" />
 
