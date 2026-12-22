@@ -1,11 +1,17 @@
 // Bewegtes Startbild: Der Flieger schwebt, der Propeller dreht, die silbernen Fäden flattern im Fahrtwind.
-// Alle Masse in Pixeln der Vorlage (1170 × 2532); der Hintergrund ohne Flieger ist `startbild.webp`.
+// Alle Masse in Pixeln der Vorlage (1170 × 2532); der Hintergrund ohne Flieger und Ballone ist `startbild.webp`.
 
 export const SCENE = { width: 1170, height: 2532 };
 /** Lage des freigestellten Fliegers (`flieger.webp`) in der Vorlage. */
 const PLANE = { x: 180, y: 370, width: 900, height: 540 };
 /** Bereich, in dem sich etwas bewegt; nur er wird neu gezeichnet. */
 const MOVING = { y: 330, height: 900 };
+/** Ballone (`ballone.webp`, nebeneinander): Ecke oben links in der Vorlage, dazu die Seile zwischen Hülle und Korb. */
+const BALLOON = { width: 110, height: 160 };
+const BALLOONS = [
+  { x: 101, y: 188, ropes: { x: 155, top: 292, bottom: 317, spread: 9 } },
+  { x: 977, y: 119, ropes: { x: 1032, top: 218, bottom: 236, spread: 6 } },
+];
 const PIVOT = { x: 640, y: 740 };
 const TAU = Math.PI * 2;
 
@@ -195,11 +201,29 @@ function drawPropeller(ctx, t) {
   });
 }
 
-/** Zeichnet den Flieger zur Zeit t in ein Canvas im Seitenverhältnis der Vorlage. */
-export function drawScene(ctx, plane, t) {
+/** Die Ballone stehen still, liegen aber vor dem Himmel, damit sie beim Verschieben des Hintergrunds im Bild bleiben. */
+function drawBalloons(ctx, image) {
+  const { width, height } = BALLOON;
+  ctx.strokeStyle = 'rgba(92, 64, 40, 0.9)';
+  ctx.lineWidth = 2;
+  BALLOONS.forEach(({ x, y, ropes }, i) => {
+    ctx.clearRect(x, y, width, height);
+    ctx.beginPath();
+    for (const side of [-1, 1]) {
+      ctx.moveTo(ropes.x + side * ropes.spread, ropes.top);
+      ctx.lineTo(ropes.x + side * ropes.spread, ropes.bottom);
+    }
+    ctx.stroke();
+    ctx.drawImage(image, i * width, 0, width, height, x, y, width, height);
+  });
+}
+
+/** Zeichnet Flieger und Ballone zur Zeit t in ein Canvas im Seitenverhältnis der Vorlage. */
+export function drawScene(ctx, { plane, balloons }, t) {
   const scale = ctx.canvas.width / SCENE.width;
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   ctx.clearRect(0, MOVING.y, SCENE.width, MOVING.height);
+  drawBalloons(ctx, balloons);
   drawWind(ctx, t);
 
   // Schweben: auf und ab, dazu ein leichtes Wippen

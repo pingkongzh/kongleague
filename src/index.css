@@ -12,4 +12,5 @@
 }
 
 /* Niedrige Bildschirme, z. B. kleine iPhones mit eingeblendeter Browserleiste */
-@custom-variant short (@media (max-height: 620px));
+@custom-variant medium (@media (max-height: 780px));
+@custom-variant short (@media (max-height: 680px));
