@@ -25,9 +25,11 @@ export function LeagueMatchesTab({
   // Optional (neue App): pro Spieler nur Nickname und Level, Namen öffnen das Profil
   compactPlayers = false,
   onSelectMember,
-  // Optional (neue App): Titel für alle, die in diesem Monat in keiner Liga sind.
-  // Statt einer leeren Liste steht dann nur dieser Titel mit dem Link zu allen Ligen.
-  titleWithoutOwn = '',
+  // Optional (neue App): Monatsname für den Titel, z. B. „Deine Spiele im Januar“
+  monthName = '',
+  // Optional (neue App): false für alle, die in diesem Monat in keiner Liga sind.
+  // Statt einer leeren Liste steht dann nur der Titel mit dem Link zu allen Ligen.
+  inLeague = true,
 }) {
   const [showAllLeagues, setShowAllLeagues] = useState(false);
 
@@ -50,14 +52,9 @@ export function LeagueMatchesTab({
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <span className="text-xs font-bold text-[#9CA3AF]">
-          {titleWithoutOwn && !showAllLeagues ? (
-            titleWithoutOwn
-          ) : (
-            <>
-              {showAllLeagues ? 'Alle Spiele im Monat' : 'Deine Liga-Spiele'} (
-              {visibleMatches.length})
-            </>
-          )}
+          {monthName
+            ? `${showAllLeagues ? 'Alle Spiele' : inLeague ? 'Deine Spiele' : 'Spiele'} im ${monthName}`
+            : `${showAllLeagues ? 'Alle Spiele im Monat' : 'Deine Liga-Spiele'} (${visibleMatches.length})`}
         </span>
         <button
           type="button"
@@ -65,15 +62,15 @@ export function LeagueMatchesTab({
           className="text-xs font-bold text-[#DE754B] underline"
         >
           {showAllLeagues
-            ? titleWithoutOwn
-              ? 'Ausblenden'
-              : 'Nur meine Spiele'
+            ? inLeague
+              ? 'Nur meine Spiele'
+              : 'Ausblenden'
             : 'Alle Ligen zeigen'}
         </button>
       </div>
 
       {visibleMatches.length === 0 &&
-      titleWithoutOwn &&
+      !inLeague &&
       !showAllLeagues ? null : visibleMatches.length === 0 ? (
         <div className="rounded-2xl border border-[#24272D] bg-[#181A1E] p-5 text-center text-xs text-[#9CA3AF]">
           Keine Liga-Spiele in dieser Ansicht vorhanden.
@@ -173,14 +170,14 @@ export function LeagueMatchesTab({
                     )}
                   </div>
 
-                  <div className="shrink-0 rounded-xl bg-[#111215] px-3 py-1.5 text-center ring-1 ring-[#2A2D35]">
+                  <div className="flex h-9 shrink-0 items-center justify-center rounded-xl bg-[#111215] px-3 leading-none ring-1 ring-[#2A2D35]">
                     {isPlayed ? (
-                      <span className="text-sm font-black tracking-wider text-[#F4ECC2]">
+                      <span className="-mr-[0.05em] text-sm leading-none font-black tracking-wider text-[#F4ECC2]">
                         {m.score1} : {m.score2}
                       </span>
                     ) : (
-                      <span className="text-xs font-bold text-[#6B7280]">
-                        vs
+                      <span className="text-xs leading-none font-bold text-[#6B7280]">
+                        VS
                       </span>
                     )}
                   </div>
@@ -287,7 +284,7 @@ export function LeagueMatchesTab({
 function MatchPlayer({ player, season, onSelectMember, alignRight = false }) {
   if (!player) return null;
   const name = (
-    <span className="truncate text-sm font-extrabold text-[#F3F4F6] underline decoration-[#DE754B]/45 underline-offset-2">
+    <span className="max-w-full truncate text-sm font-extrabold text-[#F3F4F6] underline decoration-[#DE754B]/45 underline-offset-2">
       {player.nickname}
     </span>
   );

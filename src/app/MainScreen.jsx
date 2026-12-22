@@ -338,7 +338,8 @@ export function MainScreen({ data }) {
             onDispute={dispute}
             compactPlayers
             onSelectMember={setMemberId}
-            titleWithoutOwn={isInLeague(season, me.id) ? '' : `Spiele im ${monthName(season.month)}`}
+            monthName={monthName(season.month)}
+            inLeague={isInLeague(season, me.id)}
           />
         )}
 
