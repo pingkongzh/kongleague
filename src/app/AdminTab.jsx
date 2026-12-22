@@ -5,6 +5,7 @@ import { resetPin } from '../backend/auth';
 import { adminRemoveAvatar } from '../backend/avatar';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { MEMBER_STATUS, memberStatus } from '../backend/memberStatus';
+import { matchesMember } from '../backend/memberSearch';
 import { WhatsAppActionButton } from '../components/WhatsApp';
 import { formatPhone, toE164 } from '../lib/phone';
 import { STT_LEVEL_OPTIONS } from '../lib/constants';
@@ -614,15 +615,18 @@ export function AdminTab({
 }) {
   const [message, setMessage] = useState({ tone: '', text: '' });
   const [filter, setFilter] = useState('alle');
+  const [query, setQuery] = useState('');
   const statusById = Object.fromEntries(players.map((p) => [p.id, memberStatus(p, activeMemberIds)]));
-  const counts = players.reduce(
+  // Die Zahlen an den Status-Knöpfen zählen nur die Treffer der Suche
+  const found = players.filter((p) => matchesMember(p, query));
+  const counts = found.reduce(
     (acc, p) => ({
       ...acc,
       [statusById[p.id]]: (acc[statusById[p.id]] || 0) + 1,
     }),
     {},
   );
-  const visible = filter === 'alle' ? players : players.filter((p) => statusById[p.id] === filter);
+  const visible = filter === 'alle' ? found : found.filter((p) => statusById[p.id] === filter);
   const activeCount = players.filter((p) => p.status === 'active').length;
 
   return (
@@ -647,6 +651,30 @@ export function AdminTab({
 
       <Card>
         <div className="text-xs font-black tracking-wide text-[#DE754B] uppercase">Mitglieder ({players.length})</div>
+        <div className="relative mt-3">
+          <TextInput
+            type="text"
+            inputMode="search"
+            enterKeyHint="search"
+            autoComplete="off"
+            autoCorrect="off"
+            aria-label="Mitglied suchen"
+            placeholder="Name oder Nummer suchen"
+            className="pr-11"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          {query && (
+            <button
+              type="button"
+              onClick={() => setQuery('')}
+              aria-label="Suche löschen"
+              className="absolute inset-y-0 right-0 w-11 text-lg font-black text-[#8E95A2] hover:text-[#F4ECC2]"
+            >
+              ×
+            </button>
+          )}
+        </div>
         <div className="mt-2 flex flex-wrap gap-1.5">
           {['alle', 'dabei', 'offen', 'pausiert', 'gesperrt', 'ausgeschlossen'].map((f) => (
             <button
@@ -659,11 +687,16 @@ export function AdminTab({
                   : 'bg-[#14161A] text-[#9CA3AF] ring-1 ring-[#2B2F37] hover:text-[#F4ECC2]'
               }`}
             >
-              {f === 'alle' ? 'Alle' : MEMBER_STATUS[f].label} ({f === 'alle' ? players.length : counts[f] || 0})
+              {f === 'alle' ? 'Alle' : MEMBER_STATUS[f].label} ({f === 'alle' ? found.length : counts[f] || 0})
             </button>
           ))}
         </div>
-        {visible.length === 0 && <p className="mt-3 text-xs text-[#8E95A2]">Niemand mit diesem Status.</p>}
+        {visible.length === 0 && (
+          <p className="mt-3 text-xs text-[#8E95A2]">
+            {query.trim() ? 'Niemand gefunden.' : 'Niemand mit diesem Status.'}
+            {found.length > 0 && query.trim() && ' Mit anderem Status gibt es Treffer.'}
+          </p>
+        )}
         <ul className="divide-y divide-[#24272D]">
           {visible.map((p) => (
             <MemberRow

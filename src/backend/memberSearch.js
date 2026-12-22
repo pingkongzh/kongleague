@@ -1,0 +1,25 @@
+// Suche in der Mitgliederliste der Admins: nach Nickname oder Telefonnummer.
+
+// Ohne Unterschied von Gross-/Kleinschreibung und Akzenten («jerome» findet «Jérôme»)
+const plain = (text) =>
+  (text || '')
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .trim();
+
+/** Nummer in beiden üblichen Schreibweisen: 0041791234567 und 0791234567. */
+const phoneForms = (phone) => {
+  const digits = (phone || '').replace(/\D/g, '');
+  return [`00${digits}`, digits.replace(/^41/, '0')];
+};
+
+export function matchesMember(player, query) {
+  const text = plain(query);
+  if (!text) return true;
+  if (plain(player.nickname).includes(text)) return true;
+  // Erst ab 3 Ziffern in den Nummern suchen, sonst trifft fast jede zu
+  if (!/^[\d\s+()/.-]+$/.test(text)) return false;
+  const digits = text.replace(/\D/g, '');
+  return digits.length >= 3 && phoneForms(player.phone).some((form) => form.includes(digits));
+}
