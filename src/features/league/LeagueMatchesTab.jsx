@@ -26,7 +26,8 @@ export function LeagueMatchesTab({
   compactPlayers = false,
   onSelectMember,
   // Optional (neue App): eigener Titel, z. B. „Deine Spiele im Januar“; dann nur die
-  // eigenen Partien, ohne Umschalten auf alle Ligen.
+  // eigenen Partien ohne Resultat, ohne Umschalten auf alle Ligen. Die gespielten
+  // zeigt dort OwnResults (src/app/RecentResults.jsx) in kompakten Zeilen.
   title = '',
 }) {
   const [showAllLeagues, setShowAllLeagues] = useState(false);
@@ -34,9 +35,11 @@ export function LeagueMatchesTab({
   const visibleMatches = useMemo(() => {
     if (showAllLeagues) return season.matches;
     return season.matches.filter(
-      (m) => m.player1Id === currentUser.id || m.player2Id === currentUser.id,
+      (m) =>
+        (m.player1Id === currentUser.id || m.player2Id === currentUser.id) &&
+        !(title && m.score1 !== null && m.score2 !== null),
     );
-  }, [season, currentUser.id, showAllLeagues]);
+  }, [season, currentUser.id, showAllLeagues, title]);
 
   const leaguesById = useMemo(() => {
     const map = {};
@@ -66,7 +69,8 @@ export function LeagueMatchesTab({
         </div>
       )}
 
-      {visibleMatches.length === 0 ? (
+      {visibleMatches.length === 0 && title ? null : visibleMatches.length ===
+        0 ? (
         <div className="rounded-2xl border border-[#24272D] bg-[#181A1E] p-5 text-center text-xs text-[#9CA3AF]">
           Keine Liga-Spiele in dieser Ansicht vorhanden.
         </div>

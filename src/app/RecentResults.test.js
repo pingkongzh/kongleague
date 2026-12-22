@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { RecentResults, recentResults, timeAgo } from './RecentResults.jsx';
+import { OwnResults, RecentResults, recentResults, timeAgo } from './RecentResults.jsx';
 
 const match = (id, day, score1 = 3, score2 = 1) => ({
   id,
@@ -53,4 +53,35 @@ describe('Zeitangabe', () => {
   it('Tag mit Zeitumstellung', () =>
     expect(timeAgo('2027-03-27T12:00:00+01:00', new Date('2027-03-28T14:00:00+02:00'))).toBe('gestern'));
   it('ohne Zeitpunkt leer', () => expect(timeAgo(null, now)).toBe(''));
+});
+
+describe('Eigene Partien mit Resultat', () => {
+  const own = (matches, state = {}, me = { id: 'a' }) =>
+    renderToStaticMarkup(
+      createElement(OwnResults, {
+        season: season(matches),
+        me,
+        playersById: {},
+        describeMatch: () => ({ label: 'Eingetragen', note: '', canRecord: false, canDispute: false, ...state }),
+      }),
+    );
+  it('nur eigene und nur mit Resultat', () => {
+    expect(own([match('x', '05'), match('offen', null, null, null)]).match(/3 : 1/g)).toHaveLength(1);
+    expect(own([match('x', '05')], {}, { id: 'z' })).toBe('');
+  });
+  it('Korrigieren und Anfechten bleiben erreichbar', () => {
+    const html = own([match('x', '05')], {
+      canRecord: true,
+      recordLabel: 'Korrigieren',
+      canDispute: true,
+      note: 'bis morgen',
+    });
+    expect(html).toContain('Korrigieren');
+    expect(html).toContain('Anfechten');
+    expect(html).toContain('bis morgen');
+  });
+  it('angefochten: Stand ist sichtbar', () =>
+    expect(own([{ ...match('x', '05'), status: 'disputed' }], { label: 'Angefochten', tone: 'warn' })).toContain(
+      'Angefochten',
+    ));
 });

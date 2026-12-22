@@ -8,7 +8,7 @@ import { PingkongLogo } from '../components/Logo';
 import { SupportButton } from '../components/SupportButton';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { PlayerCard } from './PlayerCard';
-import { RecentResults } from './RecentResults';
+import { OwnResults, RecentResults } from './RecentResults';
 import { RulesModal } from './RulesModal';
 import { LeagueMatchesTab } from '../features/league/LeagueMatchesTab';
 import { LeagueStandingsTab } from '../features/league/LeagueStandingsTab';
@@ -327,20 +327,31 @@ export function MainScreen({ data }) {
         )}
 
         {tab === 'matches' && season && isInLeague(season, me.id) && (
-          <LeagueMatchesTab
-            key={season.id}
-            season={season}
-            currentUser={me}
-            playersById={playersById}
-            isEndOfMonthReminderWindow={daysRemaining <= 3}
-            daysRemaining={daysRemaining}
-            onSelectMatchToRecord={openRecord}
-            describeMatch={describeMatch}
-            onDispute={dispute}
-            compactPlayers
-            onSelectMember={setMemberId}
-            title={`Deine Spiele im ${monthName(season.month)}`}
-          />
+          <div className="space-y-2.5">
+            <LeagueMatchesTab
+              key={season.id}
+              season={season}
+              currentUser={me}
+              playersById={playersById}
+              isEndOfMonthReminderWindow={daysRemaining <= 3}
+              daysRemaining={daysRemaining}
+              onSelectMatchToRecord={openRecord}
+              describeMatch={describeMatch}
+              onDispute={dispute}
+              compactPlayers
+              onSelectMember={setMemberId}
+              title={`Deine Spiele im ${monthName(season.month)}`}
+            />
+            <OwnResults
+              season={season}
+              me={me}
+              playersById={playersById}
+              describeMatch={describeMatch}
+              onRecord={openRecord}
+              onDispute={dispute}
+              onSelectMember={setMemberId}
+            />
+          </div>
         )}
         {tab === 'matches' && season && season.leagues.length > 0 && (
           <RecentResults
