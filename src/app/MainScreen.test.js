@@ -1,18 +1,43 @@
 import { describe, expect, it } from 'vitest';
-import { allMyGamesEntered, notInLeagueText } from './MainScreen.jsx';
-import { registrationStatus } from './MonthPreview.jsx';
+import { allMyGamesEntered, beforeStartText, nextMonthName, notInLeagueText } from './MainScreen.jsx';
+import { nextMonthStatus } from './MonthPreview.jsx';
 
 describe('„Meine Spiele“ ohne Liga (#9)', () => {
-  it('neu angemeldet: Begrüssung mit Nickname und Monat', () => {
-    const t = notInLeagueText({ nickname: 'Spony', status: 'active' }, 'Januar');
-    expect(t.title).toBe('Willkommen bei der PINGKONG League, Spony!');
-    expect(t.lines).toEqual(['Ab dem Januar findest du hier deine Partien.']);
+  const months = { month: 'Januar', nextMonth: 'Februar' };
+  it('mitten im Monat registriert: Einstieg im nächsten Monat', () =>
+    expect(notInLeagueText({ nickname: 'Spony', status: 'active' }, months)).toEqual({
+      title: 'Willkommen, Spony!',
+      text: 'Der Januar läuft schon. Im Februar steigst du automatisch ein und findest hier deine Spiele.',
+    }));
+  it('diesen Monat gibt es keine Liga: ohne „läuft schon“', () =>
+    expect(notInLeagueText({ nickname: 'X', status: 'active' }, { ...months, month: null }).text).toMatch(
+      /^Im Februar/,
+    ));
+  it('pausiert oder gesperrt', () => {
+    expect(notInLeagueText({ nickname: 'X', status: 'paused' }, months).text).toBe(
+      'Diesen Monat spielst du nicht mit.',
+    );
+    expect(notInLeagueText({ nickname: 'X', status: 'blocked' }, months).text).toMatch(/gesperrt, weil/);
   });
-  it('pausiert oder gesperrt: Hinweis aufs Wiederanmelden', () => {
-    expect(notInLeagueText({ nickname: 'X', status: 'paused' }, 'Januar').lines[0]).toBe('Diesen Monat spielst du nicht mit.');
-    expect(notInLeagueText({ nickname: 'X', status: 'blocked' }, 'Januar').lines[0]).toMatch(/gesperrt, weil/);
+  it('ausgeschlossen: keine Begrüssung', () =>
+    expect(notInLeagueText({ nickname: 'X', status: 'excluded' }, months)).toBeNull());
+});
+
+describe('vor dem ersten Monat', () => {
+  it('Meine Spiele und Tabelle nennen, was dort später steht', () => {
+    const me = { nickname: 'Spony', status: 'active' };
+    expect(beforeStartText(me, 'Januar').text).toBe('Im Januar geht es los. Dann findest du hier deine Spiele.');
+    expect(beforeStartText(me, 'Januar', 'die Tabelle').text).toBe(
+      'Im Januar geht es los. Dann findest du hier die Tabelle.',
+    );
   });
-  it('ausgeschlossen: keine Karte', () => expect(notInLeagueText({ nickname: 'X', status: 'excluded' }, 'Januar')).toBeNull());
+  it('wer pausiert, bekommt keine Spiele versprochen', () =>
+    expect(beforeStartText({ nickname: 'X', status: 'paused' }, 'Januar').text).toBe('Im Januar geht es los.'));
+  it('am 1. Januar 2027 vor dem Start heisst es noch Januar', () => {
+    expect(nextMonthName(null, new Date(2026, 11, 22))).toBe('Januar');
+    expect(nextMonthName(null, new Date(2027, 0, 1, 9))).toBe('Januar');
+    expect(nextMonthName({ month: '2027-01-01' }, new Date(2027, 0, 1, 12))).toBe('Februar');
+  });
 });
 
 describe('Abschlussmeldung in „Meine Spiele“ (#16)', () => {
@@ -28,16 +53,31 @@ describe('Abschlussmeldung in „Meine Spiele“ (#16)', () => {
   });
 });
 
-describe('Anmeldestatus in „Meine Spiele“', () => {
-  it('angemeldet: Link „Ändern“', () =>
-    expect(registrationStatus({ status: 'active', phase: 'open' })).toEqual({ registered: true, action: 'Ändern', note: null }));
-  it('pausiert oder gesperrt: nicht angemeldet, Link „Anmelden“', () => {
-    expect(registrationStatus({ status: 'paused', phase: 'open' })).toMatchObject({ registered: false, action: 'Anmelden' });
-    expect(registrationStatus({ status: 'blocked', phase: 'open' })).toMatchObject({ registered: false, action: 'Anmelden' });
+describe('Stand für den nächsten Monat in „Meine Spiele“', () => {
+  const st = (o) =>
+    nextMonthStatus({ status: 'active', phase: 'open', nextMonth: 'Februar', total: 45, sameLevel: 19, ...o });
+  it('dabei', () =>
+    expect(st()).toEqual({
+      registered: true,
+      title: 'Du bist im Februar dabei',
+      detail: '45 Leute, 19 auf deinem Niveau',
+      action: 'Ansehen',
+    }));
+  it('pausiert oder gesperrt: pausiert im nächsten Monat, Link „Mitspielen“', () => {
+    for (const status of ['paused', 'blocked'])
+      expect(st({ status })).toMatchObject({
+        registered: false,
+        title: 'Du pausierst im Februar',
+        action: 'Mitspielen',
+      });
   });
-  it('nach dem Anmeldeschluss: kein Link, „Kader steht fest“', () => {
-    expect(registrationStatus({ status: 'active', phase: 'rosterFrozen' })).toMatchObject({ action: null, note: 'Kader steht fest' });
-    expect(registrationStatus({ status: 'paused', phase: 'resultsLocked' })).toMatchObject({ action: null, note: 'Kader steht fest' });
+  it('nach dem Anmeldeschluss: Kader steht fest, nur noch ansehen', () => {
+    expect(st({ phase: 'rosterFrozen' })).toMatchObject({ detail: 'Kader steht fest, 45 Leute', action: 'Ansehen' });
+    expect(st({ status: 'paused', phase: 'resultsLocked' })).toMatchObject({ action: 'Ansehen' });
   });
-  it('ausgeschlossen: keine Zeile', () => expect(registrationStatus({ status: 'excluded', phase: 'open' })).toBeNull());
+  it('sehr wenige Anmeldungen', () => {
+    expect(st({ total: 1, sameLevel: 0 }).detail).toBe('Bisher nur du');
+    expect(st({ status: 'paused', total: 0, sameLevel: 0 }).detail).toBe('Noch niemand dabei');
+  });
+  it('ausgeschlossen: keine Zeile', () => expect(st({ status: 'excluded' })).toBeNull());
 });
