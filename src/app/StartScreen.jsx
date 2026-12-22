@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import balloonImage from './assets/ballone.webp';
 import planeImage from './assets/flieger.webp';
 import startImage from './assets/startbild.webp';
 import { SCENE, drawScene } from './startScene';
@@ -9,7 +10,15 @@ const TRIP = [
   ['Abflug', 'Monatlich'],
 ];
 
-const PICTURE = 'absolute inset-0 h-full w-full object-cover object-top short:object-[50%_-36px]';
+const PICTURE = 'absolute inset-0 h-full w-full object-cover';
+/**
+ * Im Browser nehmen die Leisten Höhe weg, dann läge die Sonne hinter der Bordkarte. Der Hintergrund rückt darum so weit
+ * nach oben, bis die Sonne (Unterkante bei 119 % der Breite) über der Karte steht (`--card`: Höhe samt Fusszeile), aber
+ * nie weiter, als das Bild unten reicht (216 % der Breite). Kong und die Ballone rücken weniger mit und bleiben im Bild.
+ */
+const SKY_SHIFT = 'clamp(0px, min(119cqw + var(--card), 216cqw) - 100cqh, 160px)';
+const SKY_POSITION = { objectPosition: `50% calc(-1 * ${SKY_SHIFT})` };
+const PLANE_POSITION = { objectPosition: `50% calc(-1 * min(0.4 * ${SKY_SHIFT}, 45px))` };
 const FRAME_MS = 1000 / 30;
 
 function loadImage(src) {
@@ -19,7 +28,7 @@ function loadImage(src) {
 }
 
 /**
- * Kong im Doppeldecker. Hintergrund und Flieger erscheinen zusammen, sobald beide geladen sind.
+ * Kong im Doppeldecker. Hintergrund, Flieger und Ballone erscheinen zusammen, sobald alle geladen sind.
  * Wer am Handy „Bewegung reduzieren“ eingestellt hat, sieht das Bild still.
  */
 function FlyingKong() {
@@ -32,10 +41,10 @@ function FlyingKong() {
     let stopped = false;
     let request = 0;
 
-    Promise.all([loadImage(planeImage), loadImage(startImage)])
-      .then(([plane]) => {
+    Promise.all([loadImage(planeImage), loadImage(balloonImage), loadImage(startImage)])
+      .then(([plane, balloons]) => {
         if (stopped) return;
-        drawScene(ctx, plane, 0);
+        drawScene(ctx, { plane, balloons }, 0);
         setReady(true);
         if (still) return;
         let start = null;
@@ -44,7 +53,7 @@ function FlyingKong() {
           start ??= now;
           if (now - last >= FRAME_MS - 2) {
             last = now;
-            drawScene(ctx, plane, (now - start) / 1000);
+            drawScene(ctx, { plane, balloons }, (now - start) / 1000);
           }
           request = window.requestAnimationFrame(frame);
         };
@@ -60,8 +69,10 @@ function FlyingKong() {
   }, []);
 
   return (
-    <div className={`absolute inset-0 transition-opacity duration-300 ${ready ? 'opacity-100' : 'opacity-0'}`}>
-      <img src={startImage} alt="" className={PICTURE} />
+    <div
+      className={`absolute inset-0 [--card:350px] [container-type:size] short:[--card:295px] transition-opacity duration-300 ${ready ? 'opacity-100' : 'opacity-0'}`}
+    >
+      <img src={startImage} alt="" className={PICTURE} style={SKY_POSITION} />
       <canvas
         ref={ref}
         width={1000}
@@ -69,6 +80,7 @@ function FlyingKong() {
         role="img"
         aria-label="Gorilla Kong fliegt im Sonnenuntergang einen Doppeldecker"
         className={PICTURE}
+        style={PLANE_POSITION}
       />
     </div>
   );
@@ -108,7 +120,7 @@ function useNoScroll() {
 
 /**
  * Erste Seite vor dem Login: Kong im Doppeldecker und die Bordkarte mit den beiden Knöpfen.
- * Füllt genau den Bildschirm; auf niedrigen Bildschirmen (`short`) ist die Bordkarte kompakter.
+ * Füllt genau den Bildschirm; auf niedrigen Bildschirmen (`medium`, `short`) ist die Bordkarte kompakter.
  */
 export function StartScreen({ onLogin, onRegister, onShowInfo }) {
   useNoScroll();
@@ -118,7 +130,7 @@ export function StartScreen({ onLogin, onRegister, onShowInfo }) {
     <div className="fixed inset-0 mx-auto flex max-w-md touch-pinch-zoom flex-col justify-end overflow-hidden bg-[#1B1B27]">
       <FlyingKong />
       {/* Der Himmel läuft oben in die Farbe der Statusleiste (SKY) aus, sonst wirkt das Bild dort abgeschnitten */}
-      <div className="absolute inset-x-0 top-0 h-32 bg-linear-to-b from-[#1B1B27] via-[#1B1B27]/45 to-transparent short:h-16" />
+      <div className="absolute inset-x-0 top-0 h-32 bg-linear-to-b from-[#1B1B27] via-[#1B1B27]/45 to-transparent medium:h-16" />
       <div className="absolute inset-x-0 bottom-0 h-40 bg-linear-to-b from-transparent via-[#060708]/60 to-[#060708]/85" />
 
       <div className="relative px-6 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">
@@ -145,21 +157,21 @@ export function StartScreen({ onLogin, onRegister, onShowInfo }) {
             <button
               type="button"
               onClick={onLogin}
-              className="h-13 w-full short:h-11 rounded-2xl bg-[#DE754B] text-lg font-extrabold hover:bg-[#E8875F]"
+              className="h-13 w-full medium:h-11 rounded-2xl bg-[#DE754B] text-lg font-extrabold hover:bg-[#E8875F]"
             >
               Anmelden
             </button>
             <button
               type="button"
               onClick={onRegister}
-              className="h-13 w-full short:h-11 rounded-2xl border-2 border-[#060708] text-lg font-extrabold hover:bg-[#060708]/5"
+              className="h-13 w-full medium:h-11 rounded-2xl border-2 border-[#060708] text-lg font-extrabold hover:bg-[#060708]/5"
             >
               Registrieren
             </button>
           </div>
         </div>
 
-        <p className="mt-6 text-center short:mt-4 text-[13px] text-[#D6D9DE] [text-shadow:0_1px_6px_rgba(6,7,8,0.9)]">
+        <p className="mt-6 text-center medium:mt-4 text-[13px] text-[#D6D9DE] [text-shadow:0_1px_6px_rgba(6,7,8,0.9)]">
           Nur für PINGKONG Members · Club-Code nötig
           <br />
           <button
