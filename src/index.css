@@ -10,3 +10,6 @@
 @theme {
   --font-kong: 'Lilita One', 'Arial Rounded MT Bold', sans-serif;
 }
+
+/* Niedrige Bildschirme, z. B. kleine iPhones mit eingeblendeter Browserleiste */
+@custom-variant short (@media (max-height: 620px));
