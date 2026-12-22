@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { ChevronLeft } from 'lucide-react';
 import { PingkongLogo } from '../components/Logo';
 import { SupportButton } from '../components/SupportButton';
 import { PrivacyModal } from './Privacy';
@@ -216,10 +217,24 @@ export function SignInScreen() {
   const [showInfo, setShowInfo] = useState(false);
   useHoldUpdate(showInfo);
 
+  // Eigener Eintrag im Verlauf, damit auch die Zurück-Geste des Handys zur Startseite führt
+  useEffect(() => {
+    if (window.history.state?.signIn) window.history.replaceState(null, '');
+    const onPopState = (e) => setShowStart(!e.state?.signIn);
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
   const open = (tab) => {
+    window.history.pushState({ signIn: true }, '');
     setMode(tab);
     setShowStart(false);
     window.scrollTo(0, 0);
+  };
+
+  const back = () => {
+    if (window.history.state?.signIn) window.history.back();
+    else setShowStart(true);
   };
 
   if (showStart) {
@@ -238,6 +253,14 @@ export function SignInScreen() {
   return (
     <div className="mx-auto max-w-md space-y-5 px-4 py-8">
       <div className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={back}
+          aria-label="Zurück zur Startseite"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#2B2F37] bg-[#14161A] text-[#D1D5DB] hover:border-[#DE754B]"
+        >
+          <ChevronLeft className="h-5 w-5" />
+        </button>
         <PingkongLogo className="h-12 w-12 text-white" />
         <div>
           <div className="text-lg font-black tracking-[0.14em] text-[#F4ECC2] uppercase">PINGKONG</div>
