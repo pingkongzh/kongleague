@@ -17,7 +17,7 @@ export function UpdateHint() {
         <div className="min-w-0 flex-1">
           <div className="text-sm font-black text-[#F4ECC2]">Neue Version der App</div>
           <div className="text-[11px] text-[#E5E7EB]">
-            {held ? 'Mach zuerst fertig, was du offen hast.' : 'Dauert nur einen Moment.'}
+            {held ? 'Erst speichern, dann tippen.' : 'Dauert nur einen Moment.'}
           </div>
         </div>
         <button
