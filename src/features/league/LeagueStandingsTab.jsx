@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { PlayerAvatar } from '../../components/PlayerAvatar';
 import { WhatsAppActionButton } from '../../components/WhatsApp';
-import { computeStandings, promotionCandidateIndex } from '../../lib/league';
+import { computeStandings, initiallyOpenLeague, promotionCandidateIndex } from '../../lib/league';
 import { getContextWhatsAppMessage } from '../../lib/whatsapp';
 
 export function LeagueStandingsTab({
@@ -18,6 +18,10 @@ export function LeagueStandingsTab({
   markersAfterFirstResult = false,
   // Optional (neue App): Klassierung neben dem Namen
   showLevel = false,
+  // Optional (neue App): nur die eigene Liga offen, die anderen auf eine Zeile zugeklappt
+  collapsibleLeagues = false,
+  // Optional (neue App): false, WhatsApp steht dort im Spielerprofil
+  showWhatsApp = true,
 }) {
   const sortedLeagues = [...season.leagues].sort((a, b) => a.tier - b.tier);
   const [openLeagueIds, setOpenLeagueIds] = useState(() => new Set());
@@ -29,8 +33,39 @@ export function LeagueStandingsTab({
       return next;
     });
 
+  const canCollapse = collapsibleLeagues && sortedLeagues.length > 1;
+  const homeLeague = initiallyOpenLeague(sortedLeagues, currentUser.id);
+  const [expandedIds, setExpandedIds] = useState(() => new Set(homeLeague ? [homeLeague.id] : []));
+  const allExpanded = sortedLeagues.every((l) => expandedIds.has(l.id));
+  const toggleExpanded = (id) =>
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  const toggleAll = () => setExpandedIds(new Set(allExpanded ? [homeLeague.id] : sortedLeagues.map((l) => l.id)));
+
+  const Header = canCollapse ? 'button' : 'div';
+
   return (
-    <div className="space-y-4">
+    <div className={canCollapse ? 'space-y-2' : 'space-y-4'}>
+      {canCollapse && (
+        <div className="flex items-center justify-between">
+          <span className="text-xs text-[#8E95A2]">{sortedLeagues.length} Ligen</span>
+          <button
+            type="button"
+            onClick={toggleAll}
+            className="rounded-lg px-2 py-1.5 text-xs font-bold text-[#DE754B] transition hover:text-[#E78760]"
+          >
+            {!allExpanded
+              ? 'Alle aufklappen'
+              : homeLeague.playerIds.includes(currentUser.id)
+                ? 'Nur meine zeigen'
+                : 'Zuklappen'}
+          </button>
+        </div>
+      )}
       {sortedLeagues.map((league, idx) => {
         const rows = computeStandings(league, season.matches, playersById);
         const hasUpper = idx > 0;
@@ -44,6 +79,43 @@ export function LeagueStandingsTab({
         const isMyLeague = collapsibleMatches && league.playerIds.includes(currentUser.id);
         const matchesOpen = !collapsibleMatches || openLeagueIds.has(league.id);
 
+        const expanded = !canCollapse || expandedIds.has(league.id);
+        // Solange kein Resultat da ist, führt niemand: Die Zeile zeigt dann nur den Liganamen
+        const leader = playedMatches.length > 0 ? rows[0] : null;
+
+        if (!expanded) {
+          return (
+            <button
+              key={league.id}
+              type="button"
+              onClick={() => toggleExpanded(league.id)}
+              aria-expanded={false}
+              className={`flex w-full items-center gap-3 rounded-2xl border bg-[#181A1E] px-3.5 py-2.5 text-left transition hover:border-[#DE754B]/50 ${
+                isMyLeague ? 'border-[#DE754B]/70' : 'border-[#24272D]'
+              }`}
+            >
+              <span className="w-14 shrink-0 text-xs font-black tracking-wide whitespace-nowrap text-[#DE754B] uppercase">
+                {league.name}
+              </span>
+              {leader ? (
+                <span className="flex min-w-0 flex-1 items-center gap-2">
+                  <span className="shrink-0 text-[11px] font-semibold text-[#8E95A2]">1.</span>
+                  <PlayerAvatar player={leader.player} sizeClass="h-6 w-6 text-[10px]" />
+                  <span className="truncate text-xs font-bold text-[#F3F4F6]">
+                    {leader.player?.nickname || 'Spieler'}
+                  </span>
+                  <span className="ml-auto shrink-0 text-xs font-black text-[#F4ECC2]">{leader.points} Pt.</span>
+                </span>
+              ) : (
+                <span className="h-6 flex-1" />
+              )}
+              <span aria-hidden="true" className="shrink-0 text-[11px] text-[#DE754B]">
+                ▼
+              </span>
+            </button>
+          );
+        }
+
         return (
           <div
             key={league.id}
@@ -51,7 +123,14 @@ export function LeagueStandingsTab({
               isMyLeague ? 'border-[#DE754B]/70 ring-1 ring-[#DE754B]/30' : 'border-[#24272D]'
             }`}
           >
-            <div className="flex items-center justify-between border-b border-[#24272D] bg-[#1D2025] px-3.5 py-2.5">
+            <Header
+              className="flex w-full items-center justify-between border-b border-[#24272D] bg-[#1D2025] px-3.5 py-2.5 text-left"
+              {...(canCollapse && {
+                type: 'button',
+                'aria-expanded': true,
+                onClick: () => toggleExpanded(league.id),
+              })}
+            >
               <span className="text-xs font-black tracking-wide text-[#DE754B] uppercase">
                 {league.name}
                 {isMyLeague && (
@@ -62,8 +141,13 @@ export function LeagueStandingsTab({
               </span>
               <span className="text-[11px] text-[#8E95A2]">
                 {hasUpper ? '↑ Aufstieg' : ''} {hasUpper && hasLower ? '·' : ''} {hasLower ? '↓ Abstieg' : ''}
+                {canCollapse && (
+                  <span aria-hidden="true" className="ml-2.5 text-[#DE754B]">
+                    ▲
+                  </span>
+                )}
               </span>
-            </div>
+            </Header>
 
             <div className="divide-y divide-[#22252B]">
               {rows.map((r, pos) => {
@@ -125,7 +209,7 @@ export function LeagueStandingsTab({
                       <div className="min-w-[3rem] rounded-lg bg-[#111215] px-1.5 py-1 text-center text-xs font-black whitespace-nowrap text-[#F4ECC2]">
                         {r.points} Pt.
                       </div>
-                      {!isMe && r.player && (
+                      {showWhatsApp && !isMe && r.player && (
                         <WhatsAppActionButton
                           phone={r.player.phone}
                           message={getContextWhatsAppMessage('league_table', currentUser, r.player, {

@@ -336,6 +336,7 @@ export function MainScreen({ data }) {
           (season ? (
             season.leagues.length > 0 && (
               <LeagueStandingsTab
+                key={season.id}
                 season={season}
                 playersById={playersById}
                 currentUser={me}
@@ -345,6 +346,8 @@ export function MainScreen({ data }) {
                 collapsibleMatches
                 markersAfterFirstResult
                 showLevel
+                collapsibleLeagues
+                showWhatsApp={false}
               />
             )
           ) : (

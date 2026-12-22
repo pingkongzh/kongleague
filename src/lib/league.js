@@ -16,3 +16,9 @@ export function computeStandings(league, matches, playersById) {
 export function promotionCandidateIndex(rows) {
   return rows.findIndex((r) => r.played > 0 && r.meetsRequired);
 }
+
+/** Liga, die in der Tabelle offen startet: die eigene, sonst (z. B. pausiert) die oberste. */
+export function initiallyOpenLeague(leagues, playerId) {
+  const sorted = [...leagues].sort((a, b) => a.tier - b.tier);
+  return sorted.find((l) => l.playerIds.includes(playerId)) || sorted[0] || null;
+}
