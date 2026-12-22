@@ -1,5 +1,3 @@
-
-
 export function buildWhatsAppLink(phone, message) {
   const digits = (phone || '').replace(/\D/g, '');
   const encoded = encodeURIComponent(message || '');
@@ -25,6 +23,13 @@ export function getContextWhatsAppMessage(context, currentUser, targetPlayer, ex
       } – hast du Lust, uns bald für unser Liga-Match oder ein Einspielen in der Halle zu treffen?`;
     case 'league_paused':
       return `Hoi ${targetName}, ich bin ${myName} aus dem Club – auch wenn du diesen Monat in der Liga pausierst: Hast du Lust auf ein lockeres Match in der Halle?`;
+    // Spielerkarte: leagueName ist hier die eigene Liga des Absenders
+    case 'card_match':
+      return `Hoi ${targetName}, ich bin ${myName}. Wann passt dir unser ${extra.month}-Spiel?`;
+    case 'card_casual':
+      return `Hoi ${targetName}, ich bin ${myName} aus ${
+        extra.leagueName || 'dem Club'
+      }. Hast du Lust auf ein lockeres Spiel in der Halle?`;
     default:
       return `Hoi ${targetName}, ich bin ${myName} aus unserem Tischtennis-Club!`;
   }
