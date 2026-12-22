@@ -8,6 +8,7 @@ import { StartScreen } from './StartScreen';
 import { login, register, takeLoginNotice } from '../backend/auth';
 import { STT_LEVEL_OPTIONS } from '../lib/constants';
 import { toE164 } from '../lib/phone';
+import { InstallHint } from './InstallHint';
 import { useHoldUpdate } from './appUpdate';
 import { Button, Card, Label, Notice, PinInput, Select, TextInput } from './ui';
 
@@ -267,6 +268,8 @@ export function SignInScreen() {
           <div className="text-xs font-bold tracking-[0.16em] text-[#DE754B] uppercase">LEAGUE</div>
         </div>
       </div>
+
+      <InstallHint beforeLogin />
 
       <Card className="space-y-4">
         <div className="grid grid-cols-2 gap-1 rounded-xl bg-[#14161A] p-1 ring-1 ring-[#DE754B]/25">
