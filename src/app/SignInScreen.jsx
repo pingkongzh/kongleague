@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import { ChevronLeft } from 'lucide-react';
 import { PingkongLogo } from '../components/Logo';
+import { StartScreen } from './StartScreen';
 import { SupportButton } from '../components/SupportButton';
 import { PrivacyModal } from './Privacy';
 import { RulesModal } from './RulesModal';
@@ -7,15 +9,13 @@ import { login, register, takeLoginNotice } from '../backend/auth';
 import { STT_LEVEL_OPTIONS } from '../lib/constants';
 import { toE164 } from '../lib/phone';
 import { useHoldUpdate } from './appUpdate';
-import { Button, Card, Label, Notice, PinInput, Select, TextInput } from './ui';
+import { Button, Label, Notice, PinInput, Select, TextInput } from './ui';
 
-function LoginForm() {
+function LoginForm({ notice }) {
   const [phone, setPhone] = useState('');
   const [pin, setPin] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-  // z. B. nach einem PIN-Reset: warum man sich neu anmelden muss
-  const [notice] = useState(takeLoginNotice);
   // notice: Sie wird nur einmal gezeigt und wäre nach dem Neuladen weg
   useHoldUpdate(Boolean(phone || pin || busy || notice));
 
@@ -29,7 +29,7 @@ function LoginForm() {
       setMessage(
         error.attemptsLeft
           ? `${error.message}. Noch ${error.attemptsLeft} Versuch${error.attemptsLeft === 1 ? '' : 'e'}.`
-          : error.message
+          : error.message,
       );
       setPin('');
     } finally {
@@ -56,9 +56,7 @@ function LoginForm() {
       <Button type="submit" className="w-full" disabled={busy || pin.length !== 6 || !phone}>
         {busy ? 'Anmelden …' : 'Anmelden'}
       </Button>
-      <p className="text-center text-[11px] text-[#8E95A2]">
-        PIN vergessen? Ein Club-Admin setzt dir einen neuen.
-      </p>
+      <p className="text-center text-[11px] text-[#8E95A2]">PIN vergessen? Ein Club-Admin setzt dir einen neuen.</p>
     </form>
   );
 }
@@ -208,43 +206,73 @@ function RegisterForm() {
   );
 }
 
+const PAGES = {
+  login: { title: 'Anmelden', text: 'Mit deiner WhatsApp-Nummer und deinem PIN.' },
+  register: { title: 'Registrieren', text: 'Dein Profil ist in einer Minute erstellt.' },
+};
+
+/** Startseite mit Bild; von dort geht es zu „Anmelden“ oder „Registrieren“. */
 export function SignInScreen() {
-  const [mode, setMode] = useState('login');
+  // z. B. nach einem PIN-Reset: warum man sich neu anmelden muss
+  const [notice] = useState(takeLoginNotice);
+  // Mit Hinweis direkt zur Anmeldung, sonst würde ihn auf der Startseite niemand sehen
+  const [mode, setMode] = useState(notice ? 'login' : 'start');
   const [showInfo, setShowInfo] = useState(false);
   useHoldUpdate(showInfo);
 
+  const open = (next) => {
+    setMode(next);
+    window.scrollTo(0, 0);
+  };
+  const info = showInfo && <RulesModal onClose={() => setShowInfo(false)} />;
+
+  if (mode === 'start') {
+    return (
+      <>
+        <StartScreen
+          onLogin={() => open('login')}
+          onRegister={() => open('register')}
+          onShowInfo={() => setShowInfo(true)}
+        />
+        {info}
+      </>
+    );
+  }
+
+  const other = mode === 'login' ? 'register' : 'login';
   return (
-    <div className="mx-auto max-w-md space-y-5 px-4 py-8">
-      <div className="flex items-center gap-3">
-        <PingkongLogo className="h-12 w-12 text-white" />
-        <div>
-          <div className="text-lg font-black tracking-[0.14em] text-[#F4ECC2] uppercase">PINGKONG</div>
-          <div className="text-xs font-bold tracking-[0.16em] text-[#DE754B] uppercase">LEAGUE</div>
-        </div>
+    <div className="mx-auto max-w-md px-5 pt-[calc(env(safe-area-inset-top)+1rem)] pb-9">
+      <div className="flex items-center justify-between">
+        <button
+          type="button"
+          onClick={() => open('start')}
+          aria-label="Zurück zur Startseite"
+          className="flex h-11 w-11 items-center justify-center rounded-full border border-[#2B2F37] bg-[#14161A] text-[#D1D5DB] hover:border-[#DE754B]"
+        >
+          <ChevronLeft className="h-5 w-5" />
+        </button>
+        <PingkongLogo className="h-9 w-9 text-white" />
       </div>
 
-      <Card className="space-y-4">
-        <div className="grid grid-cols-2 gap-1 rounded-xl bg-[#14161A] p-1 ring-1 ring-[#DE754B]/25">
-          {[
-            { id: 'login', label: 'Anmelden' },
-            { id: 'register', label: 'Registrieren' },
-          ].map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setMode(t.id)}
-              className={`rounded-lg py-2 text-xs font-bold transition ${
-                mode === t.id ? 'bg-[#DE754B] text-[#060708]' : 'text-[#8E95A2] hover:text-[#F4ECC2]'
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-        {mode === 'login' ? <LoginForm /> : <RegisterForm />}
-      </Card>
+      <h1 className="mt-7 text-2xl font-bold text-[#F3F4F6]">{PAGES[mode].title}</h1>
+      <p className="mt-1.5 mb-6 text-[15px] text-[#9CA3AF]">{PAGES[mode].text}</p>
 
-      <div className="flex flex-wrap items-center justify-center gap-2">
+      <div className="[&_[type=submit]]:mt-3 [&_[type=submit]]:min-h-14 [&_[type=submit]]:text-lg [&_input]:min-h-13 [&_input]:bg-[#14161A] [&_select]:min-h-13 [&_select]:bg-[#14161A]">
+        {mode === 'login' ? <LoginForm notice={notice} /> : <RegisterForm />}
+      </div>
+
+      <p className="mt-4 text-center text-[13px] text-[#9CA3AF]">
+        {mode === 'login' ? 'Noch kein Profil?' : 'Schon ein Profil?'}{' '}
+        <button
+          type="button"
+          onClick={() => open(other)}
+          className="py-1 font-bold text-[#F4ECC2] underline underline-offset-2"
+        >
+          {PAGES[other].title}
+        </button>
+      </p>
+
+      <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
         <button
           type="button"
           onClick={() => setShowInfo(true)}
@@ -257,7 +285,7 @@ export function SignInScreen() {
         </button>
         <SupportButton />
       </div>
-      {showInfo && <RulesModal onClose={() => setShowInfo(false)} />}
+      {info}
     </div>
   );
 }
