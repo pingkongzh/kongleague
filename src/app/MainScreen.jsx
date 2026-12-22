@@ -118,7 +118,7 @@ export function beforeStartText(me, nextMonth, content = 'deine Spiele') {
 
 /**
  * „Meine Spiele“ für alle, die im laufenden Monat keiner Liga zugeteilt sind (#9).
- * season: laufender Monat, frozen: Anmeldeschluss vorbei (dann keine Frage mehr, ob man mitspielen will).
+ * season: laufender Monat, frozen: Anmeldeschluss vorbei (dann geht es erst für den übernächsten Monat weiter).
  */
 export function notInLeagueText(me, { season, nextMonth, frozen = false }) {
   if (me.status === 'excluded') return null;
@@ -127,6 +127,8 @@ export function notInLeagueText(me, { season, nextMonth, frozen = false }) {
   const [year, m] = season.month.split('-').map(Number);
   const isNew = new Date(me.createdAt) >= new Date(year, m - 1, 1); // erst in diesem Monat registriert
   const running = hasLeagues ? `Der ${month} läuft schon.` : '';
+  const signUp = (question) =>
+    frozen ? `Ab dem 1. ${nextMonth} kannst du dich für den ${monthName(season.month, 2)} anmelden.` : question;
   const join = (...parts) => parts.filter(Boolean).join(' ');
 
   if (isNew) {
@@ -135,8 +137,7 @@ export function notInLeagueText(me, { season, nextMonth, frozen = false }) {
       text:
         me.status === 'active'
           ? join(running, `Im ${nextMonth} steigst du automatisch ein und findest hier deine Spiele.`)
-          : join(running, !frozen && `Willst du im ${nextMonth} mitspielen?`) ||
-            `Im ${nextMonth} spielst du nicht mit.`,
+          : join(running, signUp(`Willst du im ${nextMonth} mitspielen?`)),
     };
   }
   const title = `Hoi ${me.nickname}`;
@@ -146,8 +147,8 @@ export function notInLeagueText(me, { season, nextMonth, frozen = false }) {
   const reason =
     me.status === 'blocked'
       ? `Du bist im ${month} gesperrt, weil du im ${monthName(season.month, -1)} deine Pflichtspiele nicht erreicht hast.`
-      : `Du hast im ${month} pausiert.`;
-  return { title, text: join(reason, !frozen && `Willst du im ${nextMonth} wieder mitspielen?`) };
+      : `Du setzt im ${month} aus.`;
+  return { title, text: join(reason, signUp(`Willst du im ${nextMonth} wieder mitspielen?`)) };
 }
 
 const isInLeague = (season, meId) => season.leagues.some((l) => l.playerIds.includes(meId));

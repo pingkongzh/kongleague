@@ -16,13 +16,15 @@ describe('„Meine Spiele“ ohne Liga (#9)', () => {
   it('mitten im Monat registriert und pausiert: hat im Januar nicht pausiert', () =>
     expect(text('paused', {}, NEW)).toBe('Der Januar läuft schon. Willst du im Februar mitspielen?'));
   it('pausiert: Monatsname und Frage', () =>
-    expect(text('paused')).toBe('Du hast im Januar pausiert. Willst du im Februar wieder mitspielen?'));
+    expect(text('paused')).toBe('Du setzt im Januar aus. Willst du im Februar wieder mitspielen?'));
   it('gesperrt: Monatsnamen und Frage', () =>
     expect(text('blocked')).toBe(
       'Du bist im Januar gesperrt, weil du im Dezember deine Pflichtspiele nicht erreicht hast. Willst du im Februar wieder mitspielen?',
     ));
-  it('nach dem Anmeldeschluss keine Frage mehr', () =>
-    expect(text('paused', { frozen: true })).toBe('Du hast im Januar pausiert.'));
+  it('nach dem Anmeldeschluss: Anmelden erst wieder für den übernächsten Monat', () =>
+    expect(text('paused', { frozen: true })).toBe(
+      'Du setzt im Januar aus. Ab dem 1. Februar kannst du dich für den März anmelden.',
+    ));
   it('nach Pause oder Sperre wieder angemeldet', () =>
     expect(text('active')).toBe('Im Februar steigst du wieder ein und findest hier deine Spiele.'));
   it('ausgeschlossen: keine Begrüssung', () => expect(text('excluded')).toBeUndefined());
@@ -67,7 +69,8 @@ describe('Stand für den nächsten Monat in „Meine Spiele“', () => {
     expect(st()).toEqual({
       registered: true,
       title: 'Du bist im Februar dabei',
-      detail: '45 Leute, 19 auf deinem Niveau',
+      detail: '45 Leute dabei, 19 auf deinem Niveau',
+      note: null,
       action: 'Ansehen',
     }));
   it('pausiert oder gesperrt: pausiert im nächsten Monat, Link „Mitspielen“', () => {
@@ -78,12 +81,16 @@ describe('Stand für den nächsten Monat in „Meine Spiele“', () => {
         action: 'Mitspielen',
       });
   });
-  it('nach dem Anmeldeschluss: Kader steht fest, nur noch ansehen', () => {
-    expect(st({ phase: 'rosterFrozen' })).toMatchObject({ detail: 'Kader steht fest, 45 Leute', action: 'Ansehen' });
+  it('nach dem Anmeldeschluss: Anmeldung geschlossen, nur noch ansehen', () => {
+    expect(st({ phase: 'rosterFrozen' })).toMatchObject({
+      detail: '45 Leute dabei, 19 auf deinem Niveau',
+      note: 'Anmeldung geschlossen',
+      action: 'Ansehen',
+    });
     expect(st({ status: 'paused', phase: 'resultsLocked' })).toMatchObject({ action: 'Ansehen' });
   });
   it('sehr wenige Anmeldungen', () => {
-    expect(st({ total: 1, sameLevel: 0 }).detail).toBe('Bisher nur du');
+    expect(st({ total: 1, sameLevel: 0 }).detail).toBe('1 Person dabei, 0 auf deinem Niveau');
     expect(st({ status: 'paused', total: 0, sameLevel: 0 }).detail).toBe('Noch niemand dabei');
   });
   it('ausgeschlossen: keine Zeile', () => expect(st({ status: 'excluded' })).toBeNull());

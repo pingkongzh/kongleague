@@ -38,7 +38,7 @@ export function MonthPreview({ preview, nextMonth, onSelectMember }) {
       <div className="flex items-baseline gap-2">
         <span className="text-3xl leading-none font-black text-[#F4ECC2]">{preview.total}</span>
         <span className="text-sm font-bold text-[#8E95A2]">
-          {preview.total === 1 ? 'Spieler ist dabei' : 'Spieler sind dabei'}
+          {preview.total === 1 ? 'Person ist dabei' : 'Leute sind dabei'}
         </span>
       </div>
 
@@ -86,14 +86,14 @@ export function nextMonthStatus({ status, phase, nextMonth, total, sameLevel }) 
   if (status === 'excluded') return null;
   const frozen = phase === 'rosterFrozen' || phase === 'resultsLocked';
   const registered = status === 'active';
-  let detail = `${total} Leute, ${sameLevel} auf deinem Niveau`;
-  if (total === 0) detail = 'Noch niemand dabei';
-  else if (total === 1) detail = registered ? 'Bisher nur du' : `1 Person, ${sameLevel} auf deinem Niveau`;
-  if (frozen) detail = `Kader steht fest, ${total} ${total === 1 ? 'Person' : 'Leute'}`;
   return {
     registered,
     title: registered ? `Du bist im ${nextMonth} dabei` : `Du pausierst im ${nextMonth}`,
-    detail,
+    detail:
+      total > 0
+        ? `${total} ${total === 1 ? 'Person' : 'Leute'} dabei, ${sameLevel} auf deinem Niveau`
+        : 'Noch niemand dabei',
+    note: frozen ? 'Anmeldung geschlossen' : null,
     action: registered || frozen ? 'Ansehen' : 'Mitspielen',
   };
 }
@@ -137,10 +137,13 @@ export function NextMonthCard({ greeting, me, preview, phase, nextMonth, onOpen 
             )}
           </span>
           <span className="min-w-0 flex-1">
-            <b className="block text-sm text-[#F3F4F6]">{st.title}</b>
+            <span className="flex items-baseline justify-between gap-2">
+              <b className="text-sm text-[#F3F4F6]">{st.title}</b>
+              <span className="shrink-0 text-xs font-extrabold whitespace-nowrap text-[#DE754B]">{st.action} →</span>
+            </span>
             <span className="block text-xs text-[#9CA3AF]">{st.detail}</span>
+            {st.note && <span className="block text-xs text-[#9CA3AF]">{st.note}</span>}
           </span>
-          <span className="shrink-0 text-xs font-extrabold whitespace-nowrap text-[#DE754B]">{st.action} →</span>
         </button>
       )}
     </div>
