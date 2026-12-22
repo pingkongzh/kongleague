@@ -9,17 +9,6 @@ const TRIP = [
   ['Abflug', 'Monatlich'],
 ];
 
-/** Der Ball ersetzt das O in „KONG“. */
-function Ball() {
-  return (
-    <span
-      aria-hidden="true"
-      className="mx-[0.02em] inline-block h-[0.66em] w-[0.66em] rounded-full border-3 border-[#060708] align-[-0.04em]"
-      style={{ background: 'radial-gradient(circle at 34% 30%, #FFFFFF 0%, #F6F1E1 40%, #D8CDA6 100%)' }}
-    />
-  );
-}
-
 const PICTURE = 'absolute inset-0 h-full w-full object-cover object-top';
 const FRAME_MS = 1000 / 30;
 
@@ -99,9 +88,8 @@ export function StartScreen({ onLogin, onRegister, onShowInfo }) {
               <span>BOARDING PASS</span>
               <span>FLUG PK2027</span>
             </div>
-            <h1 aria-label="KONG League" className="mt-2 font-kong text-[40px] leading-none whitespace-nowrap">
-              K<Ball />
-              NG <span className="text-[#DE754B]">LEAGUE</span>
+            <h1 className="mt-2 font-kong text-[40px] leading-none whitespace-nowrap">
+              KONG <span className="text-[#DE754B]">LEAGUE</span>
             </h1>
             <div className="mt-3 grid grid-cols-3 gap-2">
               {TRIP.map(([label, value]) => (
