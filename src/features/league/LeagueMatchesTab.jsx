@@ -25,11 +25,9 @@ export function LeagueMatchesTab({
   // Optional (neue App): pro Spieler nur Nickname und Level, Namen öffnen das Profil
   compactPlayers = false,
   onSelectMember,
-  // Optional (neue App): Monatsname für den Titel, z. B. „Deine Spiele im Januar“
-  monthName = '',
-  // Optional (neue App): false für alle, die in diesem Monat in keiner Liga sind.
-  // Statt einer leeren Liste steht dann nur der Titel mit dem Link zu allen Ligen.
-  inLeague = true,
+  // Optional (neue App): eigener Titel, z. B. „Deine Spiele im Januar“; dann nur die
+  // eigenen Partien, ohne Umschalten auf alle Ligen.
+  title = '',
 }) {
   const [showAllLeagues, setShowAllLeagues] = useState(false);
 
@@ -50,28 +48,25 @@ export function LeagueMatchesTab({
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-bold text-[#9CA3AF]">
-          {monthName
-            ? `${showAllLeagues ? 'Alle Spiele' : inLeague ? 'Deine Spiele' : 'Spiele'} im ${monthName}`
-            : `${showAllLeagues ? 'Alle Spiele im Monat' : 'Deine Liga-Spiele'} (${visibleMatches.length})`}
-        </span>
-        <button
-          type="button"
-          onClick={() => setShowAllLeagues((v) => !v)}
-          className="text-xs font-bold text-[#DE754B] underline"
-        >
-          {showAllLeagues
-            ? inLeague
-              ? 'Nur meine Spiele'
-              : 'Ausblenden'
-            : 'Alle Ligen zeigen'}
-        </button>
-      </div>
+      {title ? (
+        <h2 className="text-xs font-bold text-[#9CA3AF]">{title}</h2>
+      ) : (
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-bold text-[#9CA3AF]">
+            {showAllLeagues ? 'Alle Spiele im Monat' : 'Deine Liga-Spiele'} (
+            {visibleMatches.length})
+          </span>
+          <button
+            type="button"
+            onClick={() => setShowAllLeagues((v) => !v)}
+            className="text-xs font-bold text-[#DE754B] underline"
+          >
+            {showAllLeagues ? 'Nur meine Spiele' : 'Alle Ligen zeigen'}
+          </button>
+        </div>
+      )}
 
-      {visibleMatches.length === 0 &&
-      !inLeague &&
-      !showAllLeagues ? null : visibleMatches.length === 0 ? (
+      {visibleMatches.length === 0 ? (
         <div className="rounded-2xl border border-[#24272D] bg-[#181A1E] p-5 text-center text-xs text-[#9CA3AF]">
           Keine Liga-Spiele in dieser Ansicht vorhanden.
         </div>

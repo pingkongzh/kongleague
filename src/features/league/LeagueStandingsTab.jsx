@@ -11,6 +11,8 @@ export function LeagueStandingsTab({
   onSelectMatchToRecord,
   // Optional (neue App): blendet „Resultat“ aus, wo man nicht eintragen darf
   canRecordMatch,
+  // Optional (neue App): „Ändern“ auch bei gespielten Partien, für Admins
+  canEditPlayed = false,
   onSelectMember,
   // Optional (neue App): Partien pro Liga zugeklappt, eigene Liga hervorgehoben
   collapsibleMatches = false,
@@ -366,6 +368,15 @@ export function LeagueStandingsTab({
                             <span className="shrink-0 rounded-lg bg-[#111215] px-2.5 py-0.5 text-[11px] font-black text-[#F4ECC2] ring-1 ring-[#2A2D35]">
                               {m.score1} : {m.score2}
                             </span>
+                            {canEditPlayed && canRecordMatch?.(m) && (
+                              <button
+                                type="button"
+                                onClick={() => onSelectMatchToRecord?.(m)}
+                                className="shrink-0 py-0.5 text-[10px] font-bold text-[#DE754B] underline"
+                              >
+                                Ändern
+                              </button>
+                            )}
                           </div>
                         );
                       })}

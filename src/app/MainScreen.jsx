@@ -8,6 +8,7 @@ import { PingkongLogo } from '../components/Logo';
 import { SupportButton } from '../components/SupportButton';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { PlayerCard } from './PlayerCard';
+import { RecentResults } from './RecentResults';
 import { RulesModal } from './RulesModal';
 import { LeagueMatchesTab } from '../features/league/LeagueMatchesTab';
 import { LeagueStandingsTab } from '../features/league/LeagueStandingsTab';
@@ -325,7 +326,7 @@ export function MainScreen({ data }) {
           </div>
         )}
 
-        {tab === 'matches' && season && season.leagues.length > 0 && (
+        {tab === 'matches' && season && isInLeague(season, me.id) && (
           <LeagueMatchesTab
             key={season.id}
             season={season}
@@ -338,8 +339,15 @@ export function MainScreen({ data }) {
             onDispute={dispute}
             compactPlayers
             onSelectMember={setMemberId}
-            monthName={monthName(season.month)}
-            inLeague={isInLeague(season, me.id)}
+            title={`Deine Spiele im ${monthName(season.month)}`}
+          />
+        )}
+        {tab === 'matches' && season && season.leagues.length > 0 && (
+          <RecentResults
+            key={`results-${season.id}`}
+            season={season}
+            playersById={playersById}
+            onSelectMember={setMemberId}
           />
         )}
 
@@ -353,6 +361,7 @@ export function MainScreen({ data }) {
                 currentUser={me}
                 onSelectMatchToRecord={openRecord}
                 canRecordMatch={(m) => describeMatch(m).canRecord}
+                canEditPlayed={isAdmin}
                 onSelectMember={setMemberId}
                 collapsibleMatches
                 markersAfterFirstResult
