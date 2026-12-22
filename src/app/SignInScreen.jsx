@@ -3,19 +3,18 @@ import { PingkongLogo } from '../components/Logo';
 import { SupportButton } from '../components/SupportButton';
 import { PrivacyModal } from './Privacy';
 import { RulesModal } from './RulesModal';
+import { StartScreen } from './StartScreen';
 import { login, register, takeLoginNotice } from '../backend/auth';
 import { STT_LEVEL_OPTIONS } from '../lib/constants';
 import { toE164 } from '../lib/phone';
 import { useHoldUpdate } from './appUpdate';
 import { Button, Card, Label, Notice, PinInput, Select, TextInput } from './ui';
 
-function LoginForm() {
+function LoginForm({ notice }) {
   const [phone, setPhone] = useState('');
   const [pin, setPin] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-  // z. B. nach einem PIN-Reset: warum man sich neu anmelden muss
-  const [notice] = useState(takeLoginNotice);
   // notice: Sie wird nur einmal gezeigt und wäre nach dem Neuladen weg
   useHoldUpdate(Boolean(phone || pin || busy || notice));
 
@@ -209,9 +208,32 @@ function RegisterForm() {
 }
 
 export function SignInScreen() {
+  // z. B. nach einem PIN-Reset: warum man sich neu anmelden muss
+  const [notice] = useState(takeLoginNotice);
+  // Mit Hinweis direkt zur Anmeldung, sonst würde ihn auf der Startseite niemand sehen
+  const [showStart, setShowStart] = useState(!notice);
   const [mode, setMode] = useState('login');
   const [showInfo, setShowInfo] = useState(false);
   useHoldUpdate(showInfo);
+
+  const open = (tab) => {
+    setMode(tab);
+    setShowStart(false);
+    window.scrollTo(0, 0);
+  };
+
+  if (showStart) {
+    return (
+      <>
+        <StartScreen
+          onLogin={() => open('login')}
+          onRegister={() => open('register')}
+          onShowInfo={() => setShowInfo(true)}
+        />
+        {showInfo && <RulesModal onClose={() => setShowInfo(false)} />}
+      </>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-md space-y-5 px-4 py-8">
@@ -241,7 +263,7 @@ export function SignInScreen() {
             </button>
           ))}
         </div>
-        {mode === 'login' ? <LoginForm /> : <RegisterForm />}
+        {mode === 'login' ? <LoginForm notice={notice} /> : <RegisterForm />}
       </Card>
 
       <div className="flex flex-wrap items-center justify-center gap-2">

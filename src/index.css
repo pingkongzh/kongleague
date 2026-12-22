@@ -1,1 +1,12 @@
 @import "tailwindcss";
+
+/* Schriftzug „KONG LEAGUE“ auf der Startseite (Lilita One, Lizenz: src/app/assets/lilita-one-LICENSE.txt) */
+@font-face {
+  font-family: 'Lilita One';
+  src: url('./app/assets/lilita-one.woff2') format('woff2');
+  font-display: swap;
+}
+
+@theme {
+  --font-kong: 'Lilita One', 'Arial Rounded MT Bold', sans-serif;
+}
