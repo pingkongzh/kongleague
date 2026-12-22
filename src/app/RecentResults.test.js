@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { OwnResults, RecentResults, recentResults, timeAgo } from './RecentResults.jsx';
+import { OwnResults, RecentResults, monthProgress, recentResults, timeAgo } from './RecentResults.jsx';
 
 const match = (id, day, score1 = 3, score2 = 1) => ({
   id,
@@ -32,7 +32,19 @@ describe('Spiele aus allen Ligen', () => {
     expect(render(many)).toContain('Mehr anzeigen');
     expect(render(many.slice(1))).not.toContain('Mehr anzeigen');
   });
-  it('noch keine Resultate', () => expect(render([])).toContain('Im Januar gibt es noch keine Resultate.'));
+  it('Fortschritt: zählt nur Partien mit Resultat, 100 % erst wenn alle gespielt sind', () => {
+    const list = (played, total) =>
+      Array.from({ length: total }, (_, i) => (i < played ? match(`m${i}`, '05') : match(`m${i}`, null, null, null)));
+    const percent = (played, total) => monthProgress(season(list(played, total))).percent;
+    expect(percent(0, 40)).toBe(0);
+    expect(percent(1, 200)).toBe(1);
+    expect(percent(27, 64)).toBe(42);
+    expect(percent(199, 200)).toBe(99);
+    expect(percent(40, 40)).toBe(100);
+    expect(percent(0, 0)).toBe(0);
+    expect(render(list(27, 64))).toContain('42 % gespielt');
+    expect(render(list(27, 64))).toContain('27 von 64 Spielen');
+  });
   it('unbekanntes Mitglied', () => expect(render([match('x', '05')])).toContain('Ehemaliges Mitglied'));
 });
 

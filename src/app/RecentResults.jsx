@@ -110,6 +110,38 @@ export function OwnResults({ season, me, playersById, describeMatch, onRecord, o
   );
 }
 
+/** Wie viele Partien des Monats gespielt sind; 100 % erst, wenn wirklich alle ein Resultat haben. */
+export function monthProgress(season) {
+  const total = season.matches.length;
+  const played = recentResults(season).length;
+  const percent = played === 0 ? 0 : Math.max(1, Math.floor((played / total) * 100));
+  return { played, total, percent };
+}
+
+function ProgressBar({ season }) {
+  const { played, total, percent } = monthProgress(season);
+  return (
+    <div className="py-3">
+      <div className="flex items-baseline justify-between gap-2 text-xs">
+        <b className="text-[#F3F4F6]">{percent} % gespielt</b>
+        <span className="text-[11px] text-[#8E95A2]">
+          {played} von {total} Spielen
+        </span>
+      </div>
+      <div
+        role="progressbar"
+        aria-label={`Gespielte Partien im ${monthName(season.month)}`}
+        aria-valuenow={percent}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#2B2F37]"
+      >
+        <div className="h-full rounded-full bg-[#DE754B]" style={{ width: `${percent}%` }} />
+      </div>
+    </div>
+  );
+}
+
 /** „Meine Spiele“, unter den eigenen Partien: was in der ganzen KONGLeague gespielt wurde. Nur zum Ansehen. */
 export function RecentResults({ season, playersById, onSelectMember }) {
   const [count, setCount] = useState(FIRST);
@@ -119,9 +151,7 @@ export function RecentResults({ season, playersById, onSelectMember }) {
     <section className="space-y-3">
       <h2 className="text-xs font-bold text-[#9CA3AF]">{monthName(season.month)}-Spiele aus allen Ligen</h2>
       <div className={boxClass}>
-        {results.length === 0 && (
-          <p className="py-3 text-xs text-[#9CA3AF]">Im {monthName(season.month)} gibt es noch keine Resultate.</p>
-        )}
+        <ProgressBar season={season} />
         {results.slice(0, count).map((m) => (
           <ResultRow key={m.id} match={m} playersById={playersById} onSelectMember={onSelectMember}>
             <span className="block text-[11px]">{leagueNames[m.leagueId]}</span>
