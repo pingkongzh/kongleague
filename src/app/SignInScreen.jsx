@@ -184,7 +184,7 @@ function RegisterForm() {
 
       {error.message && <Notice tone="error">{error.message}</Notice>}
       <p className="text-center text-[11px] leading-normal text-[#8E95A2]">
-        Deine Nummer sehen nur Mitglieder.{' '}
+        Deine Nummer und dein Profil sehen nur Mitglieder.{' '}
         <button
           type="button"
           onClick={() => setShowPrivacy(true)}
