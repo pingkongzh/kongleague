@@ -288,14 +288,11 @@ export function RulesModal({ onClose }) {
                 Einer der beiden Spieler trägt das Resultat ein.
               </Step>
               <Step marker={stepNumber(2)} title="Korrigieren" tag="24 h">
-                Der Gegner kann es 24 Stunden lang korrigieren.
-              </Step>
-              <Step marker={stepNumber(3)} title="Anfechten" tag="bis Resultatsperre">
-                Danach ist das Resultat anfechtbar bis zur Resultatsperre am letzten Tag um 22:00 Uhr.
+                Stimmt etwas nicht, könnt ihr es beide 24 Stunden lang korrigieren.
               </Step>
               <Step
                 last
-                title="Admin entscheidet"
+                title="Fix"
                 marker={
                   <span className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-[#F4ECC2] text-[#060708]">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -304,13 +301,13 @@ export function RulesModal({ onClose }) {
                   </span>
                 }
               >
-                Danach ist die Partie abgeschlossen. Bis zum Entscheid zählt das eingetragene Resultat.
+                Danach kann es nur noch ein Admin ändern. Seid ihr euch nicht einig, melde dich beim Support.
               </Step>
             </div>
             <div className="mt-4">
               <Hint iconName="clock">
-                <b className="text-[#F4ECC2]">Kurz vor Monatsende:</b> Wird ein Resultat in den letzten 24
-                Stunden vor der Resultatsperre eingetragen, sind Korrigieren und Anfechten sofort möglich.
+                <b className="text-[#F4ECC2]">Kurz vor Monatsende:</b> Resultate aus den letzten 24 Stunden kannst
+                du bis zum letzten Tag um 22:00 Uhr korrigieren oder anfechten. Angefochtene entscheidet ein Admin.
               </Hint>
             </div>
           </Section>
