@@ -7,6 +7,17 @@ export async function login(phone, pin) {
   return { mustChangePin };
 }
 
+/**
+ * Prüft nur den Club-Code, legt nichts an: `register` prüft ihn als Erstes und meldet danach den fehlenden Namen.
+ */
+export async function checkClubCode(clubCode) {
+  try {
+    await callFunction('register', { clubCode });
+  } catch (error) {
+    if (error.field !== 'displayName') throw error;
+  }
+}
+
 export async function register({ displayName, phone, sttClass, pin, clubCode }) {
   const { session } = await callFunction('register', { displayName, phone, sttClass, pin, clubCode });
   const { error } = await supabase.auth.setSession(session);

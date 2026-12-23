@@ -5,7 +5,7 @@ import { SupportButton } from '../components/SupportButton';
 import { PrivacyModal } from './Privacy';
 import { RulesModal } from './RulesModal';
 import { StartScreen } from './StartScreen';
-import { login, register, takeLoginNotice } from '../backend/auth';
+import { checkClubCode, login, register, takeLoginNotice } from '../backend/auth';
 import { STT_LEVEL_OPTIONS } from '../lib/constants';
 import { toE164 } from '../lib/phone';
 import { InstallHint } from './InstallHint';
@@ -64,7 +64,9 @@ function LoginForm({ notice }) {
   );
 }
 
+/** Zuerst der Club-Code, das übrige Formular erscheint erst, wenn er stimmt. */
 function RegisterForm() {
+  const [codeOk, setCodeOk] = useState(false);
   const [showPrivacy, setShowPrivacy] = useState(false);
   const [form, setForm] = useState({
     displayName: '',
@@ -82,6 +84,20 @@ function RegisterForm() {
 
   const phoneValid = toE164(form.phone) !== null;
 
+  const submitCode = async (e) => {
+    e.preventDefault();
+    setError({ message: '', field: '' });
+    setBusy(true);
+    try {
+      await checkClubCode(form.clubCode);
+      setCodeOk(true);
+    } catch (err) {
+      setError({ message: err.message, field: err.field || '' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const submit = async (e) => {
     e.preventDefault();
     if (form.pin !== form.pinRepeat) {
@@ -93,17 +109,37 @@ function RegisterForm() {
     try {
       await register(form);
     } catch (err) {
+      if (err.field === 'clubCode') setCodeOk(false);
       setError({ message: err.message, field: err.field || '' });
     } finally {
       setBusy(false);
     }
   };
 
+  if (!codeOk) {
+    return (
+      <form onSubmit={submitCode} className="space-y-3">
+        <Label htmlFor="reg-code" hint="Nur für Members. Den Code bekommst du vom Club.">
+          Club-Code
+        </Label>
+        <TextInput
+          id="reg-code"
+          autoCapitalize="characters"
+          autoComplete="off"
+          value={form.clubCode}
+          onChange={setFromEvent('clubCode')}
+          required
+        />
+        {error.message && <Notice tone="error">{error.message}</Notice>}
+        <Button type="submit" className="w-full" disabled={busy || !form.clubCode.trim()}>
+          {busy ? 'Prüfen …' : 'Weiter'}
+        </Button>
+      </form>
+    );
+  }
+
   return (
     <form onSubmit={submit} className="space-y-3">
-      <Notice tone="info">
-        Die PINGKONG League ist nur für unsere Members. Für die Registrierung brauchst du einen Club-Code.
-      </Notice>
       <Label htmlFor="reg-name" hint="So sehen dich die anderen in Tabelle und Spielplan.">
         Nickname
       </Label>
@@ -170,17 +206,6 @@ function RegisterForm() {
           />
         </div>
       </div>
-
-      <Label htmlFor="reg-code" hint="Bekommst du vom Club.">
-        Club-Code
-      </Label>
-      <TextInput
-        id="reg-code"
-        autoCapitalize="characters"
-        value={form.clubCode}
-        onChange={setFromEvent('clubCode')}
-        required
-      />
 
       {error.message && <Notice tone="error">{error.message}</Notice>}
       <p className="text-center text-[11px] leading-normal text-[#8E95A2]">
