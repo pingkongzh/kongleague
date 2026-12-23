@@ -40,16 +40,15 @@ export function OwnOutlook({ outlook, month, nextMonth, resultLock, onSelectMemb
         </span>
       }
       pill={final ? countdown[0].toUpperCase() + countdown.slice(1) : `Stand heute, ${countdown}`}
-      strip={!final && `Bis ${formatLock(resultLock)} kann sich noch alles ändern.`}
+      footer={final ? `Los geht es am 1. ${nextMonth}.` : `Bis ${formatLock(resultLock)} kann sich noch alles ändern.`}
       onSelectMember={onSelectMember}
     >
       {missing > 0 && (
-        <p className="text-[13px] font-bold text-[#F3F4F6]">
+        <p className="pt-1 text-center text-[13px] font-bold text-[#F3F4F6]">
           Dafür {missing === 1 ? 'fehlt' : 'fehlen'} dir im {month} noch {missing}{' '}
           {missing === 1 ? 'Pflichtspiel' : 'Pflichtspiele'}.
         </p>
       )}
-      {final && <p className="text-xs text-[#8E95A2]">Los geht es am 1. {nextMonth}.</p>}
     </LeagueOutlookBox>
   );
 }

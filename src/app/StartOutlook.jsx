@@ -10,7 +10,7 @@ export function StartOutlook({ players, meId, month, onSelectMember }) {
       month={month}
       {...outlook}
       pill={`Stand heute, ${countdownText(outlook.days)}`}
-      strip="Bis zum Start kann sich noch alles ändern."
+      footer="Bis zum Start kann sich noch alles ändern."
       onSelectMember={onSelectMember}
     />
   );
