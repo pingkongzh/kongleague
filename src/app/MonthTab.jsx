@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Check, Pause } from 'lucide-react';
 import { setParticipation } from '../backend/actions';
 import { monthPhase } from '../rules/deadlines';
@@ -9,6 +9,7 @@ import { MonthPreview, formatLock } from './MonthPreview';
 import { OwnOutlook } from './OwnOutlook';
 import { nextMonthPreview } from '../backend/nextMonthPreview';
 import { ownOutlook } from '../backend/ownOutlook';
+import { useRunningMonth } from '../backend/useRunningMonth';
 
 const monthNameFormatter = new Intl.DateTimeFormat('de-CH', { month: 'long', timeZone: 'UTC' });
 
@@ -61,17 +62,7 @@ function Choice({ selected, selectedClass, icon, children, ...props }) {
 }
 
 /** Teilnahme am Folgemonat und Frist des laufenden Monats. */
-export function MonthTab({
-  season,
-  me,
-  players,
-  onChanged,
-  nextMonth,
-  onSelectMember,
-  activeMemberIds,
-  newMemberIds,
-  running,
-}) {
+export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMember, activeMemberIds, newMemberIds }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   // Status aus der letzten Antwort der Datenbank, bis die Daten neu geladen sind
@@ -87,6 +78,12 @@ export function MonthTab({
   // Eigener Status sofort nach dem Klick, die anderen nach dem Neuladen
   const statusOf = (p) => (p.id === me.id ? (savedStatus ?? p.status) : p.status);
   const preview = nextMonthPreview(players, me, statusOf, newMemberIds);
+  // Mich immer als angemeldet laden, damit meine letzte Liga beim Umschalten auf „Ich spiele mit“ schon da ist
+  const asRegistered = useMemo(
+    () => players.map((p) => (p.id === me.id ? { ...p, status: 'active' } : p)),
+    [players, me.id],
+  );
+  const running = useRunningMonth(phase === 'open' ? null : season?.id, asRegistered);
   const outlook = ownOutlook({
     players: players.map((p) => ({ ...p, status: statusOf(p) })),
     meId: me.id,

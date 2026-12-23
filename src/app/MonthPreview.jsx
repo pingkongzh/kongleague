@@ -101,7 +101,7 @@ function Newcomers({ players, onSelect }) {
   );
 }
 
-/** „Wer spielt im …?“ – Angemeldete nach Niveau, das eigene Niveau zuerst und hervorgehoben, am Schluss die Pausierten. Die übrigen Niveaus sind zuerst zugeklappt. */
+/** „Wer spielt im …?“ – Angemeldete nach Niveau, das eigene Niveau zuerst und hervorgehoben, dann die Pausierten und zuunterst die Neuen. Die übrigen Niveaus sind zuerst zugeklappt. */
 export function MonthPreview({ preview, nextMonth, registered, onSelectMember }) {
   const [showAll, setShowAll] = useState(false);
   // Ganz allein braucht es keinen Hinweis, dass man neu ist
@@ -152,8 +152,6 @@ export function MonthPreview({ preview, nextMonth, registered, onSelectMember })
         </button>
       )}
 
-      {newcomers.length > 0 && <Newcomers players={newcomers} onSelect={onSelectMember} />}
-
       {preview.paused.length > 0 && (
         <div className="space-y-2 border-t border-[#24272D] pt-3">
           <div className="flex justify-between text-[11px] font-extrabold tracking-wide text-[#BFD7F2] uppercase">
@@ -163,6 +161,8 @@ export function MonthPreview({ preview, nextMonth, registered, onSelectMember })
           <People players={preview.paused} onSelect={onSelectMember} />
         </div>
       )}
+
+      {newcomers.length > 0 && <Newcomers players={newcomers} onSelect={onSelectMember} />}
     </section>
   );
 }
