@@ -37,36 +37,35 @@ export function StartOutlook({ players, meId, month, onSelectMember }) {
         </div>
       </div>
       <div className="space-y-3 p-4">
-        <div className="flex items-baseline justify-between gap-2">
-          <span className="text-[11px] font-extrabold tracking-wide text-[#F4ECC2] uppercase">
-            Deine {mates.length} Spiele gegen
-          </span>
-          <span className="text-xs font-bold text-[#F4ECC2]">
-            {required} davon {required === 1 ? 'ist' : 'sind'} Pflicht
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[13px] font-extrabold text-[#F4ECC2]">Deine {mates.length} Spiele gegen</span>
+          <span className="rounded-full bg-[#24272D] px-2.5 py-1 text-[11px] font-bold text-[#DE754B]">
+            {required} davon Pflicht
           </span>
         </div>
-        <div className="flex justify-around gap-2">
+        {/* Alle Karten in einer Reihe, nur vier auf schmalen Handys in zwei */}
+        <div
+          className={`grid auto-cols-fr gap-2 ${mates.length === 4 ? 'grid-cols-2 min-[360px]:grid-cols-4' : 'grid-flow-col'}`}
+        >
           {mates.map((p) => (
             <button
               key={p.id}
               type="button"
               onClick={() => onSelectMember?.(p.id)}
-              className="flex min-w-0 flex-1 flex-col items-center gap-1.5"
+              className="flex min-w-0 flex-col items-center rounded-xl bg-[#24272D]/70 px-1.5 pt-3 pb-2.5 hover:bg-[#24272D]"
             >
               <PlayerAvatar player={p} sizeClass="h-14 w-14 text-lg" />
-              <span className="max-w-full truncate text-[13px] font-bold text-[#F3F4F6]">{p.nickname}</span>
+              <span className="mt-2 max-w-full truncate text-[13px] font-bold text-[#F3F4F6]">{p.nickname}</span>
               {p.sttClass && (
-                <span className="rounded bg-[#0C0D10] px-1.5 py-0.5 text-[9px] font-semibold text-[#9CA3AF]">
-                  {p.sttClass}
-                </span>
+                <span className="max-w-full truncate text-[11px] font-semibold text-[#9CA3AF]">{p.sttClass}</span>
               )}
             </button>
           ))}
         </div>
+        <p className="pt-1 text-center text-[13px] font-semibold text-balance text-[#C9CCD3]">
+          Bis zum Start kann sich noch alles ändern.
+        </p>
       </div>
-      <p className="bg-[#24272D] px-4 py-3 text-center text-[13px] font-semibold text-balance text-[#C9CCD3]">
-        Bis zum Start kann sich noch alles ändern.
-      </p>
     </section>
   );
 }
