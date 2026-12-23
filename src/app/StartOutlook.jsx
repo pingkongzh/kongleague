@@ -8,11 +8,9 @@ export function StartOutlook({ players, meId, onSelectMember }) {
   return (
     <LeagueOutlookBox
       {...outlook}
-      note="Nach Klassierung"
       pill={`Stand heute, ${countdownText(outlook.days)}`}
+      strip="Bis zum Start kann sich noch alles ändern."
       onSelectMember={onSelectMember}
-    >
-      <p className="text-xs text-[#8E95A2]">Bis zum Start kann sich noch alles ändern.</p>
-    </LeagueOutlookBox>
+    />
   );
 }

@@ -177,6 +177,7 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
 
       <OwnOutlook
         outlook={outlook}
+        month={season && monthName(season.month)}
         nextMonth={nextMonth}
         resultLock={season?.deadlines.resultLock}
         onSelectMember={onSelectMember}

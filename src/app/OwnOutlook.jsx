@@ -12,7 +12,7 @@ const CHANGE = {
 };
 
 /** „Deine Liga-Vorschau“ im laufenden Monat: eigene Aussicht ab dem 20., siehe backend/ownOutlook. */
-export function OwnOutlook({ outlook, nextMonth, resultLock, onSelectMember }) {
+export function OwnOutlook({ outlook, month, nextMonth, resultLock, onSelectMember }) {
   if (!outlook) return null;
   const { final, banned, missing, days, hours } = outlook;
   if (banned) {
@@ -32,23 +32,23 @@ export function OwnOutlook({ outlook, nextMonth, resultLock, onSelectMember }) {
       days={days}
       tier={outlook.tier}
       mates={outlook.mates}
-      note={
+      change={
         <span className={change.className}>
           {change.icon && <span aria-hidden="true">{change.icon} </span>}
           {change.text}
         </span>
       }
       pill={final ? countdown[0].toUpperCase() + countdown.slice(1) : `Stand heute, ${countdown}`}
+      strip={!final && `Bis ${formatLock(resultLock)} kann sich noch alles ändern.`}
       onSelectMember={onSelectMember}
     >
       {missing > 0 && (
         <p className="text-[13px] font-bold text-[#F3F4F6]">
-          Dafür {missing === 1 ? 'fehlt dir noch 1 Pflichtspiel' : `fehlen dir noch ${missing} Pflichtspiele`}.
+          Dafür {missing === 1 ? 'fehlt' : 'fehlen'} dir im {month} noch {missing}{' '}
+          {missing === 1 ? 'Pflichtspiel' : 'Pflichtspiele'}.
         </p>
       )}
-      <p className="text-xs text-[#8E95A2]">
-        {final ? `Los geht es am 1. ${nextMonth}.` : `Bis ${formatLock(resultLock)} kann sich noch alles ändern.`}
-      </p>
+      {final && <p className="text-xs text-[#8E95A2]">Los geht es am 1. {nextMonth}.</p>}
     </LeagueOutlookBox>
   );
 }
