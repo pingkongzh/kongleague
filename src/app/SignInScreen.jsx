@@ -165,10 +165,7 @@ function RegisterForm() {
         required
       />
 
-      <Label
-        htmlFor="reg-phone"
-        hint="Für Terminabsprachen per WhatsApp und als Login. Ausländische Nummer mit Ländervorwahl, z. B. +49 170 1234567."
-      >
+      <Label htmlFor="reg-phone" hint="Dein Login. Ausland mit Vorwahl, z. B. +49">
         WhatsApp-Nummer
       </Label>
       <TextInput
