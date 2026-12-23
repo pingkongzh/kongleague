@@ -2,7 +2,8 @@
 import { zurichParts, zurichTime } from '../rules/deadlines';
 import { groupPreview } from './groupPreview';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
 /** So viele Tage vor dem Start erscheint die eigene Liga. */
 const OUTLOOK_DAYS = 12;
 /** So viele Tage steht die neue Liga zuoberst in „Meine Spiele“: vom 1. bis und mit dem 3. */
@@ -20,6 +21,23 @@ function firstDay(month) {
   return dayNumber(zurichTime(year, m, 1));
 }
 
+/** Zeit bis zum Beginn eines Liga-Monats: days in Kalendertagen, hours in angefangenen Stunden; 0, wenn er begonnen hat. */
+export function timeUntil(month, now) {
+  const [year, m] = month.split('-').map(Number);
+  return {
+    days: Math.max(0, firstDay(month) - dayNumber(now)),
+    hours: Math.max(0, Math.ceil((zurichTime(year, m, 1) - now) / HOUR_MS)),
+  };
+}
+
+/** Countdown bis zum neuen Monat, mit hours am letzten Tag in Stunden. */
+export function countdownText(days, hours = null) {
+  if (days === 0) return 'bald geht es los';
+  if (days > 1) return `noch ${days} Tage`;
+  if (hours === null) return 'noch 1 Tag';
+  return hours === 1 ? 'noch 1 Stunde' : `noch ${hours} Stunden`;
+}
+
 /**
  * Eigene Liga im Startmonat nach heutigem Stand, gerechnet wie die Gruppen-Vorschau der Admins und der echte Start.
  * Nur solange es noch keinen laufenden Monat gibt.
@@ -28,7 +46,7 @@ function firstDay(month) {
  */
 export function startOutlook({ players, meId, now = new Date() }) {
   const { month, leagues } = groupPreview({ players, activeSeason: null, now });
-  const days = Math.max(0, firstDay(month) - dayNumber(now));
+  const { days } = timeUntil(month, now);
   const index = leagues.findIndex((ids) => ids.includes(meId));
   if (index === -1 || days > OUTLOOK_DAYS) return null;
   const byId = Object.fromEntries(players.map((p) => [p.id, p]));

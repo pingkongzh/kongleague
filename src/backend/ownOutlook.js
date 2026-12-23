@@ -2,6 +2,7 @@
 import { rankLeague } from '../rules/ranking';
 import { monthPhase } from '../rules/deadlines';
 import { groupPreview } from './groupPreview';
+import { timeUntil } from './monthStart';
 
 /**
  * Rechnet wie die Vorschau für Admins mit den Regeln des Monatswechsels. Fehlende Pflichtspiele werden nur
@@ -11,7 +12,8 @@ import { groupPreview } from './groupPreview';
  * @param running  siehe loadRunningMonth
  * @returns null, wenn es nichts zu zeigen gibt (vor dem Start, vor dem 20., Pause, keine Liga), sonst
  *   { final, banned: true } wenn die Pflichtspiele nach der Resultatsperre fehlen, oder
- *   { final, tier, change, mates, missing } mit change 'up' | 'down' | 'stay' | 'back' | 'new'
+ *   { final, tier, change, mates, missing, days, hours } mit change 'up' | 'down' | 'stay' | 'back' | 'new'
+ *   und der Zeit bis zum neuen Monat (siehe timeUntil)
  */
 export function ownOutlook({ players, meId, activeSeason, running, now = new Date() }) {
   if (!activeSeason || !running || monthPhase(now, activeSeason.deadlines) === 'open') return null;
@@ -41,5 +43,6 @@ export function ownOutlook({ players, meId, activeSeason, running, now = new Dat
     change,
     mates: preview.leagues[next].filter((id) => id !== meId).map((id) => byId[id]),
     missing,
+    ...timeUntil(preview.month, now),
   };
 }

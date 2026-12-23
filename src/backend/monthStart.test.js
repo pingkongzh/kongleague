@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { planNextMonth } from '../rules/rollover';
-import { newLeagueTier, startOutlook } from './monthStart';
+import { countdownText, newLeagueTier, startOutlook, timeUntil } from './monthStart';
 
 const at = (iso) => new Date(iso);
 const LEVELS = ['Hobby', 'D2', 'C8', 'B12', 'D4', 'C6'];
@@ -65,5 +65,20 @@ describe('newLeagueTier', () => {
     expect(newLeagueTier(auto, 'x', now)).toBeNull();
     expect(newLeagueTier(null, 'me', now)).toBeNull();
     expect(newLeagueTier(season('2027-02-01T00:00:05+01:00', { status: 'completed' }), 'me', now)).toBeNull();
+  });
+});
+
+describe('Countdown', () => {
+  const text = (iso) => {
+    const { days, hours } = timeUntil('2027-04-01', at(iso));
+    return countdownText(days, hours);
+  };
+  it('zählt Tage, am letzten Tag Stunden, auch nach der Zeitumstellung', () => {
+    expect(text('2027-03-22T09:00:00+01:00')).toBe('noch 10 Tage');
+    expect(text('2027-03-30T23:00:00+02:00')).toBe('noch 2 Tage');
+    expect(text('2027-03-31T20:00:00+02:00')).toBe('noch 4 Stunden');
+    expect(text('2027-03-31T23:30:00+02:00')).toBe('noch 1 Stunde');
+    expect(text('2027-04-01T00:10:00+02:00')).toBe('bald geht es los');
+    expect(countdownText(1)).toBe('noch 1 Tag');
   });
 });
