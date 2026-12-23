@@ -194,14 +194,17 @@ function RegisterForm() {
         ))}
       </Select>
 
-      <p className="text-[11px] text-[#8E95A2]">Dein PIN besteht aus genau 6 Ziffern, z. B. 482915.</p>
-      <div className="grid grid-cols-2 gap-2">
-        <div className="space-y-1">
-          <Label htmlFor="reg-pin">PIN wählen (6-stellig)</Label>
+      <div className="grid grid-cols-2 items-end gap-2">
+        <div className="space-y-3">
+          <Label htmlFor="reg-pin" hint="6 Ziffern, z. B. 482915">
+            PIN wählen
+          </Label>
           <PinInput id="reg-pin" autoComplete="new-password" value={form.pin} onChange={set('pin')} required />
         </div>
-        <div className="space-y-1">
-          <Label htmlFor="reg-pin2">PIN wiederholen</Label>
+        <div className="space-y-3">
+          <Label htmlFor="reg-pin2" hint="Zur Kontrolle">
+            PIN wiederholen
+          </Label>
           <PinInput
             id="reg-pin2"
             autoComplete="new-password"
