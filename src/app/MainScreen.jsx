@@ -13,7 +13,6 @@ import { RulesModal } from './RulesModal';
 import { LeagueMatchesTab } from '../features/league/LeagueMatchesTab';
 import { LeagueStandingsTab } from '../features/league/LeagueStandingsTab';
 import { RecordLeagueMatchModal } from '../features/league/RecordLeagueMatchModal';
-import { getDaysRemainingInMonth } from '../lib/dates';
 import { AdminTab } from './AdminTab';
 import { useHoldUpdate } from './appUpdate';
 import { InstallHint } from './InstallHint';
@@ -188,7 +187,6 @@ export function MainScreen({ data }) {
   }, [toast]);
 
   const isAdmin = me.role === 'admin';
-  const daysRemaining = getDaysRemainingInMonth();
   const nextMonth = nextMonthName(activeSeason);
   const phase = activeSeason ? monthPhase(new Date(), activeSeason.deadlines) : 'open';
   const tabs = [
@@ -319,8 +317,7 @@ export function MainScreen({ data }) {
               season={season}
               currentUser={me}
               playersById={playersById}
-              isEndOfMonthReminderWindow={daysRemaining <= 3}
-              daysRemaining={daysRemaining}
+              canArrange={season.status === 'active' && phase !== 'resultsLocked'}
               onSelectMatchToRecord={openRecord}
               describeMatch={describeMatch}
               onDispute={dispute}

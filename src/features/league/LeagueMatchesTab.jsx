@@ -22,6 +22,8 @@ export function LeagueMatchesTab({
   // siehe src/backend/matchState.js. Ohne diese Angabe gilt das bisherige Verhalten.
   describeMatch,
   onDispute,
+  // Optional (neue App): false, sobald keine Resultate mehr möglich sind, dann ohne „WhatsApp Termin“
+  canArrange = true,
   // Optional (neue App): pro Spieler nur Nickname und Level, Namen öffnen das Profil
   compactPlayers = false,
   onSelectMember,
@@ -216,8 +218,8 @@ export function LeagueMatchesTab({
                   </div>
                 </div>
 
-                <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
-                  {!isPlayed && opponent && opponent.id !== currentUser.id && (
+                <div className="mt-3 flex flex-wrap items-center justify-end gap-2 empty:hidden">
+                  {canArrange && !isPlayed && opponent && opponent.id !== currentUser.id && (
                     <>
                       <WhatsAppActionButton
                         phone={opponent.phone}
