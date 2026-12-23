@@ -25,17 +25,17 @@ describe('Schweizer Zeit', () => {
 });
 
 describe('Fristen eines Monats', () => {
-  it('Januar 2027: Banner ab 20., Kader 30. 20:00, Resultate 31. 22:00, Wechsel 1. Feb 00:00', () => {
+  it('Januar 2027: Banner ab 20., Anmeldung und Resultate bis 31. 22:00, Wechsel 1. Feb 00:00', () => {
     const d = monthDeadlines(2027, 1);
     expect(iso(d.planningFrom)).toBe('2027-01-19T23:00:00.000Z');
-    expect(iso(d.rosterFreeze)).toBe('2027-01-30T19:00:00.000Z');
+    expect(iso(d.rosterFreeze)).toBe('2027-01-31T21:00:00.000Z');
     expect(iso(d.resultLock)).toBe('2027-01-31T21:00:00.000Z');
     expect(iso(d.rollover)).toBe('2027-01-31T23:00:00.000Z');
   });
 
-  it('Dezember 2026: Kader 30. 20:00, Wechsel ins neue Jahr', () => {
+  it('Dezember 2026: Anmeldung bis 31. 22:00, Wechsel ins neue Jahr', () => {
     const d = monthDeadlines(2026, 12);
-    expect(iso(d.rosterFreeze)).toBe('2026-12-30T19:00:00.000Z');
+    expect(iso(d.rosterFreeze)).toBe('2026-12-31T21:00:00.000Z');
     expect(iso(d.rollover)).toBe('2026-12-31T23:00:00.000Z');
   });
 
@@ -46,14 +46,14 @@ describe('Fristen eines Monats', () => {
 
   it('März 2027 mit Umstellung auf Sommerzeit am 28.', () => {
     const d = monthDeadlines(2027, 3);
-    expect(iso(d.rosterFreeze)).toBe('2027-03-30T18:00:00.000Z');
+    expect(iso(d.rosterFreeze)).toBe('2027-03-31T20:00:00.000Z');
     expect(iso(d.resultLock)).toBe('2027-03-31T20:00:00.000Z');
     expect(iso(d.rollover)).toBe('2027-03-31T22:00:00.000Z');
   });
 
   it('Oktober 2027 mit Umstellung auf Winterzeit am 31.', () => {
     const d = monthDeadlines(2027, 10);
-    expect(iso(d.rosterFreeze)).toBe('2027-10-30T18:00:00.000Z');
+    expect(iso(d.rosterFreeze)).toBe('2027-10-31T21:00:00.000Z');
     expect(iso(d.resultLock)).toBe('2027-10-31T21:00:00.000Z');
     expect(iso(d.rollover)).toBe('2027-10-31T23:00:00.000Z');
   });
@@ -62,9 +62,9 @@ describe('Fristen eines Monats', () => {
 describe('Was wann erlaubt ist', () => {
   const d = monthDeadlines(2027, 1);
 
-  it('An- und Abmelden bis zum vorletzten Tag 20:00', () => {
-    expect(canChangeRoster(zurichTime(2027, 1, 30, 19, 59), d)).toBe(true);
-    expect(canChangeRoster(zurichTime(2027, 1, 30, 20, 0), d)).toBe(false);
+  it('An- und Abmelden bis zum letzten Tag 22:00, wie die Resultate', () => {
+    expect(canChangeRoster(zurichTime(2027, 1, 31, 21, 59), d)).toBe(true);
+    expect(canChangeRoster(zurichTime(2027, 1, 31, 22, 0), d)).toBe(false);
   });
 
   it('Resultate eintragen bis zum letzten Tag 22:00', () => {
@@ -88,7 +88,7 @@ describe('Was wann erlaubt ist', () => {
   it('Phasen des Monats', () => {
     expect(monthPhase(zurichTime(2027, 1, 19, 23, 59), d)).toBe('open');
     expect(monthPhase(zurichTime(2027, 1, 20, 0, 0), d)).toBe('planning');
-    expect(monthPhase(zurichTime(2027, 1, 30, 20, 0), d)).toBe('rosterFrozen');
+    expect(monthPhase(zurichTime(2027, 1, 31, 21, 59), d)).toBe('planning');
     expect(monthPhase(zurichTime(2027, 1, 31, 22, 0), d)).toBe('resultsLocked');
   });
 });

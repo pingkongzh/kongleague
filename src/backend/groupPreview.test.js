@@ -9,7 +9,7 @@ const season = {
   month: '2027-01-01',
   deadlines: {
     planningFrom: at('2027-01-20T00:00:00+01:00'),
-    rosterFreeze: at('2027-01-30T20:00:00+01:00'),
+    rosterFreeze: at('2027-01-31T22:00:00+01:00'),
     resultLock: at('2027-01-31T22:00:00+01:00'),
   },
 };

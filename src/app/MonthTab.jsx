@@ -45,7 +45,7 @@ export function participationText({ status, inCurrentLeague, season, nextMonth }
 
 /** Kleiner Hinweis unter der Auswahl „Ich spiele mit“ / „Ich pausiere“. */
 export function switchHint({ status, frozen }) {
-  if (frozen) return 'Anmeldeschluss vorbei, der Kader steht fest.';
+  if (frozen) return 'Die Anmeldung ist geschlossen. Ab dem 1. kannst du wieder wählen.';
   if (status === 'paused') return 'Deine Pause gilt, bis du wieder „Ich spiele mit“ wählst.';
   if (status === 'active') return 'Du bist auch in den folgenden Monaten automatisch dabei, bis du pausierst.';
   return null;
@@ -68,7 +68,7 @@ function Choice({ selected, selectedClass, icon, children, ...props }) {
   );
 }
 
-/** Teilnahme am Folgemonat und Fristen des laufenden Monats. */
+/** Teilnahme am Folgemonat und Frist des laufenden Monats. */
 export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMember, activeMemberIds }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -160,13 +160,11 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
 
       {season ? (
         <Card className="space-y-2">
-          <div className="text-xs font-black tracking-wide text-[#DE754B] uppercase">Aktuelle Fristen</div>
-          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-xs">
-            <dt className="text-[#8E95A2]">An-/Abmelden für {nextMonth} bis</dt>
-            <dd className="text-[#F3F4F6]">{formatDeadline(season.deadlines.rosterFreeze)}</dd>
-            <dt className="text-[#8E95A2]">Resultate {season.label} bis</dt>
-            <dd className="text-[#F3F4F6]">{formatDeadline(season.deadlines.resultLock)}</dd>
-          </dl>
+          <div className="text-xs font-black tracking-wide text-[#DE754B] uppercase">Aktuelle Frist</div>
+          <p className="text-sm text-[#E5E7EB]">
+            Resultate vom {monthName(season.month)} und das An- und Abmelden für den {nextMonth} schliessen am{' '}
+            <strong className="text-[#F4ECC2]">{formatDeadline(season.deadlines.resultLock)}</strong>.
+          </p>
           <p className="text-[11px] text-[#8E95A2]">
             Ein eingetragenes Resultat kann der Gegner 24 Stunden lang korrigieren und danach bis zur Resultatsperre
             anfechten. Wer im Monat die Pflichtspiele (mögliche Spiele − 1) nicht erreicht, wird für den nächsten Monat

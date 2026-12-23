@@ -60,10 +60,13 @@ function PlanningBanner({ activeSeason, season, me }) {
   const required = myLeague ? requiredGames(myLeague.playerIds.length) : 0;
   return (
     <Notice>
-      <strong>Planung für {nextLabel} läuft.</strong>{' '}
-      {phase === 'planning'
-        ? 'An- und Abmelden geht bis zum vorletzten Tag um 20:00.'
-        : 'Der Kader für den nächsten Monat steht fest.'}
+      {phase === 'planning' ? (
+        <>
+          <strong>Planung für {nextLabel} läuft.</strong> An- und Abmelden geht bis zum letzten Tag um 22:00 Uhr.
+        </>
+      ) : (
+        <strong>Die Anmeldung für {nextLabel} ist geschlossen.</strong>
+      )}
       {myLeague && myGames < required && me.status === 'active' && (
         <span className="mt-1 block text-amber-300">
           Du hast erst {myGames} von {required} Pflichtspielen. Wer die Pflichtspiele nicht erreicht, wird für{' '}

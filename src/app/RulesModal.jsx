@@ -16,8 +16,10 @@ const RANKING = [
 ];
 
 const DEADLINES = [
-  { when: 'vorletzter Tag, 20:00 Uhr', what: 'An- und Abmelden für den nächsten Monat schliesst' },
-  { when: 'letzter Tag, 22:00 Uhr', what: 'Resultate, Korrekturen und Anfechtungen schliessen' },
+  {
+    when: 'letzter Tag, 22:00 Uhr',
+    what: 'Alles schliesst: Resultate, Korrekturen, Anfechtungen und das An- und Abmelden für den nächsten Monat',
+  },
   { when: '1., 00:00 Uhr', what: 'Monatswechsel: neue Ligen und neuer Spielplan' },
 ];
 
@@ -398,7 +400,7 @@ export function RulesModal({ onClose }) {
               </div>
             </div>
             <p className="m-0 mt-3 text-[13px] leading-normal text-[#9CA3AF]">
-              An- und Abmelden geht bis zum vorletzten Tag des Monats um 20:00 Uhr. Danach steht der Kader fest.
+              An- und Abmelden geht bis zum letzten Tag des Monats um 22:00 Uhr.
             </p>
           </Section>
 

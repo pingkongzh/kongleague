@@ -42,7 +42,7 @@ begin
   select string_agg(profile_id::text, ',') into v_text from public.league_members where league_id = v_l1;
   assert v_text like '%' || p[1] || '%' and v_text not like '%' || p[4] || '%', 'Liga 1 richtig besetzt';
   select roster_freeze_at::text into v_text from public.seasons where id = v_start;
-  assert v_text like '2099-01-30 19:00%', 'Fristen gesetzt: ' || v_text;
+  assert v_text like '2099-01-31 21:00%', 'Fristen gesetzt: ' || v_text;
   v_ok := array_append(v_ok, 'Startmonat: Ligen, Mitglieder, Spielplan und Fristen in einem Schritt');
 
   v_result := public.apply_month_rollover(jsonb_build_object(
