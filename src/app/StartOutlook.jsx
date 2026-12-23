@@ -14,8 +14,8 @@ function ClimbingKong({ days }) {
   return <KongScene {...climbAt(days, t)} />;
 }
 
-/** Vor dem ersten Monat: „Deine Liga-Vorschau“ nach heutigem Stand, mit Countdown und kletterndem Kong. */
-export function StartOutlook({ players, meId, onSelectMember }) {
+/** Vor dem ersten Monat: z. B. „Deine Januar-Vorschau“ nach heutigem Stand, mit Countdown und kletterndem Kong. */
+export function StartOutlook({ players, meId, month, onSelectMember }) {
   const outlook = startOutlook({ players, meId });
   if (!outlook) return null;
   const { days, tier, mates } = outlook;
@@ -28,7 +28,7 @@ export function StartOutlook({ players, meId, onSelectMember }) {
           <ClimbingKong days={days} />
         </div>
         <div className="relative flex h-full flex-col items-start justify-center gap-1.5 pl-4">
-          <span className="text-xs font-black tracking-wide text-[#DE754B] uppercase">Deine Liga-Vorschau</span>
+          <span className="text-xs font-black tracking-wide text-[#DE754B] uppercase">Deine {month}-Vorschau</span>
           <span className="text-3xl leading-none font-black text-[#F4ECC2]">Liga {tier}</span>
           <span className="text-[13px] font-bold text-[#8E95A2]">{groupSize}er-Liga</span>
           <span className="mt-0.5 rounded-full bg-[#24272D] px-2.5 py-1 text-[11px] font-bold text-[#F4ECC2]">
@@ -64,7 +64,7 @@ export function StartOutlook({ players, meId, onSelectMember }) {
           ))}
         </div>
       </div>
-      <p className="border-t border-[#24272D] bg-[#0C0D10] px-4 py-3 text-center text-[13px] font-semibold text-balance text-[#C9CCD3]">
+      <p className="bg-[#24272D] px-4 py-3 text-center text-[13px] font-semibold text-balance text-[#C9CCD3]">
         Bis zum Start kann sich noch alles ändern.
       </p>
     </section>
