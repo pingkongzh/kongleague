@@ -6,7 +6,9 @@ import { useHoldUpdate } from './appUpdate';
 import { Card, Notice } from './ui';
 import { ParticipationConfirm } from './ParticipationConfirm';
 import { MonthPreview, formatLock } from './MonthPreview';
+import { OwnOutlook } from './OwnOutlook';
 import { nextMonthPreview } from '../backend/nextMonthPreview';
+import { ownOutlook } from '../backend/ownOutlook';
 
 const monthNameFormatter = new Intl.DateTimeFormat('de-CH', { month: 'long', timeZone: 'UTC' });
 
@@ -59,7 +61,17 @@ function Choice({ selected, selectedClass, icon, children, ...props }) {
 }
 
 /** Teilnahme am Folgemonat und Frist des laufenden Monats. */
-export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMember, activeMemberIds, newMemberIds }) {
+export function MonthTab({
+  season,
+  me,
+  players,
+  onChanged,
+  nextMonth,
+  onSelectMember,
+  activeMemberIds,
+  newMemberIds,
+  running,
+}) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   // Status aus der letzten Antwort der Datenbank, bis die Daten neu geladen sind
@@ -75,6 +87,13 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
   // Eigener Status sofort nach dem Klick, die anderen nach dem Neuladen
   const statusOf = (p) => (p.id === me.id ? (savedStatus ?? p.status) : p.status);
   const preview = nextMonthPreview(players, me, statusOf, newMemberIds);
+  const outlook = ownOutlook({
+    players: players.map((p) => ({ ...p, status: statusOf(p) })),
+    meId: me.id,
+    activeSeason: season,
+    running,
+    now,
+  });
 
   const changeStatus = async () => {
     setBusy(true);
@@ -150,6 +169,13 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
         )}
         {error && <Notice tone="error">{error}</Notice>}
       </Card>
+
+      <OwnOutlook
+        outlook={outlook}
+        nextMonth={nextMonth}
+        resultLock={season?.deadlines.resultLock}
+        onSelectMember={onSelectMember}
+      />
 
       <MonthPreview preview={preview} nextMonth={nextMonth} registered={!paused} onSelectMember={onSelectMember} />
 
