@@ -54,6 +54,7 @@ export function PinInput({ value, onChange, ...props }) {
  * einziges durchsichtiges Eingabefeld, damit Einfügen, Löschen, die Zifferntastatur und Passwortmanager wie gewohnt
  * funktionieren. Nicht `opacity: 0`: Solche Felder lassen manche Passwortmanager aus. Die lange `transition` hält die
  * Hintergrundfarbe zurück, mit der Browser automatisch ausgefüllte Felder einfärben.
+ * Die Felder sind immer quadratisch und ein Sechstel der Breite gross: Sechs füllen die Zeile, vier stehen in der Mitte.
  * Bei `secret` ist eine getippte Ziffer kurz zu sehen und wird dann zum Punkt. Was auf einmal kommt (eingefügt oder
  * vom Passwortmanager), erscheint gleich als Punkte.
  */
@@ -78,7 +79,7 @@ export function CodeInput({ length, value, onChange, secret = false, ...props })
     if (input.selectionStart === input.selectionEnd && input.selectionEnd !== end) input.setSelectionRange(end, end);
   };
   return (
-    <div className={`relative flex ${secret ? 'gap-2' : 'mx-auto w-fit gap-3'}`}>
+    <div className="relative flex justify-center gap-2">
       <input
         autoComplete="off"
         {...props}
@@ -93,9 +94,9 @@ export function CodeInput({ length, value, onChange, secret = false, ...props })
         <div
           key={i}
           aria-hidden="true"
-          className={`flex items-center justify-center rounded-xl border border-[#2B2F37] bg-[#0C0D10] font-black text-[#F4ECC2] transition ${
-            secret ? 'h-11 min-w-0 flex-1 text-lg' : 'h-13 w-13 text-2xl'
-          } ${i === current && !props.readOnly ? 'peer-focus:border-[#DE754B]' : ''}`}
+          className={`flex aspect-square w-[calc((100%-2.5rem)/6)] items-center justify-center rounded-xl border border-[#2B2F37] bg-[#0C0D10] text-xl font-black text-[#F4ECC2] transition ${
+            i === current && !props.readOnly ? 'peer-focus:border-[#DE754B]' : ''
+          }`}
         >
           {secret && value[i] && i !== visible ? '•' : value[i]}
         </div>
