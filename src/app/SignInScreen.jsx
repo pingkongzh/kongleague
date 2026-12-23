@@ -10,7 +10,7 @@ import { STT_LEVEL_OPTIONS } from '../lib/constants';
 import { toE164 } from '../lib/phone';
 import { InstallHint } from './InstallHint';
 import { useHoldUpdate } from './appUpdate';
-import { Button, Card, Label, Notice, PinInput, Select, TextInput } from './ui';
+import { Button, Card, CodeInput, Label, Notice, PinInput, Select, TextInput } from './ui';
 
 function LoginForm({ notice }) {
   const [phone, setPhone] = useState('');
@@ -64,6 +64,8 @@ function LoginForm({ notice }) {
   );
 }
 
+const CLUB_CODE_LENGTH = 4;
+
 /** Zuerst der Club-Code, das übrige Formular erscheint erst, wenn er stimmt. */
 function RegisterForm() {
   const [codeOk, setCodeOk] = useState(false);
@@ -84,15 +86,19 @@ function RegisterForm() {
 
   const phoneValid = toE164(form.phone) !== null;
 
-  const submitCode = async (e) => {
-    e.preventDefault();
+  // Prüft von selbst, sobald die letzte Ziffer steht
+  const enterCode = async (clubCode) => {
+    if (busy) return;
+    set('clubCode')(clubCode);
     setError({ message: '', field: '' });
+    if (clubCode.length < CLUB_CODE_LENGTH) return;
     setBusy(true);
     try {
-      await checkClubCode(form.clubCode);
+      await checkClubCode(clubCode);
       setCodeOk(true);
     } catch (err) {
       setError({ message: err.message, field: err.field || '' });
+      set('clubCode')('');
     } finally {
       setBusy(false);
     }
@@ -109,7 +115,10 @@ function RegisterForm() {
     try {
       await register(form);
     } catch (err) {
-      if (err.field === 'clubCode') setCodeOk(false);
+      if (err.field === 'clubCode') {
+        set('clubCode')('');
+        setCodeOk(false);
+      }
       setError({ message: err.message, field: err.field || '' });
     } finally {
       setBusy(false);
@@ -118,23 +127,18 @@ function RegisterForm() {
 
   if (!codeOk) {
     return (
-      <form onSubmit={submitCode} className="space-y-3">
+      <div className="space-y-4 py-2 text-center">
         <Label htmlFor="reg-code" hint="Nur für Members. Den Code bekommst du von PINGKONG.">
           Club-Code
         </Label>
-        <TextInput
-          id="reg-code"
-          autoCapitalize="characters"
-          autoComplete="off"
-          value={form.clubCode}
-          onChange={setFromEvent('clubCode')}
-          required
-        />
+        <CodeInput id="reg-code" length={CLUB_CODE_LENGTH} value={form.clubCode} onChange={enterCode} />
+        {busy && (
+          <p role="status" className="text-xs text-[#8E95A2]">
+            Prüfen …
+          </p>
+        )}
         {error.message && <Notice tone="error">{error.message}</Notice>}
-        <Button type="submit" className="w-full" disabled={busy || !form.clubCode.trim()}>
-          {busy ? 'Prüfen …' : 'Weiter'}
-        </Button>
-      </form>
+      </div>
     );
   }
 

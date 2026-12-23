@@ -45,7 +45,7 @@ Man meldet sich mit Telefonnummer und 6-stelligem PIN an. Technisch ist das Supa
 
 | Funktion | Was sie tut |
 |---|---|
-| `register` | prüft den Club-Code, legt Konto und Profil an und meldet direkt an |
+| `register` | prüft den Club-Code (nach 10 falschen Codes ist der Internet-Anschluss eine Stunde gesperrt, danach nach jedem weiteren falschen), legt Konto und Profil an und meldet direkt an |
 | `login` | Anmelden mit Telefonnummer und PIN; nach 5 Fehlversuchen ist die Nummer 15 Minuten gesperrt |
 | `admin-reset-pin` | ein Admin setzt einen temporären PIN; beim nächsten Login muss der Spieler einen eigenen wählen |
 | `admin-exclude` | ein Admin schliesst einen Spieler dauerhaft aus (Login gesperrt, Status `excluded`) oder hebt den Ausschluss auf (Status `paused`) |
@@ -59,7 +59,7 @@ Geheime Werte der Funktionen (Supabase Dashboard → Edge Functions → Secrets,
 
 | Name | Inhalt |
 |---|---|
-| `CLUB_CODE` | Club-Code für die Registrierung (Gross-/Kleinschreibung egal) |
+| `CLUB_CODE` | Club-Code für die Registrierung, genau 4 Ziffern (die App hat vier Felder) |
 | `AUTH_PEPPER` | zufälliger geheimer Wert, z. B. `openssl rand -hex 32`; nach dem Start nie mehr ändern, sonst kann sich niemand mehr anmelden |
 | `ROLLOVER_SECRET` | zufälliger geheimer Wert, mit dem der stündliche Job die Funktion `rollover` aufruft (gleicher Wert im Vault als `rollover_secret`) |
 | `ALLOW_TEST_LOGIN` | nur im Entwicklungsprojekt `true`: Test-Funktion „Spieler wechseln“ (Serverfunktion `test-login`, Anmelden als anderes Mitglied ohne PIN). **Im Live-Projekt nie setzen.** |

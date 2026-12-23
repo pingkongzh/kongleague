@@ -1,5 +1,7 @@
 // Registrieren mit Club-Code: Name, Telefonnummer, STT-Klassierung und 6-stelliger PIN.
 // Legt das Konto und das Profil an und meldet direkt an.
+// Nach 10 falschen Club-Codes ist der Internet-Anschluss eine Stunde gesperrt (siehe club_code_attempt
+// in der Datenbank). Der Club-Code wird immer zuerst geprüft: Die App schickt ihn zuerst allein.
 import {
   STT_CLASSES,
   adminClient,
@@ -10,6 +12,7 @@ import {
   json,
   publicClient,
   readJson,
+  requestSource,
   safeEqual,
   serve,
   sessionPayload,
@@ -19,7 +22,28 @@ import {
 serve(async (req) => {
   const body = await readJson(req);
 
-  if (!safeEqual(String(body.clubCode ?? '').trim().toUpperCase(), env('CLUB_CODE').toUpperCase())) {
+  const admin = adminClient();
+  const codeOk = safeEqual(String(body.clubCode ?? '').trim().toUpperCase(), env('CLUB_CODE').toUpperCase());
+
+  const source = await requestSource(req);
+  // Ohne erkennbaren Anschluss nicht sperren, sonst träfe die Sperre alle zusammen
+  if (!source) console.error('Anschluss nicht erkennbar, Club-Code ohne Sperre geprüft');
+  else {
+    const { data: lockSeconds, error: lockError } = await admin.rpc('club_code_attempt', {
+      p_source: source,
+      p_success: codeOk,
+    });
+    if (lockError) throw lockError;
+    if (lockSeconds > 0) {
+      const minutes = Math.ceil(lockSeconds / 60);
+      return error(
+        `Zu viele falsche Codes. Bitte in ${minutes} Minute${minutes === 1 ? '' : 'n'} nochmal versuchen.`,
+        429,
+        { field: 'clubCode', retryAfter: lockSeconds }
+      );
+    }
+  }
+  if (!codeOk) {
     return error('Der Club-Code stimmt nicht', 403, { field: 'clubCode' });
   }
 
@@ -45,8 +69,6 @@ serve(async (req) => {
   if (!isValidPin(body.pin)) {
     return error('Der PIN muss genau 6 Ziffern haben', 400, { field: 'pin' });
   }
-
-  const admin = adminClient();
 
   // Nickname eindeutig, ohne Unterschied von Gross- und Kleinschreibung
   const { data: sameName } = await admin

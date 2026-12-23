@@ -16,6 +16,7 @@ const BLOCKS = [
       'Nickname, Level und Profilbild',
       'Deine Teilnahme (angemeldet, pausiert, gesperrt), deine Ligen, Partien und Resultate',
       'Fehlversuche beim Anmelden, für die Sperre nach 5 falschen PINs',
+      'Falsche Club-Codes pro Internet-Anschluss, verschlüsselt und nur vorübergehend, für die Sperre nach 10 falschen Codes',
     ],
   },
   {
