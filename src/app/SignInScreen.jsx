@@ -10,7 +10,7 @@ import { STT_LEVEL_OPTIONS } from '../lib/constants';
 import { toE164 } from '../lib/phone';
 import { InstallHint } from './InstallHint';
 import { useHoldUpdate } from './appUpdate';
-import { Button, Card, CodeInput, Label, Notice, PinInput, Select, TextInput } from './ui';
+import { Button, Card, CodeInput, Label, Notice, Select, TextInput } from './ui';
 
 function LoginForm({ notice }) {
   const [phone, setPhone] = useState('');
@@ -50,8 +50,16 @@ function LoginForm({ notice }) {
         onChange={(e) => setPhone(e.target.value)}
         required
       />
-      <Label htmlFor="login-pin">PIN (6-stellig)</Label>
-      <PinInput id="login-pin" value={pin} onChange={setPin} required />
+      <Label htmlFor="login-pin">PIN</Label>
+      <CodeInput
+        id="login-pin"
+        length={6}
+        secret
+        autoComplete="current-password"
+        value={pin}
+        onChange={setPin}
+        required
+      />
       {notice && !message && <Notice>{notice}</Notice>}
       {message && <Notice tone="error">{message}</Notice>}
       <Button type="submit" className="w-full" disabled={busy || pin.length !== 6 || !phone}>

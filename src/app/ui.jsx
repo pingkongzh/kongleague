@@ -49,7 +49,9 @@ export function PinInput({ value, onChange, ...props }) {
 
 /**
  * Code aus genau `length` Ziffern in einzelnen Feldern, mit `secret` verdeckt wie ein Passwort. Darüber liegt ein
- * einziges unsichtbares Eingabefeld, damit Einfügen, Löschen und die Zifferntastatur wie gewohnt funktionieren.
+ * einziges durchsichtiges Eingabefeld, damit Einfügen, Löschen, die Zifferntastatur und Passwortmanager wie gewohnt
+ * funktionieren. Nicht `opacity: 0`: Solche Felder lassen manche Passwortmanager aus. Die lange `transition` hält die
+ * Hintergrundfarbe zurück, mit der Browser automatisch ausgefüllte Felder einfärben.
  */
 export function CodeInput({ length, value, onChange, secret = false, ...props }) {
   const current = Math.min(value.length, length - 1);
@@ -68,7 +70,7 @@ export function CodeInput({ length, value, onChange, secret = false, ...props })
         value={value}
         onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, length))}
         onSelect={caretToEnd}
-        className="peer absolute inset-0 z-10 h-full w-full cursor-pointer text-base opacity-0"
+        className="peer absolute inset-0 z-10 h-full w-full cursor-pointer bg-transparent text-base text-transparent caret-transparent outline-none transition-[background-color] duration-[99999s] [-webkit-text-fill-color:transparent] selection:bg-transparent"
       />
       {Array.from({ length }, (_, i) => (
         <div
