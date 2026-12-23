@@ -441,6 +441,7 @@ export function MainScreen({ data }) {
           player1={playersById[recording.player1Id]}
           player2={playersById[recording.player2Id]}
           onSave={saveResult}
+          requireChoice
           onClose={() => setRecording(null)}
         />
       )}

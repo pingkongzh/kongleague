@@ -1,11 +1,17 @@
 import { useState } from 'react';
 import { PlayerAvatar } from '../../components/PlayerAvatar';
 
-export function RecordLeagueMatchModal({ match, player1, player2, onSave, onClose }) {
-  const initialWinner =
-    match.score1 !== null && match.score2 !== null && match.score2 > match.score1
-      ? 'p2'
-      : 'p1';
+export function RecordLeagueMatchModal({
+  match,
+  player1,
+  player2,
+  onSave,
+  onClose,
+  // Optional (neue App): bei neuen Resultaten nichts vorauswählen, damit niemand aus Versehen speichert
+  requireChoice = false,
+}) {
+  const startEmpty = requireChoice && match.score1 === null;
+  const initialWinner = match.score1 !== null && match.score2 !== null && match.score2 > match.score1 ? 'p2' : 'p1';
 
   const initialPreset = (() => {
     if (match.score1 === null || match.score2 === null) return '3:1';
@@ -15,11 +21,14 @@ export function RecordLeagueMatchModal({ match, player1, player2, onSave, onClos
     return ['3:0', '3:1', '3:2'].includes(combo) ? combo : '3:1';
   })();
 
-  const [winnerSide, setWinnerSide] = useState(initialWinner);
-  const [scorePreset, setScorePreset] = useState(initialPreset);
+  const [winnerSide, setWinnerSide] = useState(startEmpty ? null : initialWinner);
+  const [scorePreset, setScorePreset] = useState(startEmpty ? null : initialPreset);
+
+  const missing = !winnerSide ? 'Zuerst antippen, wer gewonnen hat' : !scorePreset ? 'Noch Satzergebnis wählen' : '';
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (missing) return;
     const [winSets, loseSets] = scorePreset.split(':').map(Number);
     const finalScore1 = winnerSide === 'p1' ? winSets : loseSets;
     const finalScore2 = winnerSide === 'p1' ? loseSets : winSets;
@@ -33,22 +42,14 @@ export function RecordLeagueMatchModal({ match, player1, player2, onSave, onClos
         className="w-full max-w-md space-y-3.5 rounded-2xl border border-[#DE754B]/45 bg-[#181A1E] p-4 shadow-2xl"
       >
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-black text-[#F4ECC2]">
-            Liga-Resultat schnell eintragen
-          </h3>
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-xs font-bold text-[#8E95A2]"
-          >
+          <h3 className="text-sm font-black text-[#F4ECC2]">Liga-Resultat schnell eintragen</h3>
+          <button type="button" onClick={onClose} className="text-xs font-bold text-[#8E95A2]">
             ✕
           </button>
         </div>
 
         <div>
-          <label className="mb-1.5 block text-[11px] font-semibold text-[#8E95A2]">
-            1. Gewinner antippen
-          </label>
+          <label className="mb-1.5 block text-[11px] font-semibold text-[#8E95A2]">1. Gewinner antippen</label>
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
@@ -104,9 +105,10 @@ export function RecordLeagueMatchModal({ match, player1, player2, onSave, onClos
 
         <button
           type="submit"
-          className="w-full rounded-xl bg-[#DE754B] py-2.5 text-xs font-black text-[#060708]"
+          disabled={Boolean(missing)}
+          className="w-full rounded-xl bg-[#DE754B] py-2.5 text-xs font-black text-[#060708] disabled:cursor-not-allowed disabled:bg-[#252830] disabled:text-[#9CA3AF]"
         >
-          Resultat speichern ✓
+          {missing || 'Resultat speichern ✓'}
         </button>
       </form>
     </div>
