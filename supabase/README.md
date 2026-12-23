@@ -23,7 +23,7 @@ Gäste ohne Login sehen nichts. Eingeloggte Mitglieder sehen alles, auch Telefon
 | dabei | `active`, in einer Liga des laufenden Monats | spielt mit |
 | offen | `active`, keiner Liga zugeteilt | neu oder zurück aus einer Pause, wird beim nächsten Wechsel nach Level eingeteilt |
 | pausiert | `paused` | hat sich selbst abgemeldet |
-| gesperrt | `blocked` | automatisch, weil die Pflichtspiele (mögliche Spiele − 1) nicht erreicht wurden (oder durch einen Admin); kann sich selbst wieder anmelden |
+| gesperrt | `blocked` | automatisch, weil die Pflichtspiele (mögliche Spiele − 1) nicht erreicht wurden (oder durch einen Admin); gilt für einen Monat, danach pausiert; kann sich selbst wieder anmelden |
 | ausgeschlossen | `excluded` | dauerhaft durch einen Admin (Serverfunktion `admin-exclude`): spielt den laufenden Monat fertig, kann sich sofort nicht mehr anmelden, keine Resultate mehr eintragen oder anfechten und wird nicht mehr eingeteilt; die Nummer bleibt belegt, Resultate bleiben erhalten |
 
 Selbst sperren kann sich niemand. Admins setzen den Status im Admin-Tab und können nach allen fünf filtern. Ausschliessen und Aufheben gehen nur über `admin-exclude` (mit Bestätigung in der App); Admins und sich selbst kann man nicht ausschliessen. Nach dem Aufheben ist der Spieler pausiert und meldet sich selbst wieder an.
@@ -71,7 +71,7 @@ Die Serverfunktion `rollover` berechnet mit den Ligaregeln aus `src/rules` den P
 
 Der Ablauf:
 1. Endtabellen berechnen.
-2. Wer abgemeldet oder ausgeschlossen ist, wird nicht eingeteilt; wer die Pflichtspiele (mögliche Spiele − 1) nicht erreicht hat, ist gesperrt.
+2. Wer abgemeldet oder ausgeschlossen ist, wird nicht eingeteilt; wer die Pflichtspiele (mögliche Spiele − 1) nicht erreicht hat, ist gesperrt. Eine Sperre gilt einen Monat: Wer sie ausgesetzt und sich nicht wieder angemeldet hat, ist danach pausiert.
 3. Auf- und Abstieg.
 4. Rückkehrer (nach Pause oder Sperre) starten als Letzte in ihrer letzten Liga; ist sie voll, rutschen sie eine Liga tiefer, gibt es sie nicht mehr, zählt das Level. Neue werden nach Level eingestuft.
 5. Ligen ausgleichen.
@@ -87,7 +87,7 @@ Auslöser:
 - **Admin in der App:** Startmonat anlegen; Monat abschliessen, falls der automatische Wechsel nicht gelaufen ist.
 - **Testumgebung:** Mit dem Secret `ALLOW_EARLY_ROLLOVER=true` kann ein Admin den Monat auch vorzeitig abschliessen und so mehrere Monate hintereinander durchspielen. **Im Live-Projekt nie setzen.**
 
-**Rückgängig machen:** Ein Admin kann den letzten Monatswechsel rückgängig machen (`undo_last_rollover`, Knopf im Admin-Tab). Der laufende Monat wird mit allen dort eingetragenen Resultaten gelöscht, der vorherige wieder geöffnet, automatische Pausen dieses Wechsels werden aufgehoben. Das geht nur einen Schritt zurück. Ist der vorherige Monat schon vorbei, schliesst ihn der stündliche Job innerhalb einer Stunde wieder ab.
+**Rückgängig machen:** Ein Admin kann den letzten Monatswechsel rückgängig machen (`undo_last_rollover`, Knopf im Admin-Tab). Der laufende Monat wird mit allen dort eingetragenen Resultaten gelöscht, der vorherige wieder geöffnet, automatische Sperren dieses Wechsels werden aufgehoben, dabei abgelaufene Sperren gelten wieder. Das geht nur einen Schritt zurück. Ist der vorherige Monat schon vorbei, schliesst ihn der stündliche Job innerhalb einer Stunde wieder ab.
 
 Für den Job braucht es zwei Einträge im Vault (SQL-Editor, Werte nicht ins Repo):
 
