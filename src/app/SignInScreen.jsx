@@ -40,7 +40,7 @@ function LoginForm({ notice }) {
 
   return (
     <form onSubmit={submit} className="space-y-3">
-      <Label htmlFor="login-phone">WhatsApp-Nummer</Label>
+      <Label htmlFor="login-phone">Nummer</Label>
       <TextInput
         id="login-phone"
         type="tel"
