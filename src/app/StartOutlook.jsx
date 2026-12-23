@@ -30,7 +30,7 @@ export function StartOutlook({ players, meId, month, onSelectMember }) {
         <div className="relative flex h-full flex-col items-start justify-center gap-1.5 pl-4">
           <span className="text-xs font-black tracking-wide text-[#DE754B] uppercase">Deine {month}-Vorschau</span>
           <span className="text-3xl leading-none font-black text-[#F4ECC2]">Liga {tier}</span>
-          <span className="text-[13px] font-bold text-[#8E95A2]">{groupSize}er-Liga</span>
+          <span className="text-[13px] font-bold text-[#8E95A2]">{groupSize}er-Gruppe</span>
           <span className="mt-0.5 rounded-full bg-[#24272D] px-2.5 py-1 text-[11px] font-bold text-[#F4ECC2]">
             Stand heute, {countdownText(days)}
           </span>
