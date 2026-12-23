@@ -7,7 +7,8 @@ export function RecordLeagueMatchModal({
   player2,
   onSave,
   onClose,
-  // Optional (neue App): bei neuen Resultaten nichts vorauswählen, damit niemand aus Versehen speichert
+  // Optional (neue App): bei neuen Resultaten nichts vorauswählen, damit niemand aus Versehen speichert;
+  // die Auswahl ist im Orange der App statt grün
   requireChoice = false,
 }) {
   const startEmpty = requireChoice && match.score1 === null;
@@ -24,6 +25,9 @@ export function RecordLeagueMatchModal({
   const [winnerSide, setWinnerSide] = useState(startEmpty ? null : initialWinner);
   const [scorePreset, setScorePreset] = useState(startEmpty ? null : initialPreset);
 
+  const winnerClass = requireChoice
+    ? 'border border-[#DE754B] bg-[#DE754B] text-[#060708]'
+    : 'bg-emerald-500 text-[#0F1012] shadow-lg shadow-emerald-500/20';
   const missing = !winnerSide ? 'Zuerst antippen, wer gewonnen hat' : !scorePreset ? 'Noch Satzergebnis wählen' : '';
 
   const handleSubmit = (e) => {
@@ -56,7 +60,7 @@ export function RecordLeagueMatchModal({
               onClick={() => setWinnerSide('p1')}
               className={`flex items-center justify-center gap-2 rounded-xl px-3 py-3 text-xs font-black transition ${
                 winnerSide === 'p1'
-                  ? 'bg-emerald-500 text-[#0F1012] shadow-lg shadow-emerald-500/20'
+                  ? winnerClass
                   : 'border border-[#2E323B] bg-[#131417] text-[#9CA3AF] hover:text-[#F3F4F6]'
               }`}
             >
@@ -70,7 +74,7 @@ export function RecordLeagueMatchModal({
               onClick={() => setWinnerSide('p2')}
               className={`flex items-center justify-center gap-2 rounded-xl px-3 py-3 text-xs font-black transition ${
                 winnerSide === 'p2'
-                  ? 'bg-emerald-500 text-[#0F1012] shadow-lg shadow-emerald-500/20'
+                  ? winnerClass
                   : 'border border-[#2E323B] bg-[#131417] text-[#9CA3AF] hover:text-[#F3F4F6]'
               }`}
             >
