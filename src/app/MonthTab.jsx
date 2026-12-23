@@ -171,6 +171,7 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
         <StartOutlook
           players={players.map((p) => ({ ...p, status: statusOf(p) }))}
           meId={me.id}
+          month={nextMonth}
           onSelectMember={onSelectMember}
         />
       )}

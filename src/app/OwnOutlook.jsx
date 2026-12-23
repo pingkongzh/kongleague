@@ -11,14 +11,14 @@ const CHANGE = {
   new: { text: 'Hier steigst du ein' },
 };
 
-/** „Deine Liga-Vorschau“ im laufenden Monat: eigene Aussicht ab dem 20., siehe backend/ownOutlook. */
+/** Z. B. „Deine Februar-Vorschau“ im laufenden Monat: eigene Aussicht ab dem 20., siehe backend/ownOutlook. */
 export function OwnOutlook({ outlook, month, nextMonth, resultLock, onSelectMember }) {
   if (!outlook) return null;
   const { final, banned, missing, days, hours } = outlook;
   if (banned) {
     return (
       <Card className="space-y-3">
-        <OutlookTitle />
+        <OutlookTitle month={nextMonth} />
         <p className="text-sm text-[#E5E7EB]">
           Dir haben Pflichtspiele gefehlt, darum bist du im {nextMonth} gesperrt. Danach kannst du wieder mitspielen.
         </p>
@@ -29,6 +29,7 @@ export function OwnOutlook({ outlook, month, nextMonth, resultLock, onSelectMemb
   const countdown = countdownText(days, hours);
   return (
     <LeagueOutlookBox
+      month={nextMonth}
       days={days}
       tier={outlook.tier}
       mates={outlook.mates}

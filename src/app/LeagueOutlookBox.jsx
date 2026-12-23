@@ -3,8 +3,10 @@ import { requiredGames } from '../rules/ranking';
 import { KongScene } from './KongScene';
 import { CLIMB_SECONDS, climbAt, useMotionTime } from './kongMotion';
 
-export function OutlookTitle() {
-  return <span className="block text-xs font-black tracking-wide text-[#DE754B] uppercase">Deine Liga-Vorschau</span>;
+export function OutlookTitle({ month }) {
+  return (
+    <span className="block text-xs font-black tracking-wide text-[#DE754B] uppercase">Deine {month}-Vorschau</span>
+  );
 }
 
 function ClimbingKong({ days }) {
@@ -12,32 +14,27 @@ function ClimbingKong({ days }) {
   return <KongScene {...climbAt(days, t)} />;
 }
 
-const SIZE_WORDS = { 3: 'zu dritt', 4: 'zu viert', 5: 'zu fünft' };
-
 /**
- * „Deine Liga-Vorschau“: Liga und Countdown neben dem kletternden Kong, darunter die Spiele, die man hätte.
+ * Z. B. „Deine Februar-Vorschau“: Liga und Countdown neben dem kletternden Kong, darunter die Spiele, die man hätte.
  * days: Tage bis zum neuen Monat (so hoch ist Kong), change: Auf- oder Abstieg, pill: Stand und Countdown,
- * children: Hinweise unter den Leuten, strip: hervorgehobener Satz zuunterst.
+ * children: Hinweise unter den Leuten, strip: Hinweis zuunterst.
  */
-export function LeagueOutlookBox({ days, tier, mates, change, pill, strip, onSelectMember, children }) {
+export function LeagueOutlookBox({ month, days, tier, mates, change, pill, strip, onSelectMember, children }) {
   const games = mates.length;
   const required = requiredGames(games + 1);
-  const size = SIZE_WORDS[games + 1];
   return (
     <section className="overflow-hidden rounded-2xl border border-[#24272D] bg-[#181A1E]">
-      <div className="relative h-[136px] overflow-hidden border-b border-[#24272D] bg-[#0C0D10]">
-        <div className="absolute inset-y-0 -right-5 w-[250px] max-[379px]:-right-12 max-[339px]:-right-16">
+      <div
+        className={`relative ${change ? 'h-[158px]' : 'h-[136px]'} overflow-hidden border-b border-[#24272D] bg-[#0C0D10]`}
+      >
+        <div className="absolute bottom-0 -right-5 h-[136px] w-[250px] max-[379px]:-right-12 max-[339px]:-right-16">
           <ClimbingKong days={days} />
         </div>
         <div className="relative flex h-full flex-col items-start justify-center gap-1.5 pl-4">
-          <OutlookTitle />
-          <span className="flex items-baseline gap-2 text-[13px] font-bold text-[#8E95A2]">
-            <span className="text-3xl leading-none font-black text-[#F4ECC2]">Liga {tier}</span>
-            {change && size}
-          </span>
-          <span className="text-[13px] font-bold text-[#8E95A2] inline-block first-letter:uppercase">
-            {change ?? size}
-          </span>
+          <OutlookTitle month={month} />
+          <span className="text-3xl leading-none font-black text-[#F4ECC2]">Liga {tier}</span>
+          <span className="text-[13px] leading-tight font-bold text-[#8E95A2]">{games + 1}er-Gruppe</span>
+          {change && <span className="text-[13px] leading-tight font-bold text-[#8E95A2]">{change}</span>}
           <span className="mt-0.5 rounded-full bg-[#24272D] px-2.5 py-1 text-[11px] font-bold text-[#F4ECC2]">
             {pill}
           </span>
@@ -48,7 +45,7 @@ export function LeagueOutlookBox({ days, tier, mates, change, pill, strip, onSel
           <span className="text-[11px] font-extrabold tracking-wide text-[#F4ECC2] uppercase">
             Deine {games} Spiele gegen
           </span>
-          <span className="text-xs font-bold text-[#DE754B]">
+          <span className="text-xs font-bold text-[#F4ECC2]">
             {required} davon {required === 1 ? 'ist' : 'sind'} Pflicht
           </span>
         </div>
@@ -73,7 +70,7 @@ export function LeagueOutlookBox({ days, tier, mates, change, pill, strip, onSel
         {children}
       </div>
       {strip && (
-        <p className="border-t border-[#DE754B]/45 bg-[#291711] px-3 py-3 text-center text-[13px] font-extrabold text-balance text-[#F4ECC2]">
+        <p className="bg-[#24272D] px-4 py-3 text-center text-[13px] font-semibold text-balance text-[#C9CCD3]">
           {strip}
         </p>
       )}
