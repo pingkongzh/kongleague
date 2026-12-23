@@ -10,7 +10,7 @@ import { STT_LEVEL_OPTIONS } from '../lib/constants';
 import { toE164 } from '../lib/phone';
 import { InstallHint } from './InstallHint';
 import { useHoldUpdate } from './appUpdate';
-import { Button, Card, CodeInput, Label, Notice, Select, TextInput } from './ui';
+import { Button, Card, CodeInput, Label, NewPinInput, Notice, Select, TextInput } from './ui';
 
 function LoginForm({ notice }) {
   const [phone, setPhone] = useState('');
@@ -83,7 +83,6 @@ function RegisterForm() {
     phone: '',
     sttClass: '',
     pin: '',
-    pinRepeat: '',
     clubCode: '',
   });
   const [busy, setBusy] = useState(false);
@@ -114,10 +113,6 @@ function RegisterForm() {
 
   const submit = async (e) => {
     e.preventDefault();
-    if (form.pin !== form.pinRepeat) {
-      setError({ message: 'Die beiden PINs stimmen nicht überein', field: 'pin' });
-      return;
-    }
     setError({ message: '', field: '' });
     setBusy(true);
     try {
@@ -185,7 +180,7 @@ function RegisterForm() {
         </p>
       )}
 
-      <Label htmlFor="reg-stt" hint="STT-Klassierung oder Selbsteinschätzung. Bestimmt deine Startliga.">
+      <Label htmlFor="reg-stt" hint="Selbsteinschätzung oder Klassierung.">
         Dein Level
       </Label>
       <Select id="reg-stt" value={form.sttClass} onChange={setFromEvent('sttClass')} required>
@@ -199,34 +194,13 @@ function RegisterForm() {
         ))}
       </Select>
 
-      <Label htmlFor="reg-pin" hint="6 Zahlen, damit meldest du dich an.">
-        PIN wählen
-      </Label>
-      <CodeInput
-        id="reg-pin"
-        length={6}
-        secret
-        autoComplete="new-password"
-        value={form.pin}
-        onChange={set('pin')}
-        required
-      />
-      <Label htmlFor="reg-pin2">PIN wiederholen</Label>
-      <CodeInput
-        id="reg-pin2"
-        length={6}
-        secret
-        autoComplete="new-password"
-        value={form.pinRepeat}
-        onChange={set('pinRepeat')}
-        required
-      />
+      <NewPinInput id="reg-pin" value={form.pin} onChange={set('pin')} />
 
       {error.message && <Notice tone="error">{error.message}</Notice>}
       <Button
         type="submit"
         className="w-full"
-        disabled={busy || !phoneValid || form.pin.length !== 6 || form.pinRepeat.length !== 6}
+        disabled={busy || !phoneValid || form.pin.length !== 6}
       >
         {busy ? 'Registrieren …' : 'Registrieren'}
       </Button>

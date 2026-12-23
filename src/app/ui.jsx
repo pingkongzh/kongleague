@@ -1,5 +1,7 @@
 // Kleine gemeinsame Bausteine der neuen Oberfläche, im Stil der bisherigen App.
 
+import { useState } from 'react';
+
 export function Card({ children, className = '' }) {
   return (
     <div className={`rounded-2xl border border-[#24272D] bg-[#181A1E] p-4 ${className}`}>{children}</div>
@@ -61,7 +63,7 @@ export function CodeInput({ length, value, onChange, secret = false, ...props })
     if (input.selectionStart === input.selectionEnd && input.selectionEnd !== end) input.setSelectionRange(end, end);
   };
   return (
-    <div className={`relative mx-auto flex ${secret ? 'gap-2' : 'w-fit gap-3'}`}>
+    <div className={`relative flex ${secret ? 'max-w-[270px] gap-1.5' : 'mx-auto w-fit gap-3'}`}>
       <input
         autoComplete="off"
         {...props}
@@ -77,12 +79,82 @@ export function CodeInput({ length, value, onChange, secret = false, ...props })
           key={i}
           aria-hidden="true"
           className={`flex items-center justify-center rounded-xl border border-[#2B2F37] bg-[#0C0D10] font-black text-[#F4ECC2] transition ${
-            secret ? 'h-12 min-w-0 flex-1 text-xl' : 'h-16 w-14 text-2xl'
-          } ${i === current ? 'peer-focus:border-[#DE754B]' : ''}`}
+            secret ? 'h-11 min-w-0 flex-1 text-lg' : 'h-16 w-14 text-2xl'
+          } ${i === current && !props.readOnly ? 'peer-focus:border-[#DE754B]' : ''}`}
         >
           {secret && value[i] ? '•' : value[i]}
         </div>
       ))}
+    </div>
+  );
+}
+
+/**
+ * Neuen PIN wählen und in denselben Feldern wiederholen. `value` ist leer, bis beide Eingaben übereinstimmen.
+ * Es bleibt immer dasselbe Eingabefeld, damit die Tastatur am Handy offen bleibt.
+ */
+export function NewPinInput({ id, value, onChange }) {
+  const [first, setFirst] = useState('');
+  const [typed, setTyped] = useState('');
+  const [different, setDifferent] = useState(false);
+  const step = value ? 'done' : first ? 'repeat' : 'choose';
+
+  const enter = (pin) => {
+    setDifferent(false);
+    setTyped(pin.length < 6 ? pin : '');
+    if (pin.length < 6) return;
+    if (step === 'choose') {
+      setFirst(pin);
+      return;
+    }
+    if (pin === first) onChange(pin);
+    else setDifferent(true);
+    setFirst('');
+  };
+
+  const restart = () => {
+    setFirst('');
+    setTyped('');
+    setDifferent(false);
+    onChange('');
+    document.getElementById(id)?.focus();
+  };
+
+  const text = {
+    choose: ['PIN wählen', '6 Zahlen, damit meldest du dich an.'],
+    repeat: ['PIN wiederholen', 'Gib denselben PIN nochmal ein.'],
+    done: ['PIN', '✓ Beide Eingaben stimmen überein.'],
+  }[step];
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-baseline justify-between gap-2">
+        <div aria-live="polite">
+          <Label htmlFor={id} hint={step === 'done' ? <span className="text-emerald-300">{text[1]}</span> : text[1]}>
+            {text[0]}
+          </Label>
+        </div>
+        {step !== 'choose' && (
+          <button
+            type="button"
+            onClick={restart}
+            className="-my-2 shrink-0 py-2 text-[11px] font-bold text-[#DE754B] underline underline-offset-2"
+          >
+            Neu wählen
+          </button>
+        )}
+      </div>
+      <CodeInput
+        id={id}
+        length={6}
+        secret
+        autoComplete="new-password"
+        value={value || typed}
+        onChange={enter}
+        readOnly={step === 'done'}
+        required
+      />
+      {different && <Notice tone="error">Die beiden PINs waren verschieden. Bitte wähle nochmal einen.</Notice>}
     </div>
   );
 }
