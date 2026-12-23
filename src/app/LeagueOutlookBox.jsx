@@ -24,10 +24,8 @@ export function LeagueOutlookBox({ month, days, tier, mates, change, pill, strip
   const required = requiredGames(games + 1);
   return (
     <section className="overflow-hidden rounded-2xl border border-[#24272D] bg-[#181A1E]">
-      <div
-        className={`relative ${change ? 'h-[158px]' : 'h-[136px]'} overflow-hidden border-b border-[#24272D] bg-[#0C0D10]`}
-      >
-        <div className="absolute bottom-0 -right-5 h-[136px] w-[250px] max-[379px]:-right-12 max-[339px]:-right-16">
+      <div className="relative h-[176px] overflow-hidden border-b border-[#24272D] bg-[#0C0D10]">
+        <div className="absolute inset-y-0 -right-5 w-[250px] max-[379px]:-right-12 max-[339px]:-right-[72px]">
           <ClimbingKong days={days} />
         </div>
         <div className="relative flex h-full flex-col items-start justify-center gap-1.5 pl-4">
