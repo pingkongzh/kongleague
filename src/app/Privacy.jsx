@@ -1,5 +1,5 @@
-// Datenschutzhinweis: kurz bei der Registrierung, ausführlich in der Infobox
-// und als eigenes Fenster (Link „Datenschutz“ bei der Registrierung).
+// Datenschutzhinweis: kurz bei der Registrierung, ausführlich im Fenster
+// hinter dem Link „Datenschutz“ dort.
 
 import { SUPPORT_PHONE } from '../components/SupportButton';
 import { formatPhone } from '../lib/phone';
@@ -40,8 +40,8 @@ const BLOCKS = [
   },
 ];
 
-/** Der ganze Hinweis, ohne Rahmen – für die Infobox und das Fenster. */
-export function PrivacyContent() {
+/** Der ganze Hinweis, ohne Rahmen. */
+function PrivacyContent() {
   return (
     <div className="space-y-3">
       {BLOCKS.map((b) => (
@@ -61,7 +61,7 @@ export function PrivacyContent() {
   );
 }
 
-/** Eigenes Fenster, z. B. vom Link bei der Registrierung. */
+/** Fenster zum Link bei der Registrierung. */
 export function PrivacyModal({ onClose }) {
   return (
     <div
