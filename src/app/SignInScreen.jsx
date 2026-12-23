@@ -194,26 +194,28 @@ function RegisterForm() {
         ))}
       </Select>
 
-      <div className="grid grid-cols-2 items-end gap-2">
-        <div className="space-y-3">
-          <Label htmlFor="reg-pin" hint="6 Ziffern, z. B. 482915">
-            PIN wählen
-          </Label>
-          <PinInput id="reg-pin" autoComplete="new-password" value={form.pin} onChange={set('pin')} required />
-        </div>
-        <div className="space-y-3">
-          <Label htmlFor="reg-pin2" hint="Zur Kontrolle">
-            PIN wiederholen
-          </Label>
-          <PinInput
-            id="reg-pin2"
-            autoComplete="new-password"
-            value={form.pinRepeat}
-            onChange={set('pinRepeat')}
-            required
-          />
-        </div>
-      </div>
+      <Label htmlFor="reg-pin" hint="6 Zahlen, damit meldest du dich an.">
+        PIN wählen
+      </Label>
+      <CodeInput
+        id="reg-pin"
+        length={6}
+        secret
+        autoComplete="new-password"
+        value={form.pin}
+        onChange={set('pin')}
+        required
+      />
+      <Label htmlFor="reg-pin2">PIN wiederholen</Label>
+      <CodeInput
+        id="reg-pin2"
+        length={6}
+        secret
+        autoComplete="new-password"
+        value={form.pinRepeat}
+        onChange={set('pinRepeat')}
+        required
+      />
 
       {error.message && <Notice tone="error">{error.message}</Notice>}
       <p className="text-center text-[11px] leading-normal text-[#8E95A2]">

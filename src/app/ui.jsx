@@ -48,33 +48,39 @@ export function PinInput({ value, onChange, ...props }) {
 }
 
 /**
- * Code aus genau `length` Ziffern in einzelnen Feldern. Darüber liegt ein einziges unsichtbares Eingabefeld,
- * damit Einfügen, Löschen und die Zifferntastatur wie gewohnt funktionieren.
+ * Code aus genau `length` Ziffern in einzelnen Feldern, mit `secret` verdeckt wie ein Passwort. Darüber liegt ein
+ * einziges unsichtbares Eingabefeld, damit Einfügen, Löschen und die Zifferntastatur wie gewohnt funktionieren.
  */
-export function CodeInput({ length, value, onChange, ...props }) {
+export function CodeInput({ length, value, onChange, secret = false, ...props }) {
   const current = Math.min(value.length, length - 1);
+  // Beim Antippen immer hinten weiterschreiben, die Schreibmarke ist ja nicht zu sehen
+  const caretToEnd = ({ currentTarget: input }) => {
+    const end = input.value.length;
+    if (input.selectionStart === input.selectionEnd && input.selectionEnd !== end) input.setSelectionRange(end, end);
+  };
   return (
-    <div className="group relative mx-auto flex w-fit gap-3">
+    <div className={`relative mx-auto flex ${secret ? 'gap-2' : 'w-fit gap-3'}`}>
+      <input
+        autoComplete="off"
+        {...props}
+        type={secret ? 'password' : 'text'}
+        inputMode="numeric"
+        value={value}
+        onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, length))}
+        onSelect={caretToEnd}
+        className="peer absolute inset-0 z-10 h-full w-full cursor-pointer text-base opacity-0"
+      />
       {Array.from({ length }, (_, i) => (
         <div
           key={i}
           aria-hidden="true"
-          className={`flex h-16 w-14 items-center justify-center rounded-xl border border-[#2B2F37] bg-[#0C0D10] text-2xl font-black text-[#F4ECC2] transition ${
-            i === current ? 'group-focus-within:border-[#DE754B]' : ''
-          }`}
+          className={`flex items-center justify-center rounded-xl border border-[#2B2F37] bg-[#0C0D10] font-black text-[#F4ECC2] transition ${
+            secret ? 'h-12 min-w-0 flex-1 text-xl' : 'h-16 w-14 text-2xl'
+          } ${i === current ? 'peer-focus:border-[#DE754B]' : ''}`}
         >
-          {value[i]}
+          {secret && value[i] ? '•' : value[i]}
         </div>
       ))}
-      <input
-        {...props}
-        type="text"
-        inputMode="numeric"
-        autoComplete="off"
-        value={value}
-        onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, length))}
-        className="absolute inset-0 h-full w-full cursor-pointer text-base opacity-0"
-      />
     </div>
   );
 }
