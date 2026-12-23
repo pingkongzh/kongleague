@@ -4,8 +4,6 @@ import { requiredGames } from '../rules/ranking';
 import { KongScene } from './KongScene';
 import { CLIMB_SECONDS, climbAt, useMotionTime } from './kongMotion';
 
-const GROUP_SIZE_TEXT = { 3: 'Zu dritt', 4: 'Zu viert', 5: 'Zu fünft' };
-
 function countdownText(days) {
   if (days === 0) return 'bald geht es los';
   return days === 1 ? 'noch 1 Tag' : `noch ${days} Tage`;
@@ -32,7 +30,7 @@ export function StartOutlook({ players, meId, onSelectMember }) {
         <div className="relative flex h-full flex-col items-start justify-center gap-1.5 pl-4">
           <span className="text-xs font-black tracking-wide text-[#DE754B] uppercase">Deine Liga-Vorschau</span>
           <span className="text-3xl leading-none font-black text-[#F4ECC2]">Liga {tier}</span>
-          <span className="text-[13px] font-bold text-[#8E95A2]">{GROUP_SIZE_TEXT[groupSize]}</span>
+          <span className="text-[13px] font-bold text-[#8E95A2]">{groupSize}er-Liga</span>
           <span className="mt-0.5 rounded-full bg-[#24272D] px-2.5 py-1 text-[11px] font-bold text-[#F4ECC2]">
             Stand heute, {countdownText(days)}
           </span>
@@ -43,7 +41,7 @@ export function StartOutlook({ players, meId, onSelectMember }) {
           <span className="text-[11px] font-extrabold tracking-wide text-[#F4ECC2] uppercase">
             Deine {mates.length} Spiele gegen
           </span>
-          <span className="text-xs font-bold text-[#DE754B]">
+          <span className="text-xs font-bold text-[#F4ECC2]">
             {required} davon {required === 1 ? 'ist' : 'sind'} Pflicht
           </span>
         </div>
@@ -66,7 +64,7 @@ export function StartOutlook({ players, meId, onSelectMember }) {
           ))}
         </div>
       </div>
-      <p className="border-t border-[#DE754B]/45 bg-[#291711] px-4 py-3 text-center text-[13px] font-extrabold text-balance text-[#F4ECC2]">
+      <p className="border-t border-[#24272D] bg-[#0C0D10] px-4 py-3 text-center text-[13px] font-semibold text-balance text-[#C9CCD3]">
         Bis zum Start kann sich noch alles ändern.
       </p>
     </section>
