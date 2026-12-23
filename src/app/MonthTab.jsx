@@ -3,6 +3,7 @@ import { Check, Pause } from 'lucide-react';
 import { setParticipation } from '../backend/actions';
 import { monthPhase } from '../rules/deadlines';
 import { useHoldUpdate } from './appUpdate';
+import { StartOutlook } from './StartOutlook';
 import { Card, Notice } from './ui';
 import { ParticipationConfirm } from './ParticipationConfirm';
 import { MonthPreview } from './MonthPreview';
@@ -155,6 +156,14 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
         )}
         {error && <Notice tone="error">{error}</Notice>}
       </Card>
+      {!season && (
+        <StartOutlook
+          players={players.map((p) => ({ ...p, status: statusOf(p) }))}
+          meId={me.id}
+          nextMonth={nextMonth}
+          onSelectMember={onSelectMember}
+        />
+      )}
 
       <MonthPreview preview={preview} nextMonth={nextMonth} onSelectMember={onSelectMember} />
 
