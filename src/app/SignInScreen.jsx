@@ -119,7 +119,7 @@ function RegisterForm() {
   if (!codeOk) {
     return (
       <form onSubmit={submitCode} className="space-y-3">
-        <Label htmlFor="reg-code" hint="Nur für Members. Den Code bekommst du vom Club.">
+        <Label htmlFor="reg-code" hint="Nur für Members. Den Code bekommst du von PINGKONG.">
           Club-Code
         </Label>
         <TextInput
