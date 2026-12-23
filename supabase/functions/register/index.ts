@@ -1,6 +1,6 @@
 // Registrieren mit Club-Code: Name, Telefonnummer, STT-Klassierung und 6-stelliger PIN.
 // Legt das Konto und das Profil an und meldet direkt an.
-// Nach 10 falschen Club-Codes ist der Internet-Anschluss eine Stunde gesperrt (siehe club_code_attempt
+// Nach 5 falschen Club-Codes ist der Internet-Anschluss eine Stunde gesperrt (siehe club_code_attempt
 // in der Datenbank). Der Club-Code wird immer zuerst geprüft: Die App schickt ihn zuerst allein.
 import {
   STT_CLASSES,

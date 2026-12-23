@@ -12,7 +12,7 @@ revoke all on table private.club_code_attempts from public, anon, authenticated;
 grant all on table private.club_code_attempts to service_role;
 
 -- Hält einen Versuch fest und liefert die Sekunden, die der Anschluss gesperrt ist (0 = nicht gesperrt).
--- Während der Sperre hilft auch der richtige Code nicht. Nach 10 falschen Codes gilt eine Stunde Sperre,
+-- Während der Sperre hilft auch der richtige Code nicht. Nach 5 falschen Codes gilt eine Stunde Sperre,
 -- danach sperrt jeder weitere falsche Code wieder für eine Stunde. Der richtige Code oder ein Tag ohne
 -- falschen Code setzt die Zählung zurück.
 -- Prüfen und Zählen laufen in einem Schritt, damit viele gleichzeitige Anfragen die Sperre nicht umgehen.
@@ -47,7 +47,7 @@ begin
   update private.club_code_attempts
   set failed_count = failed_count + 1,
       last_failed_at = clock_timestamp(),
-      locked_until = case when failed_count + 1 >= 10 then clock_timestamp() + interval '1 hour' end
+      locked_until = case when failed_count + 1 >= 5 then clock_timestamp() + interval '1 hour' end
   where source = p_source
   returning * into v_row;
   return case when v_row.locked_until is null then 0 else 3600 end;

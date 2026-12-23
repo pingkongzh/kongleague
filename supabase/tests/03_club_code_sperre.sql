@@ -7,12 +7,12 @@ declare
   v_n integer;
   i integer;
 begin
-  for i in 1..9 loop
+  for i in 1..4 loop
     assert public.club_code_attempt('test-a', false) = 0, 'Fehlversuch ' || i || ' sperrt noch nicht';
   end loop;
-  assert public.club_code_attempt('test-a', false) = 3600, '10. Fehlversuch sperrt';
+  assert public.club_code_attempt('test-a', false) = 3600, '5. Fehlversuch sperrt';
   assert public.club_code_attempt('test-a', true) between 3590 and 3600, 'richtiger Code während der Sperre';
-  v_ok := array_append(v_ok, 'Der 10. falsche Club-Code sperrt den Anschluss für eine Stunde, auch für den richtigen Code');
+  v_ok := array_append(v_ok, 'Der 5. falsche Club-Code sperrt den Anschluss für eine Stunde, auch für den richtigen Code');
 
   assert public.club_code_attempt('test-b', true) = 0, 'anderer Anschluss, richtiger Code';
   assert public.club_code_attempt('test-b', false) = 0, 'anderer Anschluss, falscher Code';

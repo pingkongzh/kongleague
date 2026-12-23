@@ -45,7 +45,7 @@ Man meldet sich mit Telefonnummer und 6-stelligem PIN an. Technisch ist das Supa
 
 | Funktion | Was sie tut |
 |---|---|
-| `register` | prüft den Club-Code (nach 10 falschen Codes ist der Internet-Anschluss eine Stunde gesperrt, danach nach jedem weiteren falschen), legt Konto und Profil an und meldet direkt an |
+| `register` | prüft den Club-Code (nach 5 falschen Codes ist der Internet-Anschluss eine Stunde gesperrt, danach nach jedem weiteren falschen), legt Konto und Profil an und meldet direkt an |
 | `login` | Anmelden mit Telefonnummer und PIN; nach 5 Fehlversuchen ist die Nummer 15 Minuten gesperrt |
 | `admin-reset-pin` | ein Admin setzt einen temporären PIN; beim nächsten Login muss der Spieler einen eigenen wählen |
 | `admin-exclude` | ein Admin schliesst einen Spieler dauerhaft aus (Login gesperrt, Status `excluded`) oder hebt den Ausschluss auf (Status `paused`) |
