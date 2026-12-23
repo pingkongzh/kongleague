@@ -5,12 +5,12 @@ import { SupportButton } from '../components/SupportButton';
 import { PrivacyModal } from './Privacy';
 import { RulesModal } from './RulesModal';
 import { StartScreen } from './StartScreen';
-import { login, register, takeLoginNotice } from '../backend/auth';
+import { checkClubCode, login, register, takeLoginNotice } from '../backend/auth';
 import { STT_LEVEL_OPTIONS } from '../lib/constants';
 import { toE164 } from '../lib/phone';
 import { InstallHint } from './InstallHint';
 import { useHoldUpdate } from './appUpdate';
-import { Button, Card, Label, Notice, PinInput, Select, TextInput } from './ui';
+import { Button, Card, CodeInput, Label, NewPinInput, Notice, Select, TextInput } from './ui';
 
 function LoginForm({ notice }) {
   const [phone, setPhone] = useState('');
@@ -40,7 +40,7 @@ function LoginForm({ notice }) {
 
   return (
     <form onSubmit={submit} className="space-y-3">
-      <Label htmlFor="login-phone">WhatsApp-Nummer</Label>
+      <Label htmlFor="login-phone">Nummer</Label>
       <TextInput
         id="login-phone"
         type="tel"
@@ -50,8 +50,16 @@ function LoginForm({ notice }) {
         onChange={(e) => setPhone(e.target.value)}
         required
       />
-      <Label htmlFor="login-pin">PIN (6-stellig)</Label>
-      <PinInput id="login-pin" value={pin} onChange={setPin} required />
+      <Label htmlFor="login-pin">PIN</Label>
+      <CodeInput
+        id="login-pin"
+        length={6}
+        secret
+        autoComplete="current-password"
+        value={pin}
+        onChange={setPin}
+        required
+      />
       {notice && !message && <Notice>{notice}</Notice>}
       {message && <Notice tone="error">{message}</Notice>}
       <Button type="submit" className="w-full" disabled={busy || pin.length !== 6 || !phone}>
@@ -64,14 +72,17 @@ function LoginForm({ notice }) {
   );
 }
 
+const CLUB_CODE_LENGTH = 4;
+
+/** Zuerst der Club-Code, das übrige Formular erscheint erst, wenn er stimmt. */
 function RegisterForm() {
+  const [codeOk, setCodeOk] = useState(false);
   const [showPrivacy, setShowPrivacy] = useState(false);
   const [form, setForm] = useState({
     displayName: '',
     phone: '',
     sttClass: '',
     pin: '',
-    pinRepeat: '',
     clubCode: '',
   });
   const [busy, setBusy] = useState(false);
@@ -82,33 +93,66 @@ function RegisterForm() {
 
   const phoneValid = toE164(form.phone) !== null;
 
+  // Prüft von selbst, sobald die letzte Ziffer steht
+  const enterCode = async (clubCode) => {
+    if (busy) return;
+    set('clubCode')(clubCode);
+    setError({ message: '', field: '' });
+    if (clubCode.length < CLUB_CODE_LENGTH) return;
+    setBusy(true);
+    try {
+      await checkClubCode(clubCode);
+      setCodeOk(true);
+    } catch (err) {
+      setError({ message: err.message, field: err.field || '' });
+      set('clubCode')('');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const submit = async (e) => {
     e.preventDefault();
-    if (form.pin !== form.pinRepeat) {
-      setError({ message: 'Die beiden PINs stimmen nicht überein', field: 'pin' });
-      return;
-    }
     setError({ message: '', field: '' });
     setBusy(true);
     try {
       await register(form);
     } catch (err) {
+      if (err.field === 'clubCode') {
+        set('clubCode')('');
+        setCodeOk(false);
+      }
       setError({ message: err.message, field: err.field || '' });
     } finally {
       setBusy(false);
     }
   };
 
+  if (!codeOk) {
+    return (
+      <div className="space-y-4 py-2 text-center">
+        <Label htmlFor="reg-code" hint="Bekommst du von PINGKONG">
+          Club-Code
+        </Label>
+        <CodeInput id="reg-code" length={CLUB_CODE_LENGTH} value={form.clubCode} onChange={enterCode} />
+        {busy && (
+          <p role="status" className="text-xs text-[#8E95A2]">
+            Prüfen …
+          </p>
+        )}
+        {error.message && <Notice tone="error">{error.message}</Notice>}
+      </div>
+    );
+  }
+
   return (
     <form onSubmit={submit} className="space-y-3">
-      <Notice tone="info">
-        Die PINGKONG League ist nur für unsere Members. Für die Registrierung brauchst du einen Club-Code.
-      </Notice>
       <Label htmlFor="reg-name" hint="So sehen dich die anderen in Tabelle und Spielplan.">
         Nickname
       </Label>
       <TextInput
         id="reg-name"
+        placeholder="Kong Fu"
         autoComplete="name"
         maxLength={40}
         value={form.displayName}
@@ -116,10 +160,7 @@ function RegisterForm() {
         required
       />
 
-      <Label
-        htmlFor="reg-phone"
-        hint="Für Terminabsprachen per WhatsApp und als Login. Ausländische Nummer mit Ländervorwahl, z. B. +49 170 1234567."
-      >
+      <Label htmlFor="reg-phone" hint="Dein Login. Ausland mit Vorwahl, z. B. +49">
         WhatsApp-Nummer
       </Label>
       <TextInput
@@ -139,7 +180,7 @@ function RegisterForm() {
         </p>
       )}
 
-      <Label htmlFor="reg-stt" hint="STT-Klassierung oder Selbsteinschätzung. Bestimmt deine Startliga.">
+      <Label htmlFor="reg-stt" hint="Selbsteinschätzung oder Klassierung.">
         Dein Level
       </Label>
       <Select id="reg-stt" value={form.sttClass} onChange={setFromEvent('sttClass')} required>
@@ -153,39 +194,18 @@ function RegisterForm() {
         ))}
       </Select>
 
-      <p className="text-[11px] text-[#8E95A2]">Dein PIN besteht aus genau 6 Ziffern, z. B. 482915.</p>
-      <div className="grid grid-cols-2 gap-2">
-        <div className="space-y-1">
-          <Label htmlFor="reg-pin">PIN wählen (6-stellig)</Label>
-          <PinInput id="reg-pin" autoComplete="new-password" value={form.pin} onChange={set('pin')} required />
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="reg-pin2">PIN wiederholen</Label>
-          <PinInput
-            id="reg-pin2"
-            autoComplete="new-password"
-            value={form.pinRepeat}
-            onChange={set('pinRepeat')}
-            required
-          />
-        </div>
-      </div>
-
-      <Label htmlFor="reg-code" hint="Bekommst du vom Club.">
-        Club-Code
-      </Label>
-      <TextInput
-        id="reg-code"
-        autoCapitalize="characters"
-        value={form.clubCode}
-        onChange={setFromEvent('clubCode')}
-        required
-      />
+      <NewPinInput id="reg-pin" value={form.pin} onChange={set('pin')} />
 
       {error.message && <Notice tone="error">{error.message}</Notice>}
-      <p className="text-[11px] leading-normal text-[#8E95A2]">
-        Mit der Registrierung bist du einverstanden, dass wir deine Angaben für die Liga speichern. Nickname, Level,
-        Profilbild, Resultate und deine WhatsApp-Nummer sehen alle Mitglieder, damit ihr Spiele abmachen könnt.{' '}
+      <Button
+        type="submit"
+        className="w-full"
+        disabled={busy || !phoneValid || form.pin.length !== 6}
+      >
+        {busy ? 'Registrieren …' : 'Registrieren'}
+      </Button>
+      <p className="text-center text-[11px] leading-normal text-[#8E95A2]">
+        Deine Nummer und dein Profil sehen nur Mitglieder.{' '}
         <button
           type="button"
           onClick={() => setShowPrivacy(true)}
@@ -193,16 +213,6 @@ function RegisterForm() {
         >
           Datenschutz
         </button>
-      </p>
-      <Button
-        type="submit"
-        className="w-full"
-        disabled={busy || !phoneValid || form.pin.length !== 6 || form.pinRepeat.length !== 6}
-      >
-        {busy ? 'Registrieren …' : 'Registrieren'}
-      </Button>
-      <p className="text-center text-[11px] text-[#8E95A2]">
-        Neue Spieler steigen ab dem nächsten Monat in die Liga ein.
       </p>
       {showPrivacy && <PrivacyModal onClose={() => setShowPrivacy(false)} />}
     </form>

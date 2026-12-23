@@ -86,7 +86,7 @@ export function OwnResults({ season, me, playersById, describeMatch, onRecord, o
                     <button
                       type="button"
                       onClick={() => onDispute(m)}
-                      className="rounded-lg bg-amber-500/15 px-3 py-2 text-[11px] leading-none font-black text-amber-300 ring-1 ring-amber-500/40"
+                      className="rounded-lg bg-[#252830] px-3 py-2 text-[11px] leading-none font-black text-[#D1D5DB]"
                     >
                       Anfechten
                     </button>

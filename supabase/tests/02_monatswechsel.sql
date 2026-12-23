@@ -42,7 +42,7 @@ begin
   select string_agg(profile_id::text, ',') into v_text from public.league_members where league_id = v_l1;
   assert v_text like '%' || p[1] || '%' and v_text not like '%' || p[4] || '%', 'Liga 1 richtig besetzt';
   select roster_freeze_at::text into v_text from public.seasons where id = v_start;
-  assert v_text like '2099-01-30 19:00%', 'Fristen gesetzt: ' || v_text;
+  assert v_text like '2099-01-31 21:00%', 'Fristen gesetzt: ' || v_text;
   v_ok := array_append(v_ok, 'Startmonat: Ligen, Mitglieder, Spielplan und Fristen in einem Schritt');
 
   v_result := public.apply_month_rollover(jsonb_build_object(
@@ -254,6 +254,39 @@ begin
   select count(*) into v_n from public.matches where season_id = v_next and status = 'decided' and score1 = 1;
   assert v_n = 1, 'Entscheid nach dem Monatswechsel gespeichert';
   v_ok := array_append(v_ok, 'Nach dem Monatswechsel entscheidet der Admin offene Anfechtungen noch; zurücksetzen und andere Partien ändern geht nicht');
+
+  -- ------------------------------------------------------------------
+  -- Sperre läuft nach einem Monat ab
+  -- ------------------------------------------------------------------
+  select id into v_start from public.seasons where status = 'active';
+  update public.profiles set status = 'active' where id = any (p);
+  v_version := public.season_results_version(v_start);
+  v_result := public.apply_month_rollover(jsonb_build_object(
+    'from_season_id', v_start, 'expected_version', v_version, 'next_month', '2099-04-01',
+    'leagues', jsonb_build_array(to_jsonb(p[1:3]))
+  ));
+  v_next := (v_result ->> 'season_id')::uuid;
+  -- p1 spielt und wird mitten im Monat vom Admin gesperrt, p2 verpasst die Pflichtspiele,
+  -- p4 und p5 setzen wegen einer Sperre aus, p5 meldet sich wieder an, p6 ist freiwillig pausiert
+  update public.profiles set status = 'blocked' where id in (p[1], p[4]);
+  update public.profiles set status = 'paused' where id = p[6];
+  v_version := public.season_results_version(v_next);
+  v_result := public.apply_month_rollover(jsonb_build_object(
+    'from_season_id', v_next, 'expected_version', v_version, 'next_month', '2099-05-01',
+    'auto_paused', to_jsonb(array[p[2]]), 'leagues', '[]'::jsonb
+  ));
+  assert v_result ->> 'status' = 'done', 'Wechsel mit Sperren: ' || v_result;
+  select string_agg(status, ',' order by array_position(p, id)) into v_text from public.profiles where id = any (p);
+  assert v_text = 'blocked,blocked,active,paused,active,paused', 'nach dem Sperrmonat: ' || v_text;
+  v_ok := array_append(v_ok, 'Nach dem Sperrmonat wird aus gesperrt pausiert; neue Sperren gelten für den neuen Monat');
+
+  perform set_config('request.jwt.claims', json_build_object('sub', p[2], 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+  perform public.undo_last_rollover();
+  perform set_config('role', 'none', true);
+  select string_agg(status, ',' order by array_position(p, id)) into v_text from public.profiles where id = any (p);
+  assert v_text = 'blocked,active,active,blocked,active,paused', 'Sperren nach dem Rückgängigmachen: ' || v_text;
+  v_ok := array_append(v_ok, 'Rückgängig stellt abgelaufene Sperren wieder her');
 
   -- Stündlicher Auslöser ist eingerichtet
   select count(*) into v_n from cron.job where jobname = 'month-rollover' and schedule = '1 * * * *';

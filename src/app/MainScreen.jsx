@@ -13,12 +13,11 @@ import { RulesModal } from './RulesModal';
 import { LeagueMatchesTab } from '../features/league/LeagueMatchesTab';
 import { LeagueStandingsTab } from '../features/league/LeagueStandingsTab';
 import { RecordLeagueMatchModal } from '../features/league/RecordLeagueMatchModal';
-import { getDaysRemainingInMonth } from '../lib/dates';
 import { AdminTab } from './AdminTab';
 import { useHoldUpdate } from './appUpdate';
 import { InstallHint } from './InstallHint';
 import { MonthTab, monthName } from './MonthTab';
-import { NextMonthCard } from './MonthPreview';
+import { NextMonthCard, formatLock } from './MonthPreview';
 import { nextMonthPreview } from '../backend/nextMonthPreview';
 import { FIRST_MONTH } from '../backend/groupPreview';
 import { ProfileModal } from './ProfileModal';
@@ -46,32 +45,17 @@ function SeasonPicker({ seasons, season, onSelect }) {
   );
 }
 
-/** Ab dem 20.: Planung für den Folgemonat, Warnung bei fehlenden Pflichtspielen. */
-function PlanningBanner({ activeSeason, season, me }) {
-  if (!activeSeason) return null;
-  const phase = monthPhase(new Date(), activeSeason.deadlines);
-  if (phase === 'open') return null;
-  const [year, month] = activeSeason.month.split('-').map(Number);
-  const nextLabel = new Intl.DateTimeFormat('de-CH', { month: 'long' }).format(new Date(year, month, 1));
-  const myLeague = season?.id === activeSeason.id ? season.leagues.find((l) => l.playerIds.includes(me.id)) : null;
-  const myGames = myLeague
-    ? season.matches.filter((m) => m.score1 !== null && (m.player1Id === me.id || m.player2Id === me.id)).length
-    : 0;
-  const required = myLeague ? requiredGames(myLeague.playerIds.length) : 0;
-  return (
-    <Notice>
-      <strong>Planung für {nextLabel} läuft.</strong>{' '}
-      {phase === 'planning'
-        ? 'An- und Abmelden geht bis zum vorletzten Tag um 20:00.'
-        : 'Der Kader für den nächsten Monat steht fest.'}
-      {myLeague && myGames < required && me.status === 'active' && (
-        <span className="mt-1 block text-amber-300">
-          Du hast erst {myGames} von {required} Pflichtspielen. Wer die Pflichtspiele nicht erreicht, wird für{' '}
-          {nextLabel} gesperrt.
-        </span>
-      )}
-    </Notice>
-  );
+/**
+ * Eigene offene Spiele im laufenden Monat, ab dem 20. bis zur Resultatsperre: { missing: fehlende Pflichtspiele, open }.
+ * null, wenn alles gespielt ist (dann dankt `allEnteredText`) oder man im nächsten Monat ohnehin aussetzt.
+ */
+export function openGames({ me, activeSeason, phase }) {
+  const league = activeSeason?.leagues.find((l) => l.playerIds.includes(me.id));
+  if (!league || me.status !== 'active' || phase === 'open' || phase === 'resultsLocked') return null;
+  const mine = activeSeason.matches.filter((m) => m.player1Id === me.id || m.player2Id === me.id);
+  const open = mine.filter((m) => m.score1 === null).length;
+  if (open === 0) return null;
+  return { missing: Math.max(0, requiredGames(league.playerIds.length) - (mine.length - open)), open };
 }
 
 /** Alle eigenen Spiele des laufenden Monats haben ein Resultat (#16). */
@@ -203,7 +187,6 @@ export function MainScreen({ data }) {
   }, [toast]);
 
   const isAdmin = me.role === 'admin';
-  const daysRemaining = getDaysRemainingInMonth();
   const nextMonth = nextMonthName(activeSeason);
   const phase = activeSeason ? monthPhase(new Date(), activeSeason.deadlines) : 'open';
   const tabs = [
@@ -262,15 +245,6 @@ export function MainScreen({ data }) {
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <button
               type="button"
-              onClick={() => setShowInfo(true)}
-              title="So funktioniert die Liga"
-              aria-label="So funktioniert die Liga"
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#14161A] text-sm font-black text-[#DE754B] ring-1 ring-[#DE754B]/50 hover:bg-[#291711]"
-            >
-              i
-            </button>
-            <button
-              type="button"
               onClick={() => setShowProfile(true)}
               title="Mein Profil"
               className="flex max-w-[6.5rem] items-center gap-1.5 rounded-full bg-[#14161A] py-1 pr-2.5 pl-1 sm:max-w-[10rem] sm:pr-3 text-xs font-bold whitespace-nowrap text-[#F4ECC2] ring-1 ring-[#2B2F37] hover:ring-[#DE754B]"
@@ -284,7 +258,6 @@ export function MainScreen({ data }) {
 
       <main className="mx-auto max-w-2xl space-y-4 px-4 pt-4">
         {data.error && <Notice tone="error">Daten konnten nicht geladen werden: {data.error}</Notice>}
-        <PlanningBanner activeSeason={activeSeason} season={season} me={me} />
 
         <div className="flex gap-1 rounded-xl bg-[#14161A] p-1 ring-1 ring-[#DE754B]/25">
           {tabs.map((t) => (
@@ -309,6 +282,8 @@ export function MainScreen({ data }) {
             preview={nextMonthPreview(players, me)}
             phase={phase}
             nextMonth={nextMonth}
+            games={openGames({ me, activeSeason: season?.id === activeSeason?.id ? season : null, phase })}
+            resultLock={activeSeason?.deadlines.resultLock}
             onOpen={() => setTab('month')}
           />
         )}
@@ -333,14 +308,19 @@ export function MainScreen({ data }) {
               season={season}
               currentUser={me}
               playersById={playersById}
-              isEndOfMonthReminderWindow={daysRemaining <= 3}
-              daysRemaining={daysRemaining}
+              canArrange={season.status === 'active' && phase !== 'resultsLocked'}
               onSelectMatchToRecord={openRecord}
               describeMatch={describeMatch}
               onDispute={dispute}
               compactPlayers
               onSelectMember={setMemberId}
               title={`Deine Spiele im ${monthName(season.month)}`}
+              // Ab dem 20. steht die Frist in der Box oben (openGames)
+              titleNote={
+                phase === 'open' && season.id === activeSeason?.id && !allMyGamesEntered(season, me.id)
+                  ? `bis ${formatLock(season.deadlines.resultLock)}`
+                  : ''
+              }
             />
             <OwnResults
               season={season}

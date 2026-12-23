@@ -22,6 +22,8 @@ export function LeagueMatchesTab({
   // siehe src/backend/matchState.js. Ohne diese Angabe gilt das bisherige Verhalten.
   describeMatch,
   onDispute,
+  // Optional (neue App): false, sobald keine Resultate mehr möglich sind, dann ohne „WhatsApp Termin“
+  canArrange = true,
   // Optional (neue App): pro Spieler nur Nickname und Level, Namen öffnen das Profil
   compactPlayers = false,
   onSelectMember,
@@ -29,6 +31,8 @@ export function LeagueMatchesTab({
   // eigenen Partien ohne Resultat, ohne Umschalten auf alle Ligen. Die gespielten
   // zeigt dort OwnResults (src/app/RecentResults.jsx) in kompakten Zeilen.
   title = '',
+  // Optional (neue App): kurzer Zusatz rechts neben dem Titel, z. B. die Frist
+  titleNote = '',
 }) {
   const [showAllLeagues, setShowAllLeagues] = useState(false);
 
@@ -52,7 +56,10 @@ export function LeagueMatchesTab({
   return (
     <div className="space-y-3">
       {title ? (
-        <h2 className="text-xs font-bold text-[#9CA3AF]">{title}</h2>
+        <div className="flex items-baseline justify-between gap-2 text-xs text-[#9CA3AF]">
+          <h2 className="font-bold">{title}</h2>
+          {titleNote && <span>{titleNote}</span>}
+        </div>
       ) : (
         <div className="flex items-center justify-between">
           <span className="text-xs font-bold text-[#9CA3AF]">
@@ -216,8 +223,8 @@ export function LeagueMatchesTab({
                   </div>
                 </div>
 
-                <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
-                  {!isPlayed && opponent && opponent.id !== currentUser.id && (
+                <div className="mt-3 flex flex-wrap items-center justify-end gap-2 empty:hidden">
+                  {canArrange && !isPlayed && opponent && opponent.id !== currentUser.id && (
                     <>
                       <WhatsAppActionButton
                         phone={opponent.phone}

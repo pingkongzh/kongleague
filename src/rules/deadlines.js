@@ -46,18 +46,19 @@ export function daysInMonth(year, month) {
 /**
  * Fristen für einen Monat (month 1–12):
  * - planningFrom: ab dem 20. Banner „Planung für den Folgemonat läuft“
- * - rosterFreeze: vorletzter Tag 20:00, danach kein An- oder Abmelden mehr
- * - resultLock: letzter Tag 22:00, danach keine Resultate und Korrekturen mehr
+ * - rosterFreeze: letzter Tag 22:00, danach kein An- oder Abmelden mehr
+ * - resultLock: gleichzeitig, danach keine Resultate und Korrekturen mehr
  * - rollover: 1. des Folgemonats 00:00, Monatswechsel
  */
 export function monthDeadlines(year, month) {
   const last = daysInMonth(year, month);
   const nextYear = month === 12 ? year + 1 : year;
   const nextMonth = month === 12 ? 1 : month + 1;
+  const closing = zurichTime(year, month, last, 22);
   return {
     planningFrom: zurichTime(year, month, PLANNING_BANNER_DAY),
-    rosterFreeze: zurichTime(year, month, last - 1, 20),
-    resultLock: zurichTime(year, month, last, 22),
+    rosterFreeze: closing,
+    resultLock: closing,
     rollover: zurichTime(nextYear, nextMonth, 1),
   };
 }
@@ -85,7 +86,10 @@ export function canCorrectResult(now, enteredAt, deadlines) {
   return now < correctionDeadline(enteredAt, deadlines.resultLock);
 }
 
-/** 'open' → 'planning' (ab dem 20.) → 'rosterFrozen' → 'resultsLocked' */
+/**
+ * 'open' → 'planning' (ab dem 20.) → 'resultsLocked'. 'rosterFrozen' kommt nur vor, wenn in der Datenbank der
+ * Anmeldeschluss eines Monats vor der Resultatsperre liegt (so war es bis Dezember 2026).
+ */
 export function monthPhase(now, deadlines) {
   if (now >= deadlines.resultLock) return 'resultsLocked';
   if (now >= deadlines.rosterFreeze) return 'rosterFrozen';

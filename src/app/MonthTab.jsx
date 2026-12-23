@@ -5,18 +5,8 @@ import { monthPhase } from '../rules/deadlines';
 import { useHoldUpdate } from './appUpdate';
 import { Card, Notice } from './ui';
 import { ParticipationConfirm } from './ParticipationConfirm';
-import { MonthPreview } from './MonthPreview';
+import { MonthPreview, formatLock } from './MonthPreview';
 import { nextMonthPreview } from '../backend/nextMonthPreview';
-
-const formatter = new Intl.DateTimeFormat('de-CH', {
-  timeZone: 'Europe/Zurich',
-  weekday: 'short',
-  day: 'numeric',
-  month: 'long',
-  hour: '2-digit',
-  minute: '2-digit',
-});
-export const formatDeadline = (date) => formatter.format(date);
 
 const monthNameFormatter = new Intl.DateTimeFormat('de-CH', { month: 'long', timeZone: 'UTC' });
 
@@ -45,7 +35,7 @@ export function participationText({ status, inCurrentLeague, season, nextMonth }
 
 /** Kleiner Hinweis unter der Auswahl „Ich spiele mit“ / „Ich pausiere“. */
 export function switchHint({ status, frozen }) {
-  if (frozen) return 'Anmeldeschluss vorbei, der Kader steht fest.';
+  if (frozen) return 'Geschlossen. Ab dem 1. kannst du wieder wählen.';
   if (status === 'paused') return 'Deine Pause gilt, bis du wieder „Ich spiele mit“ wählst.';
   if (status === 'active') return 'Du bist auch in den folgenden Monaten automatisch dabei, bis du pausierst.';
   return null;
@@ -68,7 +58,7 @@ function Choice({ selected, selectedClass, icon, children, ...props }) {
   );
 }
 
-/** Teilnahme am Folgemonat und Fristen des laufenden Monats. */
+/** Teilnahme am Folgemonat und Frist des laufenden Monats. */
 export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMember, activeMemberIds }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -140,7 +130,12 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
                 Ich pausiere
               </Choice>
             </div>
-            {hint && <p className="mt-2 text-xs text-[#8E95A2]">{hint}</p>}
+            {season && !frozen && (
+              <p className="mt-2.5 text-[13px] font-bold text-[#F3F4F6]">
+                Ändern kannst du das bis {formatLock(season.deadlines.rosterFreeze)}.
+              </p>
+            )}
+            {hint && <p className={`${season && !frozen ? 'mt-1' : 'mt-2'} text-xs text-[#8E95A2]`}>{hint}</p>}
             {asking && (
               <ParticipationConfirm
                 target={asking}
@@ -158,22 +153,7 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
 
       <MonthPreview preview={preview} nextMonth={nextMonth} onSelectMember={onSelectMember} />
 
-      {season ? (
-        <Card className="space-y-2">
-          <div className="text-xs font-black tracking-wide text-[#DE754B] uppercase">Aktuelle Fristen</div>
-          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-xs">
-            <dt className="text-[#8E95A2]">An-/Abmelden für {nextMonth} bis</dt>
-            <dd className="text-[#F3F4F6]">{formatDeadline(season.deadlines.rosterFreeze)}</dd>
-            <dt className="text-[#8E95A2]">Resultate {season.label} bis</dt>
-            <dd className="text-[#F3F4F6]">{formatDeadline(season.deadlines.resultLock)}</dd>
-          </dl>
-          <p className="text-[11px] text-[#8E95A2]">
-            Ein eingetragenes Resultat kann der Gegner 24 Stunden lang korrigieren und danach bis zur Resultatsperre
-            anfechten. Wer im Monat die Pflichtspiele (mögliche Spiele − 1) nicht erreicht, wird für den nächsten Monat
-            gesperrt.
-          </p>
-        </Card>
-      ) : (
+      {!season && (
         <Card>
           <p className="text-sm text-[#E5E7EB]">
             Die Liga hat noch nicht begonnen. Im Startmonat werden alle angemeldeten Mitglieder nach Klassierung auf die

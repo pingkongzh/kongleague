@@ -35,8 +35,8 @@ describe('Teilnahme-Text im Monats-Tab', () => {
 });
 
 describe('Hinweis unter der Auswahl „Ich spiele mit“ / „Ich pausiere“', () => {
-  it('nach dem Anmeldeschluss: Kader steht fest', () =>
-    expect(switchHint({ status: 'active', frozen: true })).toBe('Anmeldeschluss vorbei, der Kader steht fest.'));
+  it('nach dem Anmeldeschluss: erst ab dem 1. wieder', () =>
+    expect(switchHint({ status: 'active', frozen: true })).toBe('Geschlossen. Ab dem 1. kannst du wieder wählen.'));
   it('abgemeldet: bleibt so bis zur Wiederanmeldung', () =>
     expect(switchHint({ status: 'paused', frozen: false })).toBe(
       'Deine Pause gilt, bis du wieder „Ich spiele mit“ wählst.',
