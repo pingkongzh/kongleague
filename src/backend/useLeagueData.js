@@ -1,8 +1,22 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from './client';
 import { monthLabel, toMatch, toPlayer, toSeason } from './mapping';
+import { possibleNewcomers } from './nextMonthPreview';
 
 const RELOAD_EVERY_MS = 60 * 1000;
+
+/**
+ * Wer noch nie in einer Liga war. Wer nach einer Pause zurückkommt, ist nicht neu, wer von Anfang an
+ * pausiert hat und zum ersten Mal mitspielt, schon. Bei einem Ladefehler gilt niemand als neu.
+ */
+async function loadNewMemberIds(profiles, activeMemberIds, userId) {
+  const ids = possibleNewcomers(profiles, activeMemberIds, userId);
+  if (ids.length === 0) return [];
+  const { data, error } = await supabase.from('league_members').select('profile_id').in('profile_id', ids);
+  if (error) return [];
+  const played = new Set(data.map((m) => m.profile_id));
+  return ids.filter((id) => !played.has(id));
+}
 
 /**
  * Lädt Mitglieder, die Liste der Monate und einen Monat mit Ligen und Partien
@@ -17,6 +31,7 @@ export function useLeagueData(userId) {
     seasons: [],
     season: null,
     activeMemberIds: new Set(),
+    newMemberIds: new Set(),
     disputedMatches: [],
   });
   // null = laufender Monat (oder der neueste, falls keiner läuft)
@@ -46,9 +61,13 @@ export function useLeagueData(userId) {
     }));
 
     let activeMemberIds = [];
+    let newMemberIds = [];
     if (active) {
       const am = await supabase.from('league_members').select('profile_id').eq('season_id', active.id);
-      if (!am.error) activeMemberIds = am.data.map((m) => m.profile_id);
+      if (!am.error) {
+        activeMemberIds = am.data.map((m) => m.profile_id);
+        newMemberIds = await loadNewMemberIds(profiles.data, activeMemberIds, userId);
+      }
     }
     const season =
       seasons.data.find((s) => s.id === selectedSeasonId) || active || seasons.data[0] || null;
@@ -81,6 +100,8 @@ export function useLeagueData(userId) {
       activeSeason: active ? toSeason(active, [], [], [], profiles.data) : null,
       // Wer im laufenden Monat in einer Liga spielt (für den Status „dabei“/„offen“)
       activeMemberIds: new Set(activeMemberIds),
+      // Wer noch nie in einer Liga war (für „Neu“ in der Monatsvorschau); vor dem ersten Monat leer
+      newMemberIds: new Set(newMemberIds),
       disputedMatches,
       season: toSeason(season, leagues, members, matches, profiles.data),
     });

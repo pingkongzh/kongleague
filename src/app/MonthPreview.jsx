@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { LEVEL_BANDS } from '../backend/nextMonthPreview';
 
@@ -6,6 +7,18 @@ const monthOnly = new Intl.DateTimeFormat('de-CH', { timeZone: 'Europe/Zurich', 
 
 /** Letzter Tag und Uhrzeit, z. B. „31. Januar, 22:00“ */
 export const formatLock = (resultLock) => `${lastDay.format(resultLock)}, 22:00`;
+
+// Für Angemeldete, die (auf ihrem Niveau oder insgesamt) noch allein sind
+const ONLY_YOU = 'Bisher bist nur du dabei.';
+
+/** Wie viele im nächsten Monat mitspielen, in einer Zeile. sameLevel zählt ohne mich. */
+function countText({ registered, total, sameLevel }) {
+  if (total === 0) return 'Noch niemand dabei';
+  if (registered && total === 1) return 'Bisher bist nur du dabei';
+  const all = `${total} ${total === 1 ? 'Person' : 'Leute'} dabei`;
+  if (sameLevel > 0) return `${all}, ${sameLevel} auf deinem Niveau`;
+  return registered ? `${all}, auf deinem Niveau nur du` : `${all}, niemand auf deinem Niveau`;
+}
 
 /** Zeile mit rundem Symbol, einer fetten und einer grauen Zeile. */
 function InfoRow({ icon, title, detail, className = '' }) {
@@ -25,7 +38,7 @@ function InfoRow({ icon, title, detail, className = '' }) {
   );
 }
 
-function Person({ player, onSelect }) {
+function Person({ player, isNew, onSelect }) {
   return (
     <button
       type="button"
@@ -39,22 +52,60 @@ function Person({ player, onSelect }) {
           {player.sttClass}
         </span>
       )}
+      {isNew && (
+        <span className="shrink-0 rounded bg-[#DE754B] px-1.5 py-0.5 text-[9px] font-extrabold text-[#060708]">
+          Neu
+        </span>
+      )}
     </button>
   );
 }
 
-function People({ players, onSelect }) {
+function People({ players, newIds, onSelect }) {
   return (
     <div className="flex flex-wrap gap-x-3 gap-y-2">
       {players.map((p) => (
-        <Person key={p.id} player={p} onSelect={onSelect} />
+        <Person key={p.id} player={p} isNew={newIds?.has(p.id)} onSelect={onSelect} />
       ))}
     </div>
   );
 }
 
-/** „Wer spielt im …?“ – Angemeldete nach Niveau, das eigene Niveau zuerst und hervorgehoben, am Schluss die Pausierten. */
-export function MonthPreview({ preview, nextMonth, onSelectMember }) {
+/** Box für alle, die zum ersten Mal mitspielen, mit grösserem Profilbild. */
+function Newcomers({ players, onSelect }) {
+  return (
+    <div className="space-y-3 rounded-xl border border-[#24272D] bg-[#0C0D10] p-3">
+      <div className="flex justify-between text-[11px] font-extrabold tracking-wide text-[#F4ECC2] uppercase">
+        <span>Neu in der Liga</span>
+        <span>{players.length}</span>
+      </div>
+      <div className="grid grid-cols-3 gap-x-2 gap-y-4">
+        {players.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            onClick={() => onSelect?.(p.id)}
+            className="flex min-w-0 flex-col items-center gap-1.5"
+          >
+            <PlayerAvatar player={p} sizeClass="h-16 w-16 text-xl" />
+            <span className="max-w-full truncate text-[13px] font-bold text-[#F3F4F6]">{p.nickname}</span>
+            {p.sttClass && (
+              <span className="rounded bg-[#181A1E] px-1.5 py-0.5 text-[9px] font-semibold text-[#9CA3AF]">
+                {p.sttClass}
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** „Wer spielt im …?“ – Angemeldete nach Niveau, das eigene Niveau zuerst und hervorgehoben, am Schluss die Pausierten. Die übrigen Niveaus sind zuerst zugeklappt. */
+export function MonthPreview({ preview, nextMonth, registered, onSelectMember }) {
+  const [showAll, setShowAll] = useState(false);
+  // Ganz allein braucht es keinen Hinweis, dass man neu ist
+  const newcomers = preview.total > 1 ? preview.newcomers : [];
   const myBandLabel = LEVEL_BANDS.find((b) => b.id === preview.myBand)?.label;
   return (
     <section className="space-y-3 rounded-2xl border border-[#24272D] bg-[#181A1E] p-4">
@@ -63,30 +114,45 @@ export function MonthPreview({ preview, nextMonth, onSelectMember }) {
         <span className="text-3xl leading-none font-black text-[#F4ECC2]">{preview.total}</span>
         <span className="text-sm font-bold text-[#8E95A2]">
           {preview.total === 1 ? 'Person ist dabei' : 'Leute sind dabei'}
+          {newcomers.length > 0 && `, davon ${newcomers.length} neu`}
         </span>
       </div>
 
       <div className="space-y-2 rounded-xl border border-[#DE754B]/45 bg-[#291711] p-3">
         <div className="flex justify-between text-[11px] font-extrabold tracking-wide text-[#F4ECC2] uppercase">
           <span>Auf deinem Niveau ({myBandLabel})</span>
-          <span>{preview.sameLevel.length}</span>
+          {preview.sameLevel.length > 0 && <span>{preview.sameLevel.length}</span>}
         </div>
         {preview.sameLevel.length > 0 ? (
-          <People players={preview.sameLevel} onSelect={onSelectMember} />
+          <People players={preview.sameLevel} newIds={preview.newIds} onSelect={onSelectMember} />
         ) : (
-          <p className="text-xs text-[#C9CDD3]">Noch niemand. Vielleicht bist du der Erste?</p>
+          <p className="text-xs text-[#C9CDD3]">{registered ? ONLY_YOU : 'Noch niemand dabei.'}</p>
         )}
       </div>
 
-      {preview.others.map(({ band, players }) => (
-        <div key={band.id} className="space-y-2">
-          <div className="flex justify-between text-[11px] font-extrabold tracking-wide text-[#9CA3AF] uppercase">
-            <span>{band.label}</span>
-            <span>{players.length}</span>
+      {showAll &&
+        preview.others.map(({ band, players }) => (
+          <div key={band.id} className="space-y-2">
+            <div className="flex justify-between text-[11px] font-extrabold tracking-wide text-[#9CA3AF] uppercase">
+              <span>{band.label}</span>
+              <span>{players.length}</span>
+            </div>
+            <People players={players} newIds={preview.newIds} onSelect={onSelectMember} />
           </div>
-          <People players={players} onSelect={onSelectMember} />
-        </div>
-      ))}
+        ))}
+
+      {preview.others.length > 0 && (
+        <button
+          type="button"
+          aria-expanded={showAll}
+          onClick={() => setShowAll(!showAll)}
+          className="h-11 w-full rounded-xl border border-[#24272D] text-sm font-bold text-[#DE754B]"
+        >
+          {showAll ? 'Nur mein Niveau zeigen' : `Alle ${preview.total} anzeigen`}
+        </button>
+      )}
+
+      {newcomers.length > 0 && <Newcomers players={newcomers} onSelect={onSelectMember} />}
 
       {preview.paused.length > 0 && (
         <div className="space-y-2 border-t border-[#24272D] pt-3">
@@ -113,10 +179,7 @@ export function nextMonthStatus({ status, phase, nextMonth, total, sameLevel }) 
   return {
     registered,
     title: registered ? `Du bist im ${nextMonth} angemeldet` : `Du pausierst im ${nextMonth}`,
-    detail:
-      total > 0
-        ? `${total} ${total === 1 ? 'Person' : 'Leute'} dabei, ${sameLevel} auf deinem Niveau`
-        : 'Noch niemand dabei',
+    detail: countText({ registered, total, sameLevel }),
     note: frozen ? 'Anmeldung geschlossen' : null,
     action: registered || frozen ? 'Ansehen' : 'Mitspielen',
   };

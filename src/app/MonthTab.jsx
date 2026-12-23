@@ -59,7 +59,7 @@ function Choice({ selected, selectedClass, icon, children, ...props }) {
 }
 
 /** Teilnahme am Folgemonat und Frist des laufenden Monats. */
-export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMember, activeMemberIds }) {
+export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMember, activeMemberIds, newMemberIds }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   // Status aus der letzten Antwort der Datenbank, bis die Daten neu geladen sind
@@ -74,7 +74,7 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
   const paused = myStatus !== 'active'; // pausiert oder gesperrt
   // Eigener Status sofort nach dem Klick, die anderen nach dem Neuladen
   const statusOf = (p) => (p.id === me.id ? (savedStatus ?? p.status) : p.status);
-  const preview = nextMonthPreview(players, me, statusOf);
+  const preview = nextMonthPreview(players, me, statusOf, newMemberIds);
 
   const changeStatus = async () => {
     setBusy(true);
@@ -151,7 +151,7 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
         {error && <Notice tone="error">{error}</Notice>}
       </Card>
 
-      <MonthPreview preview={preview} nextMonth={nextMonth} onSelectMember={onSelectMember} />
+      <MonthPreview preview={preview} nextMonth={nextMonth} registered={!paused} onSelectMember={onSelectMember} />
 
       {!season && (
         <Card>

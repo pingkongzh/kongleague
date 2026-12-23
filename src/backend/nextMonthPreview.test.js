@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { levelBand, nextMonthPreview } from './nextMonthPreview.js';
+import { levelBand, nextMonthPreview, possibleNewcomers } from './nextMonthPreview.js';
 
 describe('Niveau-Gruppen', () => {
   it('Klassierungen und Selbsteinschätzungen', () => {
     expect(['A16+', 'B11', 'B15', '≈ B-Niveau', 'C6', 'C10', '≈ C-Niveau', 'D1', 'D5', '≈ D-Niveau', 'Hobby', ''].map(levelBand)).toEqual(
-      ['A', 'B', 'B', 'B', 'C', 'C', 'C', 'D', 'D', 'D', 'Hobby', 'Hobby']
+      ['AB', 'AB', 'AB', 'AB', 'C', 'C', 'C', 'D', 'D', 'D', 'Hobby', 'Hobby']
     );
   });
 });
@@ -33,12 +33,11 @@ describe('Vorschau für den nächsten Monat', () => {
     expect(ids(v.paused)).toEqual(['ich', 'zizou']);
   });
   it('auf meinem Niveau: andere Angemeldete, stärkste zuerst', () => {
-    expect(v.myBand).toBe('B');
-    expect(ids(v.sameLevel)).toEqual(['soc', 'helo']);
+    expect(v.myBand).toBe('AB');
+    expect(ids(v.sameLevel)).toEqual(['spony', 'soc', 'helo']);
   });
   it('übrige Niveaus von stark nach schwach, leere Gruppen weggelassen', () => {
     expect(v.others.map((g) => [g.band.id, ids(g.players)])).toEqual([
-      ['A', ['spony']],
       ['C', ['velo']],
       ['D', ['dd']],
       ['Hobby', ['neu']],
@@ -49,5 +48,26 @@ describe('Vorschau für den nächsten Monat', () => {
     expect(w.total).toBe(7);
     expect(ids(w.sameLevel)).not.toContain('ich');
     expect(ids(w.paused)).toEqual(['zizou']);
+  });
+});
+
+describe('Neu in der Liga', () => {
+  const p = (id, status) => ({ id, nickname: id, sttClass: 'C6', status });
+  // „ich“ hat sich früher registriert, war von Anfang an pausiert und noch nie in einer Liga
+  const players = [p('ich', 'paused'), p('neu', 'active'), p('dabei', 'active'), p('pause', 'paused')];
+  const newIds = new Set(['ich', 'neu']);
+  const newcomers = (list, statusOf) =>
+    nextMonthPreview(list, list[0], statusOf, newIds)
+      .newcomers.map((x) => x.id)
+      .sort();
+
+  it('geprüft werden Angemeldete ohne Liga und ich selbst, auch wenn ich noch pausiere', () =>
+    expect(possibleNewcomers(players, ['dabei'], 'ich')).toEqual(['ich', 'neu']));
+  it('solange ich pausiere, zähle ich nicht als neu', () => expect(newcomers(players)).toEqual(['neu']));
+  it('zum ersten Mal „Ich spiele mit“: sofort neu, auch vor dem Neuladen', () =>
+    expect(newcomers(players, (x) => (x.id === 'ich' ? 'active' : x.status))).toEqual(['ich', 'neu']));
+  it('stellt jemand anderes zum ersten Mal um, wird die Person nach dem Neuladen geprüft', () => {
+    const reloaded = players.map((x) => (x.id === 'pause' ? { ...x, status: 'active' } : x));
+    expect(possibleNewcomers(reloaded, ['dabei'], 'ich')).toContain('pause');
   });
 });

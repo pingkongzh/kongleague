@@ -105,8 +105,13 @@ describe('Stand für den nächsten Monat in „Meine Spiele“', () => {
     expect(st({ status: 'paused', phase: 'resultsLocked' })).toMatchObject({ action: 'Ansehen' });
   });
   it('sehr wenige Anmeldungen', () => {
-    expect(st({ total: 1, sameLevel: 0 }).detail).toBe('1 Person dabei, 0 auf deinem Niveau');
+    expect(st({ total: 1, sameLevel: 0 }).detail).toBe('Bisher bist nur du dabei');
+    expect(st({ status: 'paused', total: 1, sameLevel: 0 }).detail).toBe('1 Person dabei, niemand auf deinem Niveau');
     expect(st({ status: 'paused', total: 0, sameLevel: 0 }).detail).toBe('Noch niemand dabei');
+  });
+  it('allein auf dem eigenen Niveau, andere Niveaus sind dabei', () => {
+    expect(st({ sameLevel: 0 }).detail).toBe('45 Leute dabei, auf deinem Niveau nur du');
+    expect(st({ status: 'paused', sameLevel: 0 }).detail).toBe('45 Leute dabei, niemand auf deinem Niveau');
   });
   it('ausgeschlossen: keine Zeile', () => expect(st({ status: 'excluded' })).toBeNull());
 });
