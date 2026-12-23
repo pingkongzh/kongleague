@@ -63,7 +63,7 @@ export function CodeInput({ length, value, onChange, secret = false, ...props })
     if (input.selectionStart === input.selectionEnd && input.selectionEnd !== end) input.setSelectionRange(end, end);
   };
   return (
-    <div className={`relative flex ${secret ? 'max-w-[270px] gap-1.5' : 'mx-auto w-fit gap-3'}`}>
+    <div className={`relative flex ${secret ? 'gap-2' : 'gap-3'}`}>
       <input
         autoComplete="off"
         {...props}
@@ -78,8 +78,8 @@ export function CodeInput({ length, value, onChange, secret = false, ...props })
         <div
           key={i}
           aria-hidden="true"
-          className={`flex items-center justify-center rounded-xl border border-[#2B2F37] bg-[#0C0D10] font-black text-[#F4ECC2] transition ${
-            secret ? 'h-11 min-w-0 flex-1 text-lg' : 'h-16 w-14 text-2xl'
+          className={`flex min-w-0 flex-1 items-center justify-center rounded-xl border border-[#2B2F37] bg-[#0C0D10] font-black text-[#F4ECC2] transition ${
+            secret ? 'h-11 text-lg' : 'h-14 text-2xl'
           } ${i === current && !props.readOnly ? 'peer-focus:border-[#DE754B]' : ''}`}
         >
           {secret && value[i] ? '•' : value[i]}
