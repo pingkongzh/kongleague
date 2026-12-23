@@ -13,8 +13,8 @@ function ClimbingKong({ days }) {
   return <KongScene {...climbAt(days, t)} />;
 }
 
-/** Vor dem ersten Monat: „Deine Liga im Januar“ nach heutigem Stand, mit Countdown und kletterndem Kong. */
-export function StartOutlook({ players, meId, nextMonth, onSelectMember }) {
+/** Vor dem ersten Monat: „Deine Liga-Vorschau“ nach heutigem Stand, mit Countdown und kletterndem Kong. */
+export function StartOutlook({ players, meId, onSelectMember }) {
   const outlook = startOutlook({ players, meId });
   if (!outlook) return null;
   const { days, tier, mates } = outlook;
@@ -25,7 +25,7 @@ export function StartOutlook({ players, meId, nextMonth, onSelectMember }) {
           <ClimbingKong days={days} />
         </div>
         <div className="relative flex h-full flex-col items-start justify-center gap-1.5 pl-4">
-          <span className="text-xs font-black tracking-wide text-[#DE754B] uppercase">Deine Liga im {nextMonth}</span>
+          <span className="text-xs font-black tracking-wide text-[#DE754B] uppercase">Deine Liga-Vorschau</span>
           <span className="text-3xl leading-none font-black text-[#F4ECC2]">Liga {tier}</span>
           <span className="text-[13px] font-bold text-[#8E95A2]">Nach Klassierung</span>
           <span className="mt-0.5 rounded-full bg-[#24272D] px-2.5 py-1 text-[11px] font-bold text-[#F4ECC2]">
