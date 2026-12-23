@@ -31,6 +31,8 @@ export function LeagueMatchesTab({
   // eigenen Partien ohne Resultat, ohne Umschalten auf alle Ligen. Die gespielten
   // zeigt dort OwnResults (src/app/RecentResults.jsx) in kompakten Zeilen.
   title = '',
+  // Optional (neue App): kurzer Zusatz rechts neben dem Titel, z. B. die Frist
+  titleNote = '',
 }) {
   const [showAllLeagues, setShowAllLeagues] = useState(false);
 
@@ -54,7 +56,10 @@ export function LeagueMatchesTab({
   return (
     <div className="space-y-3">
       {title ? (
-        <h2 className="text-xs font-bold text-[#9CA3AF]">{title}</h2>
+        <div className="flex items-baseline justify-between gap-2 text-xs text-[#9CA3AF]">
+          <h2 className="font-bold">{title}</h2>
+          {titleNote && <span>{titleNote}</span>}
+        </div>
       ) : (
         <div className="flex items-center justify-between">
           <span className="text-xs font-bold text-[#9CA3AF]">

@@ -1,22 +1,12 @@
 import { useState } from 'react';
-import { Check, Clock, Pause } from 'lucide-react';
+import { Check, Pause } from 'lucide-react';
 import { setParticipation } from '../backend/actions';
 import { monthPhase } from '../rules/deadlines';
 import { useHoldUpdate } from './appUpdate';
 import { Card, Notice } from './ui';
 import { ParticipationConfirm } from './ParticipationConfirm';
-import { InfoRow, MonthPreview } from './MonthPreview';
+import { MonthPreview, formatLock } from './MonthPreview';
 import { nextMonthPreview } from '../backend/nextMonthPreview';
-
-const formatter = new Intl.DateTimeFormat('de-CH', {
-  timeZone: 'Europe/Zurich',
-  weekday: 'short',
-  day: 'numeric',
-  month: 'long',
-  hour: '2-digit',
-  minute: '2-digit',
-});
-export const formatDeadline = (date) => formatter.format(date);
 
 const monthNameFormatter = new Intl.DateTimeFormat('de-CH', { month: 'long', timeZone: 'UTC' });
 
@@ -140,7 +130,12 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
                 Ich pausiere
               </Choice>
             </div>
-            {hint && <p className="mt-2 text-xs text-[#8E95A2]">{hint}</p>}
+            {season && !frozen && (
+              <p className="mt-2.5 text-[13px] font-bold text-[#F3F4F6]">
+                Ändern kannst du das bis {formatLock(season.deadlines.rosterFreeze)}.
+              </p>
+            )}
+            {hint && <p className={`${season && !frozen ? 'mt-1' : 'mt-2'} text-xs text-[#8E95A2]`}>{hint}</p>}
             {asking && (
               <ParticipationConfirm
                 target={asking}
@@ -158,15 +153,7 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
 
       <MonthPreview preview={preview} nextMonth={nextMonth} onSelectMember={onSelectMember} />
 
-      {season ? (
-        <div className="rounded-2xl border border-[#24272D] bg-[#181A1E] px-4">
-          <InfoRow
-            icon={<Clock className="h-4 w-4" strokeWidth={2.5} />}
-            title={formatDeadline(season.deadlines.resultLock)}
-            detail="Schluss für Resultate und Anmeldung"
-          />
-        </div>
-      ) : (
+      {!season && (
         <Card>
           <p className="text-sm text-[#E5E7EB]">
             Die Liga hat noch nicht begonnen. Im Startmonat werden alle angemeldeten Mitglieder nach Klassierung auf die

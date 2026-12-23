@@ -4,8 +4,11 @@ import { LEVEL_BANDS } from '../backend/nextMonthPreview';
 const lastDay = new Intl.DateTimeFormat('de-CH', { timeZone: 'Europe/Zurich', day: 'numeric', month: 'long' });
 const monthOnly = new Intl.DateTimeFormat('de-CH', { timeZone: 'Europe/Zurich', month: 'long' });
 
+/** Letzter Tag und Uhrzeit, z. B. „31. Januar, 22:00“ */
+export const formatLock = (resultLock) => `${lastDay.format(resultLock)}, 22:00`;
+
 /** Zeile mit rundem Symbol, einer fetten und einer grauen Zeile. */
-export function InfoRow({ icon, title, detail, className = '' }) {
+function InfoRow({ icon, title, detail, className = '' }) {
   return (
     <div className={`flex items-center gap-3 py-3 ${className}`}>
       <span
@@ -121,7 +124,7 @@ export function nextMonthStatus({ status, phase, nextMonth, total, sameLevel }) 
 
 /** Hinweis auf offene Spiele: fehlende Pflichtspiele, oder dass sie geschafft und noch andere Spiele offen sind. */
 export function openGamesText({ missing, open }, { resultLock, nextMonth }) {
-  const until = `${lastDay.format(resultLock)}, 22:00`;
+  const until = formatLock(resultLock);
   if (missing > 0) {
     return {
       icon: missing,

@@ -17,7 +17,7 @@ import { AdminTab } from './AdminTab';
 import { useHoldUpdate } from './appUpdate';
 import { InstallHint } from './InstallHint';
 import { MonthTab, monthName } from './MonthTab';
-import { NextMonthCard } from './MonthPreview';
+import { NextMonthCard, formatLock } from './MonthPreview';
 import { nextMonthPreview } from '../backend/nextMonthPreview';
 import { FIRST_MONTH } from '../backend/groupPreview';
 import { ProfileModal } from './ProfileModal';
@@ -245,15 +245,6 @@ export function MainScreen({ data }) {
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <button
               type="button"
-              onClick={() => setShowInfo(true)}
-              title="So funktioniert die Liga"
-              aria-label="So funktioniert die Liga"
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#14161A] text-sm font-black text-[#DE754B] ring-1 ring-[#DE754B]/50 hover:bg-[#291711]"
-            >
-              i
-            </button>
-            <button
-              type="button"
               onClick={() => setShowProfile(true)}
               title="Mein Profil"
               className="flex max-w-[6.5rem] items-center gap-1.5 rounded-full bg-[#14161A] py-1 pr-2.5 pl-1 sm:max-w-[10rem] sm:pr-3 text-xs font-bold whitespace-nowrap text-[#F4ECC2] ring-1 ring-[#2B2F37] hover:ring-[#DE754B]"
@@ -324,6 +315,12 @@ export function MainScreen({ data }) {
               compactPlayers
               onSelectMember={setMemberId}
               title={`Deine Spiele im ${monthName(season.month)}`}
+              // Ab dem 20. steht die Frist in der Box oben (openGames)
+              titleNote={
+                phase === 'open' && season.id === activeSeason?.id && !allMyGamesEntered(season, me.id)
+                  ? `bis ${formatLock(season.deadlines.resultLock)}`
+                  : ''
+              }
             />
             <OwnResults
               season={season}
