@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Trophy } from 'lucide-react';
 import { PlayerAvatar } from '../../components/PlayerAvatar';
 
 export function RecordLeagueMatchModal({
@@ -28,6 +29,14 @@ export function RecordLeagueMatchModal({
   const winnerClass = requireChoice
     ? 'border border-[#DE754B] bg-[#DE754B] text-[#060708]'
     : 'bg-emerald-500 text-[#0F1012] shadow-lg shadow-emerald-500/20';
+  // Der gelbe Pokal ist auf Orange kaum zu sehen: dort hell auf einem dunklen Kreis
+  const trophy = requireChoice ? (
+    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#060708] text-[#F4ECC2]">
+      <Trophy aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2.5} />
+    </span>
+  ) : (
+    <span>🏆</span>
+  );
   const missing = !winnerSide ? 'Zuerst antippen, wer gewonnen hat' : !scorePreset ? 'Noch Satzergebnis wählen' : '';
 
   const handleSubmit = (e) => {
@@ -66,7 +75,7 @@ export function RecordLeagueMatchModal({
             >
               <PlayerAvatar player={player1} sizeClass="h-6 w-6 text-[10px]" />
               <span className="truncate">{player1?.nickname}</span>
-              {winnerSide === 'p1' && <span>🏆</span>}
+              {winnerSide === 'p1' && trophy}
             </button>
 
             <button
@@ -80,7 +89,7 @@ export function RecordLeagueMatchModal({
             >
               <PlayerAvatar player={player2} sizeClass="h-6 w-6 text-[10px]" />
               <span className="truncate">{player2?.nickname}</span>
-              {winnerSide === 'p2' && <span>🏆</span>}
+              {winnerSide === 'p2' && trophy}
             </button>
           </div>
         </div>
