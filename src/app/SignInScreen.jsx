@@ -131,7 +131,7 @@ function RegisterForm() {
   if (!codeOk) {
     return (
       <div className="space-y-4 py-2 text-center">
-        <Label htmlFor="reg-code" hint="Den Code bekommst du von PINGKONG.">
+        <Label htmlFor="reg-code" hint="Bekommst du von PINGKONG">
           Club-Code
         </Label>
         <CodeInput id="reg-code" length={CLUB_CODE_LENGTH} value={form.clubCode} onChange={enterCode} />
