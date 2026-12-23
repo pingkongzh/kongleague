@@ -1,6 +1,6 @@
 // Kleine gemeinsame Bausteine der neuen Oberfläche, im Stil der bisherigen App.
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 export function Card({ children, className = '' }) {
   return (
@@ -54,9 +54,24 @@ export function PinInput({ value, onChange, ...props }) {
  * einziges durchsichtiges Eingabefeld, damit Einfügen, Löschen, die Zifferntastatur und Passwortmanager wie gewohnt
  * funktionieren. Nicht `opacity: 0`: Solche Felder lassen manche Passwortmanager aus. Die lange `transition` hält die
  * Hintergrundfarbe zurück, mit der Browser automatisch ausgefüllte Felder einfärben.
+ * Bei `secret` ist eine getippte Ziffer kurz zu sehen und wird dann zum Punkt. Was auf einmal kommt (eingefügt oder
+ * vom Passwortmanager), erscheint gleich als Punkte.
  */
 export function CodeInput({ length, value, onChange, secret = false, ...props }) {
   const current = Math.min(value.length, length - 1);
+  const [visible, setVisible] = useState(-1);
+  useEffect(() => {
+    if (visible < 0) return undefined;
+    const timer = window.setTimeout(() => setVisible(-1), 800);
+    return () => window.clearTimeout(timer);
+  }, [visible]);
+
+  const change = (e) => {
+    const next = e.target.value.replace(/\D/g, '').slice(0, length);
+    const typedOne = next.length === value.length + 1 && next.startsWith(value);
+    setVisible(secret && typedOne ? next.length - 1 : -1);
+    onChange(next);
+  };
   // Beim Antippen immer hinten weiterschreiben, die Schreibmarke ist ja nicht zu sehen
   const caretToEnd = ({ currentTarget: input }) => {
     const end = input.value.length;
@@ -70,7 +85,7 @@ export function CodeInput({ length, value, onChange, secret = false, ...props })
         type={secret ? 'password' : 'text'}
         inputMode="numeric"
         value={value}
-        onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, length))}
+        onChange={change}
         onSelect={caretToEnd}
         className="peer absolute inset-0 z-10 h-full w-full cursor-pointer bg-transparent text-base text-transparent caret-transparent outline-none transition-[background-color] duration-[99999s] [-webkit-text-fill-color:transparent] selection:bg-transparent"
       />
@@ -82,7 +97,7 @@ export function CodeInput({ length, value, onChange, secret = false, ...props })
             secret ? 'h-11 min-w-0 flex-1 text-lg' : 'h-13 w-13 text-2xl'
           } ${i === current && !props.readOnly ? 'peer-focus:border-[#DE754B]' : ''}`}
         >
-          {secret && value[i] ? '•' : value[i]}
+          {secret && value[i] && i !== visible ? '•' : value[i]}
         </div>
       ))}
     </div>
@@ -99,14 +114,23 @@ export function NewPinInput({ id, value, onChange }) {
   const [different, setDifferent] = useState(false);
   const step = value ? 'done' : first ? 'repeat' : 'choose';
 
+  // Kurz warten, damit auch die letzte Ziffer zu sehen ist, dann in denselben Feldern wiederholen lassen
+  useEffect(() => {
+    if (step !== 'choose' || typed.length < 6) return undefined;
+    const timer = window.setTimeout(() => {
+      setFirst(typed);
+      setTyped('');
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [step, typed]);
+
   const enter = (pin) => {
     setDifferent(false);
-    setTyped(pin.length < 6 ? pin : '');
-    if (pin.length < 6) return;
-    if (step === 'choose') {
-      setFirst(pin);
+    if (step === 'choose' || pin.length < 6) {
+      setTyped(pin);
       return;
     }
+    setTyped('');
     if (pin === first) onChange(pin);
     else setDifferent(true);
     setFirst('');
