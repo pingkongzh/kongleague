@@ -2,7 +2,6 @@ import { FLOORS } from './kongMotion';
 
 // Kong am Hochhaus: Vor dem neuen Monat klettert er jeden Tag ein Stück höher, danach steht er oben und trommelt.
 const W = 200;
-const H = 108;
 const TOWER = { x: 70, w: 66 };
 
 /** Kong von hinten an der Fassade, in der kantigen Sprache des Logos. step: Kletterschritt in Bogenmass. */
@@ -61,17 +60,22 @@ function Drummer({ x, y, l = 0, r = 1, squash = 0 }) {
 
 /** Die gezeichnete Szene, siehe kongMotion. floors: erklommene Stockwerke, top: Kong steht auf dem Dach. */
 export function KongScene({ floors, top = false, step = 0, l, r, jump = 0, squash = 0, waves = 0 }) {
-  // Beim Klettern liegt das Dach oben, beim Trommeln unten: die Box bleibt gleich flach
+  // Beim Klettern liegt das Dach oben und darunter ist Platz für ein Stück Hochhaus, beim Trommeln liegt es unten
+  const height = top ? 108 : 140;
   const roof = top ? 88 : 30;
   const moon = top ? { y: 50, r: 46 } : { y: 24, r: 34 };
   const glow = top ? 1 : 0.15 + 0.45 * (floors / FLOORS);
-  const y = 97 - floors * (36 / FLOORS);
-  // Unter seinen Füssen ist das Licht an, über ihm noch aus
-  const litBelow = top ? 0 : y + 24;
+  const y = 112 - floors * (51 / FLOORS);
+  // Ab seinen Beinen abwärts ist das Licht an, über ihm noch aus: So leuchten vom ersten Tag an Fenster
+  const litBelow = top ? 0 : y + 8;
   const winY = (f) => roof + 10 + f * 10;
   const cx = TOWER.x + TOWER.w / 2;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="absolute right-0 bottom-0 h-full overflow-visible" aria-hidden="true">
+    <svg
+      viewBox={`0 0 ${W} ${height}`}
+      className="absolute right-0 bottom-0 h-full overflow-visible"
+      aria-hidden="true"
+    >
       <defs>
         <radialGradient id="kong-glow">
           <stop offset="0" stopColor="#DE754B" stopOpacity=".55" />
@@ -88,7 +92,7 @@ export function KongScene({ floors, top = false, step = 0, l, r, jump = 0, squas
         <circle key={sx} cx={sx} cy={sy} r="1" fill="#F4ECC2" opacity=".45" />
       ))}
       <rect x={TOWER.x - 4} y={roof} width={TOWER.w + 8} height="6" fill="#2F333B" />
-      <rect x={TOWER.x} y={roof + 6} width={TOWER.w} height={H} fill="#24272D" />
+      <rect x={TOWER.x} y={roof + 6} width={TOWER.w} height={height} fill="#24272D" />
       {Array.from({ length: 10 }, (_, f) =>
         [0, 1, 2, 3].map((c) => (
           <rect
