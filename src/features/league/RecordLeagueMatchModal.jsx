@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Trophy } from 'lucide-react';
 import { PlayerAvatar } from '../../components/PlayerAvatar';
 
 export function RecordLeagueMatchModal({
@@ -9,7 +8,7 @@ export function RecordLeagueMatchModal({
   onSave,
   onClose,
   // Optional (neue App): bei neuen Resultaten nichts vorauswählen, damit niemand aus Versehen speichert;
-  // die Auswahl ist im Orange der App statt grün
+  // die Auswahl ist im Orange der App statt grün mit Pokal
   requireChoice = false,
 }) {
   const startEmpty = requireChoice && match.score1 === null;
@@ -29,14 +28,6 @@ export function RecordLeagueMatchModal({
   const winnerClass = requireChoice
     ? 'border border-[#DE754B] bg-[#DE754B] text-[#060708]'
     : 'bg-emerald-500 text-[#0F1012] shadow-lg shadow-emerald-500/20';
-  // Der gelbe Pokal ist auf Orange kaum zu sehen: dort hell auf einem dunklen Kreis
-  const trophy = requireChoice ? (
-    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#060708] text-[#F4ECC2]">
-      <Trophy aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2.5} />
-    </span>
-  ) : (
-    <span>🏆</span>
-  );
   const missing = !winnerSide ? 'Zuerst antippen, wer gewonnen hat' : !scorePreset ? 'Noch Satzergebnis wählen' : '';
 
   const handleSubmit = (e) => {
@@ -66,6 +57,7 @@ export function RecordLeagueMatchModal({
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
+              aria-pressed={winnerSide === 'p1'}
               onClick={() => setWinnerSide('p1')}
               className={`flex items-center justify-center gap-2 rounded-xl px-3 py-3 text-xs font-black transition ${
                 winnerSide === 'p1'
@@ -75,11 +67,12 @@ export function RecordLeagueMatchModal({
             >
               <PlayerAvatar player={player1} sizeClass="h-6 w-6 text-[10px]" />
               <span className="truncate">{player1?.nickname}</span>
-              {winnerSide === 'p1' && trophy}
+              {winnerSide === 'p1' && !requireChoice && <span>🏆</span>}
             </button>
 
             <button
               type="button"
+              aria-pressed={winnerSide === 'p2'}
               onClick={() => setWinnerSide('p2')}
               className={`flex items-center justify-center gap-2 rounded-xl px-3 py-3 text-xs font-black transition ${
                 winnerSide === 'p2'
@@ -89,7 +82,7 @@ export function RecordLeagueMatchModal({
             >
               <PlayerAvatar player={player2} sizeClass="h-6 w-6 text-[10px]" />
               <span className="truncate">{player2?.nickname}</span>
-              {winnerSide === 'p2' && trophy}
+              {winnerSide === 'p2' && !requireChoice && <span>🏆</span>}
             </button>
           </div>
         </div>
