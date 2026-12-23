@@ -17,6 +17,8 @@ import { getDaysRemainingInMonth } from '../lib/dates';
 import { AdminTab } from './AdminTab';
 import { useHoldUpdate } from './appUpdate';
 import { InstallHint } from './InstallHint';
+import { NewLeague } from './NewLeague';
+import { newLeagueTier } from '../backend/monthStart';
 import { MonthTab, monthName } from './MonthTab';
 import { NextMonthCard } from './MonthPreview';
 import { nextMonthPreview } from '../backend/nextMonthPreview';
@@ -205,6 +207,7 @@ export function MainScreen({ data }) {
   const isAdmin = me.role === 'admin';
   const daysRemaining = getDaysRemainingInMonth();
   const nextMonth = nextMonthName(activeSeason);
+  const newTier = newLeagueTier(season, me.id);
   const phase = activeSeason ? monthPhase(new Date(), activeSeason.deadlines) : 'open';
   const tabs = [
     { id: 'matches', label: 'Meine Spiele' },
@@ -302,6 +305,7 @@ export function MainScreen({ data }) {
         </div>
 
         {tab === 'matches' && <InstallHint />}
+        {tab === 'matches' && newTier && <NewLeague tier={newTier} month={monthName(season.month)} />}
         {tab === 'matches' && (
           <NextMonthCard
             greeting={greetingFor({ me, season, activeSeason, nextMonth, phase })}
