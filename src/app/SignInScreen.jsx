@@ -149,7 +149,7 @@ function RegisterForm() {
       </Label>
       <TextInput
         id="reg-name"
-        placeholder="z. B. Schmetterking"
+        placeholder="z. B. Kong Fu"
         autoComplete="name"
         maxLength={40}
         value={form.displayName}
