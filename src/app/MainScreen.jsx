@@ -46,35 +46,17 @@ function SeasonPicker({ seasons, season, onSelect }) {
   );
 }
 
-/** Ab dem 20.: Planung für den Folgemonat, Warnung bei fehlenden Pflichtspielen. */
-function PlanningBanner({ activeSeason, season, me }) {
-  if (!activeSeason) return null;
-  const phase = monthPhase(new Date(), activeSeason.deadlines);
-  if (phase === 'open') return null;
-  const [year, month] = activeSeason.month.split('-').map(Number);
-  const nextLabel = new Intl.DateTimeFormat('de-CH', { month: 'long' }).format(new Date(year, month, 1));
-  const myLeague = season?.id === activeSeason.id ? season.leagues.find((l) => l.playerIds.includes(me.id)) : null;
-  const myGames = myLeague
-    ? season.matches.filter((m) => m.score1 !== null && (m.player1Id === me.id || m.player2Id === me.id)).length
-    : 0;
-  const required = myLeague ? requiredGames(myLeague.playerIds.length) : 0;
-  return (
-    <Notice>
-      {phase === 'planning' ? (
-        <>
-          <strong>Planung für {nextLabel} läuft.</strong> An- und Abmelden geht bis zum letzten Tag um 22:00 Uhr.
-        </>
-      ) : (
-        <strong>Die Anmeldung für {nextLabel} ist geschlossen.</strong>
-      )}
-      {myLeague && myGames < required && me.status === 'active' && (
-        <span className="mt-1 block text-amber-300">
-          Du hast erst {myGames} von {required} Pflichtspielen. Wer die Pflichtspiele nicht erreicht, wird für{' '}
-          {nextLabel} gesperrt.
-        </span>
-      )}
-    </Notice>
-  );
+/**
+ * Eigene offene Spiele im laufenden Monat, ab dem 20. bis zur Resultatsperre: { missing: fehlende Pflichtspiele, open }.
+ * null, wenn alles gespielt ist (dann dankt `allEnteredText`) oder man im nächsten Monat ohnehin aussetzt.
+ */
+export function openGames({ me, activeSeason, phase }) {
+  const league = activeSeason?.leagues.find((l) => l.playerIds.includes(me.id));
+  if (!league || me.status !== 'active' || phase === 'open' || phase === 'resultsLocked') return null;
+  const mine = activeSeason.matches.filter((m) => m.player1Id === me.id || m.player2Id === me.id);
+  const open = mine.filter((m) => m.score1 === null).length;
+  if (open === 0) return null;
+  return { missing: Math.max(0, requiredGames(league.playerIds.length) - (mine.length - open)), open };
 }
 
 /** Alle eigenen Spiele des laufenden Monats haben ein Resultat (#16). */
@@ -287,7 +269,6 @@ export function MainScreen({ data }) {
 
       <main className="mx-auto max-w-2xl space-y-4 px-4 pt-4">
         {data.error && <Notice tone="error">Daten konnten nicht geladen werden: {data.error}</Notice>}
-        <PlanningBanner activeSeason={activeSeason} season={season} me={me} />
 
         <div className="flex gap-1 rounded-xl bg-[#14161A] p-1 ring-1 ring-[#DE754B]/25">
           {tabs.map((t) => (
@@ -312,6 +293,8 @@ export function MainScreen({ data }) {
             preview={nextMonthPreview(players, me)}
             phase={phase}
             nextMonth={nextMonth}
+            games={openGames({ me, activeSeason: season?.id === activeSeason?.id ? season : null, phase })}
+            resultLock={activeSeason?.deadlines.resultLock}
             onOpen={() => setTab('month')}
           />
         )}

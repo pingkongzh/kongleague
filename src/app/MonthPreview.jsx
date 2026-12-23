@@ -1,6 +1,27 @@
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { LEVEL_BANDS } from '../backend/nextMonthPreview';
 
+const lastDay = new Intl.DateTimeFormat('de-CH', { timeZone: 'Europe/Zurich', day: 'numeric', month: 'long' });
+const monthOnly = new Intl.DateTimeFormat('de-CH', { timeZone: 'Europe/Zurich', month: 'long' });
+
+/** Zeile mit rundem Symbol, einer fetten und einer grauen Zeile. */
+export function InfoRow({ icon, title, detail, className = '' }) {
+  return (
+    <div className={`flex items-center gap-3 py-3 ${className}`}>
+      <span
+        aria-hidden="true"
+        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-[#DE754B] text-sm font-black text-[#DE754B]"
+      >
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1">
+        <b className="block text-sm text-[#F3F4F6]">{title}</b>
+        <span className="block text-xs text-[#9CA3AF]">{detail}</span>
+      </span>
+    </div>
+  );
+}
+
 function Person({ player, onSelect }) {
   return (
     <button
@@ -98,8 +119,25 @@ export function nextMonthStatus({ status, phase, nextMonth, total, sameLevel }) 
   };
 }
 
+/** Hinweis auf offene Spiele: fehlende Pflichtspiele, oder dass sie geschafft und noch andere Spiele offen sind. */
+export function openGamesText({ missing, open }, { resultLock, nextMonth }) {
+  const until = `${lastDay.format(resultLock)}, 22:00`;
+  if (missing > 0) {
+    return {
+      icon: missing,
+      title: `Noch ${missing} ${missing === 1 ? 'Pflichtspiel' : 'Pflichtspiele'} im ${monthOnly.format(resultLock)}`,
+      detail: `Bis ${until}, sonst im ${nextMonth} gesperrt`,
+    };
+  }
+  return {
+    icon: '✓',
+    title: 'Pflichtspiele geschafft',
+    detail: `Noch ${open} ${open === 1 ? 'Spiel' : 'Spiele'} offen, bis ${until}`,
+  };
+}
+
 /** Box ganz oben in „Meine Spiele“: Begrüssung (falls es eine gibt) und Stand für den nächsten Monat. */
-export function NextMonthCard({ greeting, me, preview, phase, nextMonth, onOpen }) {
+export function NextMonthCard({ greeting, me, preview, phase, nextMonth, games, resultLock, onOpen }) {
   const st = nextMonthStatus({
     status: me.status,
     phase,
@@ -116,11 +154,17 @@ export function NextMonthCard({ greeting, me, preview, phase, nextMonth, onOpen 
           <p className="text-sm text-[#E5E7EB]">{greeting.text}</p>
         </div>
       )}
+      {games && (
+        <InfoRow
+          className={greeting ? 'border-t border-[#24272D]' : ''}
+          {...openGamesText(games, { resultLock, nextMonth })}
+        />
+      )}
       {st && (
         <button
           type="button"
           onClick={onOpen}
-          className={`flex w-full items-center gap-3 py-3 text-left ${greeting ? 'border-t border-[#24272D]' : ''}`}
+          className={`flex w-full items-center gap-3 py-3 text-left ${greeting || games ? 'border-t border-[#24272D]' : ''}`}
         >
           <span
             aria-hidden="true"

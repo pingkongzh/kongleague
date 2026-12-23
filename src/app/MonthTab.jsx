@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { Check, Pause } from 'lucide-react';
+import { Check, Clock, Pause } from 'lucide-react';
 import { setParticipation } from '../backend/actions';
 import { monthPhase } from '../rules/deadlines';
 import { useHoldUpdate } from './appUpdate';
 import { Card, Notice } from './ui';
 import { ParticipationConfirm } from './ParticipationConfirm';
-import { MonthPreview } from './MonthPreview';
+import { InfoRow, MonthPreview } from './MonthPreview';
 import { nextMonthPreview } from '../backend/nextMonthPreview';
 
 const formatter = new Intl.DateTimeFormat('de-CH', {
@@ -45,7 +45,7 @@ export function participationText({ status, inCurrentLeague, season, nextMonth }
 
 /** Kleiner Hinweis unter der Auswahl „Ich spiele mit“ / „Ich pausiere“. */
 export function switchHint({ status, frozen }) {
-  if (frozen) return 'Die Anmeldung ist geschlossen. Ab dem 1. kannst du wieder wählen.';
+  if (frozen) return 'Geschlossen. Ab dem 1. kannst du wieder wählen.';
   if (status === 'paused') return 'Deine Pause gilt, bis du wieder „Ich spiele mit“ wählst.';
   if (status === 'active') return 'Du bist auch in den folgenden Monaten automatisch dabei, bis du pausierst.';
   return null;
@@ -159,18 +159,13 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
       <MonthPreview preview={preview} nextMonth={nextMonth} onSelectMember={onSelectMember} />
 
       {season ? (
-        <Card className="space-y-2">
-          <div className="text-xs font-black tracking-wide text-[#DE754B] uppercase">Aktuelle Frist</div>
-          <p className="text-sm text-[#E5E7EB]">
-            Resultate vom {monthName(season.month)} und das An- und Abmelden für den {nextMonth} schliessen am{' '}
-            <strong className="text-[#F4ECC2]">{formatDeadline(season.deadlines.resultLock)}</strong>.
-          </p>
-          <p className="text-[11px] text-[#8E95A2]">
-            Ein eingetragenes Resultat kann der Gegner 24 Stunden lang korrigieren und danach bis zur Resultatsperre
-            anfechten. Wer im Monat die Pflichtspiele (mögliche Spiele − 1) nicht erreicht, wird für den nächsten Monat
-            gesperrt.
-          </p>
-        </Card>
+        <div className="rounded-2xl border border-[#24272D] bg-[#181A1E] px-4">
+          <InfoRow
+            icon={<Clock className="h-4 w-4" strokeWidth={2.5} />}
+            title={formatDeadline(season.deadlines.resultLock)}
+            detail="Schluss für Resultate und Anmeldung"
+          />
+        </div>
       ) : (
         <Card>
           <p className="text-sm text-[#E5E7EB]">
