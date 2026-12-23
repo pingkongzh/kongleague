@@ -226,6 +226,13 @@ function RegisterForm() {
       />
 
       {error.message && <Notice tone="error">{error.message}</Notice>}
+      <Button
+        type="submit"
+        className="w-full"
+        disabled={busy || !phoneValid || form.pin.length !== 6 || form.pinRepeat.length !== 6}
+      >
+        {busy ? 'Registrieren …' : 'Registrieren'}
+      </Button>
       <p className="text-center text-[11px] leading-normal text-[#8E95A2]">
         Deine Nummer und dein Profil sehen nur Mitglieder.{' '}
         <button
@@ -235,16 +242,6 @@ function RegisterForm() {
         >
           Datenschutz
         </button>
-      </p>
-      <Button
-        type="submit"
-        className="w-full"
-        disabled={busy || !phoneValid || form.pin.length !== 6 || form.pinRepeat.length !== 6}
-      >
-        {busy ? 'Registrieren …' : 'Registrieren'}
-      </Button>
-      <p className="text-center text-[11px] text-[#8E95A2]">
-        Neue Spieler steigen ab dem nächsten Monat in die Liga ein.
       </p>
       {showPrivacy && <PrivacyModal onClose={() => setShowPrivacy(false)} />}
     </form>
