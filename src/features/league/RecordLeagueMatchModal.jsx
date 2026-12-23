@@ -28,11 +28,24 @@ export function RecordLeagueMatchModal({
   const winnerClass = requireChoice
     ? 'border border-[#DE754B] bg-[#DE754B] text-[#060708]'
     : 'bg-emerald-500 text-[#0F1012] shadow-lg shadow-emerald-500/20';
-  const missing = !winnerSide ? 'Zuerst antippen, wer gewonnen hat' : !scorePreset ? 'Noch Satzergebnis wählen' : '';
+  const texts = requireChoice
+    ? {
+        title: 'Resultat eintragen',
+        winner: 'Wer hat gewonnen?',
+        score: 'Wie ging es aus?',
+        save: 'Resultat speichern',
+      }
+    : {
+        title: 'Liga-Resultat schnell eintragen',
+        winner: '1. Gewinner antippen',
+        score: '2. Satzergebnis wählen (Best of 5)',
+        save: 'Resultat speichern ✓',
+      };
+  const complete = Boolean(winnerSide && scorePreset);
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (missing) return;
+    if (!complete) return;
     const [winSets, loseSets] = scorePreset.split(':').map(Number);
     const finalScore1 = winnerSide === 'p1' ? winSets : loseSets;
     const finalScore2 = winnerSide === 'p1' ? loseSets : winSets;
@@ -46,14 +59,14 @@ export function RecordLeagueMatchModal({
         className="w-full max-w-md space-y-3.5 rounded-2xl border border-[#DE754B]/45 bg-[#181A1E] p-4 shadow-2xl"
       >
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-black text-[#F4ECC2]">Liga-Resultat schnell eintragen</h3>
+          <h3 className="text-sm font-black text-[#F4ECC2]">{texts.title}</h3>
           <button type="button" onClick={onClose} className="text-xs font-bold text-[#8E95A2]">
             ✕
           </button>
         </div>
 
         <div>
-          <label className="mb-1.5 block text-[11px] font-semibold text-[#8E95A2]">1. Gewinner antippen</label>
+          <label className="mb-1.5 block text-[11px] font-semibold text-[#8E95A2]">{texts.winner}</label>
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
@@ -88,9 +101,7 @@ export function RecordLeagueMatchModal({
         </div>
 
         <div>
-          <label className="mb-1.5 block text-[11px] font-semibold text-[#8E95A2]">
-            2. Satzergebnis wählen (Best of 5)
-          </label>
+          <label className="mb-1.5 block text-[11px] font-semibold text-[#8E95A2]">{texts.score}</label>
           <div className="grid grid-cols-3 gap-2">
             {['3:0', '3:1', '3:2'].map((preset) => (
               <button
@@ -111,10 +122,10 @@ export function RecordLeagueMatchModal({
 
         <button
           type="submit"
-          disabled={Boolean(missing)}
+          disabled={!complete}
           className="w-full rounded-xl bg-[#DE754B] py-2.5 text-xs font-black text-[#060708] disabled:cursor-not-allowed disabled:bg-[#252830] disabled:text-[#9CA3AF]"
         >
-          {missing || 'Resultat speichern ✓'}
+          {texts.save}
         </button>
       </form>
     </div>

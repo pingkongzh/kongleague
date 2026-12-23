@@ -19,7 +19,7 @@ describe('Resultat eintragen', () => {
     const html = render(open, { requireChoice: true });
     expect(html).not.toContain('aria-pressed="true"');
     expect(html).toContain('disabled=""');
-    expect(html).toContain('Zuerst antippen, wer gewonnen hat');
+    expect(html).toContain('Wer hat gewonnen?');
   });
 
   it('zeigt beim Korrigieren das eingetragene Resultat', () => {
