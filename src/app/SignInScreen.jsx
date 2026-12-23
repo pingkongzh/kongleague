@@ -183,9 +183,8 @@ function RegisterForm() {
       />
 
       {error.message && <Notice tone="error">{error.message}</Notice>}
-      <p className="text-[11px] leading-normal text-[#8E95A2]">
-        Mit der Registrierung bist du einverstanden, dass wir deine Angaben für die Liga speichern. Nickname, Level,
-        Profilbild, Resultate und deine WhatsApp-Nummer sehen alle Mitglieder, damit ihr Spiele abmachen könnt.{' '}
+      <p className="text-center text-[11px] leading-normal text-[#8E95A2]">
+        Deine Nummer und dein Profil sehen nur Mitglieder.{' '}
         <button
           type="button"
           onClick={() => setShowPrivacy(true)}

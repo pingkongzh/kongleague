@@ -3,7 +3,6 @@
 // Inhalt auf dem Stand von src/rules und der Datenbank (Fristen, Sperre, Auf-/Abstieg).
 
 import { useEffect } from 'react';
-import { PrivacyContent } from './Privacy';
 
 const ACCENT = '#DE754B';
 
@@ -440,10 +439,6 @@ export function RulesModal({ onClose }) {
               </Hint>
             </div>
             <Point last>Wer nach einer Pause oder Sperre zurückkommt, startet wenn möglich in seiner letzten Liga, sonst nach Level.</Point>
-          </Section>
-
-          <Section iconName="lock" title="Datenschutz">
-            <PrivacyContent />
           </Section>
 
         </div>
