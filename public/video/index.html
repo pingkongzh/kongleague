@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="de-CH">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>So funktioniert die KONGLeague</title>
+    <meta name="description" content="Die Monatsliga von PINGKONG, in gut 2 Minuten erklärt." />
+    <meta name="theme-color" content="#1B1B27" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
+
+    <!-- Vorschau, wenn der Link in WhatsApp verschickt wird (braucht vollständige Adressen) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://app.pingkong.club/video" />
+    <meta property="og:title" content="So funktioniert die KONGLeague" />
+    <meta property="og:description" content="Die Monatsliga von PINGKONG, in gut 2 Minuten erklärt." />
+    <meta property="og:image" content="https://app.pingkong.club/video/vorschau.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+
+    <style>
+      @font-face {
+        font-family: 'Lilita One';
+        src: url('/video/lilita-one.woff2') format('woff2');
+        font-display: swap;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+        background: #1b1b27;
+        color: #f4ecc2;
+        font-family: Inter, system-ui, sans-serif;
+      }
+      /* Hochformat 9:16, so gross wie möglich, ohne dass der Knopf darunter aus dem Bild rutscht */
+      .player {
+        --height: calc(100vh - 100px);
+        position: relative;
+        width: min(100%, calc(var(--height) * 9 / 16));
+        aspect-ratio: 9 / 16;
+        container-type: inline-size;
+        overflow: hidden;
+        border-radius: 20px;
+        background: #060708;
+      }
+      @supports (height: 100dvh) {
+        .player {
+          --height: calc(100dvh - 100px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+        }
+      }
+      video {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .start {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 4cqw;
+        padding: 0 0 9%;
+        border: 0;
+        background: linear-gradient(transparent 45%, rgb(6 7 8 / 0.8));
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+      .start[hidden] {
+        display: none;
+      }
+      .play {
+        display: grid;
+        place-items: center;
+        width: 24cqw;
+        height: 24cqw;
+        border-radius: 50%;
+        background: #de754b;
+        box-shadow: 4px 4px 0 #060708;
+      }
+      .title {
+        font:
+          9cqw/1.1 'Lilita One',
+          'Arial Rounded MT Bold',
+          sans-serif;
+      }
+      .length {
+        font-size: 4cqw;
+        color: #d6d9de;
+      }
+      .app {
+        padding: 13px 28px;
+        border-radius: 16px;
+        border: 2px solid #f4ecc2;
+        color: #f4ecc2;
+        font-weight: 800;
+        text-decoration: none;
+      }
+      :focus-visible {
+        outline: 3px solid #f4ecc2;
+        outline-offset: -3px;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="player">
+      <!-- `controls` bleibt für Browser ohne JavaScript; sonst übernimmt zuerst der grosse Knopf -->
+      <video src="/video/kongleague.mp4" poster="/video/startbild.jpg" preload="metadata" playsinline controls></video>
+      <button class="start" type="button" hidden>
+        <span class="play">
+          <svg width="40%" viewBox="0 0 34 38" aria-hidden="true"><path d="M5 3v32l27-16z" fill="#060708" /></svg>
+        </span>
+        <span class="title">So funktioniert<br />die KONGLeague</span>
+        <span class="length">Video · gut 2 Minuten</span>
+      </button>
+    </main>
+    <a class="app" href="/">Zur App</a>
+
+    <script>
+      const video = document.querySelector('video');
+      const start = document.querySelector('.start');
+      video.controls = false;
+      start.hidden = false;
+      start.addEventListener('click', () => {
+        start.hidden = true;
+        video.controls = true;
+        // Startet das Abspielen nicht, bleiben die normalen Bedienknöpfe des Videos
+        video.play().catch(() => {});
+        video.focus();
+      });
+    </script>
+  </body>
+</html>
