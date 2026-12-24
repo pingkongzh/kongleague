@@ -16,6 +16,8 @@ import { RecordLeagueMatchModal } from '../features/league/RecordLeagueMatchModa
 import { getDaysRemainingInMonth } from '../lib/dates';
 import { AdminTab } from './AdminTab';
 import { useHoldUpdate } from './appUpdate';
+import { InviteRow } from './InviteButton';
+import { inviteText } from './invite';
 import { InstallHint } from './InstallHint';
 import { NewLeague } from './NewLeague';
 import { newLeagueTier } from '../backend/monthStart';
@@ -315,6 +317,9 @@ export function MainScreen({ data }) {
             nextMonth={nextMonth}
             onOpen={() => setTab('month')}
           />
+        )}
+        {tab === 'matches' && window.location.hash === '#b' && (
+          <InviteRow text={inviteText({ registered: me.status === 'active', season: activeSeason, nextMonth })} />
         )}
 
         {(tab === 'matches' || tab === 'standings') && (

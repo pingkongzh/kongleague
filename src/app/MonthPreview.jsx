@@ -1,4 +1,5 @@
 import { PlayerAvatar } from '../components/PlayerAvatar';
+import { InviteButton } from './InviteButton';
 import { LEVEL_BANDS } from '../backend/nextMonthPreview';
 
 function Person({ player, onSelect }) {
@@ -30,7 +31,7 @@ function People({ players, onSelect }) {
 }
 
 /** „Wer spielt im …?“ – Angemeldete nach Niveau, das eigene Niveau zuerst und hervorgehoben, am Schluss die Pausierten. */
-export function MonthPreview({ preview, nextMonth, onSelectMember }) {
+export function MonthPreview({ preview, nextMonth, invite, onSelectMember }) {
   const myBandLabel = LEVEL_BANDS.find((b) => b.id === preview.myBand)?.label;
   return (
     <section className="space-y-3 rounded-2xl border border-[#24272D] bg-[#181A1E] p-4">
@@ -41,6 +42,7 @@ export function MonthPreview({ preview, nextMonth, onSelectMember }) {
           {preview.total === 1 ? 'Person ist dabei' : 'Leute sind dabei'}
         </span>
       </div>
+      {invite && <InviteButton text={invite} />}
 
       <div className="space-y-2 rounded-xl border border-[#DE754B]/45 bg-[#291711] p-3">
         <div className="flex justify-between text-[11px] font-extrabold tracking-wide text-[#F4ECC2] uppercase">

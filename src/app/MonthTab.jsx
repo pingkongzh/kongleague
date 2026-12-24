@@ -4,6 +4,7 @@ import { setParticipation } from '../backend/actions';
 import { monthPhase } from '../rules/deadlines';
 import { useHoldUpdate } from './appUpdate';
 import { StartOutlook } from './StartOutlook';
+import { inviteText } from './invite';
 import { Card, Notice } from './ui';
 import { ParticipationConfirm } from './ParticipationConfirm';
 import { MonthPreview } from './MonthPreview';
@@ -165,7 +166,12 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
         />
       )}
 
-      <MonthPreview preview={preview} nextMonth={nextMonth} onSelectMember={onSelectMember} />
+      <MonthPreview
+        preview={preview}
+        nextMonth={nextMonth}
+        invite={myStatus !== 'excluded' && inviteText({ registered: !paused, season, nextMonth, now })}
+        onSelectMember={onSelectMember}
+      />
 
       {season ? (
         <Card className="space-y-2">
