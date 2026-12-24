@@ -41,7 +41,7 @@ export function countdownText(days, hours = null) {
 /**
  * Eigene Liga im Startmonat nach heutigem Stand, gerechnet wie die Gruppen-Vorschau der Admins und der echte Start.
  * Nur solange es noch keinen laufenden Monat gibt.
- * @returns { days, tier, mates } oder null, wenn es nichts zu zeigen gibt (pausiert, zu wenige Leute, noch zu früh).
+ * @returns { days, tier, leagueCount, mates } oder null, wenn es nichts zu zeigen gibt (pausiert, zu wenige Leute, noch zu früh).
  *          days: Tage bis zum Start, 0 ab dem 1., bis ein Admin den Startmonat angelegt hat
  */
 export function startOutlook({ players, meId, now = new Date() }) {
@@ -50,7 +50,12 @@ export function startOutlook({ players, meId, now = new Date() }) {
   const index = leagues.findIndex((ids) => ids.includes(meId));
   if (index === -1 || days > OUTLOOK_DAYS) return null;
   const byId = Object.fromEntries(players.map((p) => [p.id, p]));
-  return { days, tier: index + 1, mates: leagues[index].filter((id) => id !== meId).map((id) => byId[id]) };
+  return {
+    days,
+    tier: index + 1,
+    leagueCount: leagues.length,
+    mates: leagues[index].filter((id) => id !== meId).map((id) => byId[id]),
+  };
 }
 
 /**

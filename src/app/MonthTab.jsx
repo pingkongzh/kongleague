@@ -9,7 +9,7 @@ import { ParticipationConfirm } from './ParticipationConfirm';
 import { MonthPreview, formatLock } from './MonthPreview';
 import { OwnOutlook } from './OwnOutlook';
 import { nextMonthPreview } from '../backend/nextMonthPreview';
-import { ownOutlook } from '../backend/ownOutlook';
+import { leagueTotals, ownOutlook } from '../backend/ownOutlook';
 import { useRunningMonth } from '../backend/useRunningMonth';
 
 const monthNameFormatter = new Intl.DateTimeFormat('de-CH', { month: 'long', timeZone: 'UTC' });
@@ -85,13 +85,14 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
     [players, me.id],
   );
   const running = useRunningMonth(phase === 'open' ? null : season?.id, asRegistered);
-  const outlook = ownOutlook({
+  const planInput = {
     players: players.map((p) => ({ ...p, status: statusOf(p) })),
-    meId: me.id,
     activeSeason: season,
     running,
     now,
-  });
+  };
+  const outlook = ownOutlook({ ...planInput, meId: me.id });
+  const totals = leagueTotals(planInput);
 
   const changeStatus = async () => {
     setBusy(true);
@@ -168,12 +169,7 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
         {error && <Notice tone="error">{error}</Notice>}
       </Card>
       {!season && (
-        <StartOutlook
-          players={players.map((p) => ({ ...p, status: statusOf(p) }))}
-          meId={me.id}
-          month={nextMonth}
-          onSelectMember={onSelectMember}
-        />
+        <StartOutlook players={planInput.players} meId={me.id} month={nextMonth} onSelectMember={onSelectMember} />
       )}
 
       <OwnOutlook
@@ -184,7 +180,13 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
         onSelectMember={onSelectMember}
       />
 
-      <MonthPreview preview={preview} nextMonth={nextMonth} registered={!paused} onSelectMember={onSelectMember} />
+      <MonthPreview
+        preview={preview}
+        nextMonth={nextMonth}
+        totals={totals}
+        registered={!paused}
+        onSelectMember={onSelectMember}
+      />
 
       {!season && (
         <Card>

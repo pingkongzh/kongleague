@@ -19,7 +19,18 @@ function ClimbingKong({ days }) {
  * days: Tage bis zum neuen Monat (so hoch ist Kong), change: Auf- oder Abstieg, pill: Stand und Countdown,
  * children: Hinweise unter den Leuten, footer: Satz zuunterst.
  */
-export function LeagueOutlookBox({ month, days, tier, mates, change, pill, footer, onSelectMember, children }) {
+export function LeagueOutlookBox({
+  month,
+  days,
+  tier,
+  leagueCount,
+  mates,
+  change,
+  pill,
+  footer,
+  onSelectMember,
+  children,
+}) {
   const games = mates.length;
   const required = requiredGames(games + 1);
   return (
@@ -30,7 +41,10 @@ export function LeagueOutlookBox({ month, days, tier, mates, change, pill, foote
         </div>
         <div className="relative flex h-full flex-col items-start justify-center gap-1.5 pl-4">
           <OutlookTitle month={month} />
-          <span className="text-3xl leading-none font-black text-[#F4ECC2]">Liga {tier}</span>
+          <span className="text-3xl leading-none font-black text-[#F4ECC2]">
+            Liga {tier}{' '}
+            {leagueCount > 1 && <span className="text-[15px] font-bold text-[#8E95A2]">von {leagueCount}</span>}
+          </span>
           <span className="text-[13px] leading-tight font-bold text-[#8E95A2]">{games + 1}er-Gruppe</span>
           {change && <span className="text-[13px] leading-tight font-bold text-[#8E95A2]">{change}</span>}
           <span className="mt-0.5 rounded-full bg-[#24272D] px-2.5 py-1 text-[11px] font-bold text-[#F4ECC2]">

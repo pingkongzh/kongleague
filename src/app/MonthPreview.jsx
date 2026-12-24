@@ -101,8 +101,8 @@ function Newcomers({ players, onSelect }) {
   );
 }
 
-/** „Wer spielt im …?“ – Angemeldete nach Niveau, das eigene Niveau zuerst und hervorgehoben, dann die Pausierten und zuunterst die Neuen. Die übrigen Niveaus sind zuerst zugeklappt. */
-export function MonthPreview({ preview, nextMonth, registered, onSelectMember }) {
+/** „Wer spielt im …?“ – Angemeldete nach Niveau, das eigene Niveau zuerst und hervorgehoben, dann die Pausierten und zuunterst die Neuen. Die übrigen Niveaus sind zuerst zugeklappt. totals: Leute und Ligen (siehe leagueTotals), null solange die Zahl der Ligen noch nicht feststeht. */
+export function MonthPreview({ preview, nextMonth, totals, registered, onSelectMember }) {
   const [showAll, setShowAll] = useState(false);
   // Ganz allein braucht es keinen Hinweis, dass man neu ist
   const newcomers = preview.total > 1 ? preview.newcomers : [];
@@ -110,12 +110,29 @@ export function MonthPreview({ preview, nextMonth, registered, onSelectMember })
   return (
     <section className="space-y-3 rounded-2xl border border-[#24272D] bg-[#181A1E] p-4">
       <div className="text-xs font-black tracking-wide text-[#DE754B] uppercase">Wer spielt im {nextMonth}?</div>
-      <div className="flex items-baseline gap-2">
-        <span className="text-3xl leading-none font-black text-[#F4ECC2]">{preview.total}</span>
-        <span className="text-sm font-bold text-[#8E95A2]">
-          {preview.total === 1 ? 'Person ist dabei' : 'Leute sind dabei'}
-          {newcomers.length > 0 && `, davon ${newcomers.length} neu`}
-        </span>
+      <div className="space-y-2">
+        <div className="flex items-baseline gap-2">
+          <span className="text-3xl leading-none font-black text-[#F4ECC2]">{totals?.people ?? preview.total}</span>
+          <span className="text-sm font-bold text-[#8E95A2]">
+            {totals ? (
+              <>
+                Leute in{' '}
+                <span className="text-[#F4ECC2]">
+                  {totals.leagues} {totals.leagues === 1 ? 'Liga' : 'Ligen'}
+                </span>
+              </>
+            ) : preview.total === 1 ? (
+              'Person ist dabei'
+            ) : (
+              'Leute sind dabei'
+            )}
+          </span>
+        </div>
+        {newcomers.length > 0 && (
+          <p className="text-[13px] font-semibold text-[#8E95A2]">
+            {newcomers.length === 1 ? '1 Person ist' : `${newcomers.length} Leute sind`} neu dabei
+          </p>
+        )}
       </div>
 
       <div className="space-y-2 rounded-xl border border-[#DE754B]/45 bg-[#291711] p-3">

@@ -32,6 +32,7 @@ export function OwnOutlook({ outlook, month, nextMonth, resultLock, onSelectMemb
       month={nextMonth}
       days={days}
       tier={outlook.tier}
+      leagueCount={outlook.leagueCount}
       mates={outlook.mates}
       change={
         <span className={change.className}>

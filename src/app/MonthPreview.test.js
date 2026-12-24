@@ -35,7 +35,7 @@ describe('Monatsvorschau nach Niveau', () => {
   it('Neue sind angeschrieben und oben gezählt, auch wenn ihr Niveau zugeklappt ist', () => {
     const others = [person('Kim', 'C6'), person('Noa', 'D2'), person('Rita', 'B14', 'paused')];
     const html = render(person('Mika', 'C8'), others, new Set(['Kim', 'Noa', 'Rita']));
-    expect(html).toContain('davon 2 neu');
+    expect(html).toContain('2 Leute sind neu dabei');
     expect(html.match(/>Neu</g)).toHaveLength(1);
     expect(html).toContain('Neu in der Liga');
     expect(html).toContain('Noa'); // in der Box für Neue, obwohl D zugeklappt ist

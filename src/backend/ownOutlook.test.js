@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { planNextMonth } from '../rules/rollover';
-import { ownOutlook } from './ownOutlook';
+import { leagueTotals, ownOutlook } from './ownOutlook';
 
 const at = (iso) => new Date(iso);
 const player = (id, status = 'active', sttClass = 'D2') => ({ id, nickname: id, sttClass, status });
@@ -33,7 +33,7 @@ const look = (meId, extra = {}) => ownOutlook({ players, meId, activeSeason, run
 
 describe('ownOutlook', () => {
   it('zeigt Aufstieg, Abstieg und Verbleib mit den Leuten der neuen Liga', () => {
-    expect(look('e')).toMatchObject({ tier: 1, change: 'up', missing: 0, final: false });
+    expect(look('e')).toMatchObject({ tier: 1, leagueCount: 2, change: 'up', missing: 0, final: false });
     expect(look('e').mates.map((p) => p.id)).toEqual(['a', 'b', 'c']);
     expect(look('d')).toMatchObject({ tier: 2, change: 'down' });
     expect(look('a')).toMatchObject({ tier: 1, change: 'stay' });
@@ -73,5 +73,30 @@ describe('ownOutlook', () => {
     expect(look('z', { players: more }).change).toBe('new');
     const history = [{ profileId: 'z', tier: 1, month: '2027-01-01' }];
     expect(look('z', { players: more, running: { ...running, history } })).toMatchObject({ change: 'back', tier: 1 });
+  });
+});
+
+describe('leagueTotals', () => {
+  const totals = (extra = {}) => leagueTotals({ players, activeSeason, running, now: DURING, ...extra });
+
+  it('zählt Leute und Ligen ab dem 20., nach der Resultatsperre wie der Monatswechsel', () => {
+    expect(totals()).toEqual({ people: 8, leagues: 2 });
+    const real = planNextMonth({ ...running, seed: 's1' }).leagues;
+    expect(totals({ now: LOCKED })).toEqual({ people: 7, leagues: real.length });
+  });
+
+  it('zählt Pausierte nicht mit', () => {
+    expect(totals({ players: players.map((p) => (p.id === 'e' ? { ...p, status: 'paused' } : p)) }).people).toBe(7);
+  });
+
+  it('zählt vor dem ersten Monat die Einteilung des Starts', () => {
+    const start = { activeSeason: null, running: null, now: at('2026-12-24T12:00:00Z') };
+    expect(totals(start)).toEqual({ people: 8, leagues: 2 });
+    expect(totals({ ...start, players: players.slice(0, 2) })).toBeNull();
+  });
+
+  it('nennt keine Zahl vor dem 20. oder solange die Partien nicht geladen sind', () => {
+    expect(totals({ now: at('2027-02-19T12:00:00Z') })).toBeNull();
+    expect(totals({ running: null })).toBeNull();
   });
 });

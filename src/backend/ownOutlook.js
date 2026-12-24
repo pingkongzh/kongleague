@@ -5,6 +5,17 @@ import { groupPreview } from './groupPreview';
 import { timeUntil } from './monthStart';
 
 /**
+ * Wie viele Leute im kommenden Monat in wie vielen Ligen spielen, Stand jetzt. Nach der Resultatsperre ohne die,
+ * denen Pflichtspiele fehlen. Vor dem ersten Monat gilt die Einteilung des Starts.
+ * @returns { people, leagues } oder null: vor dem 20. (die Zahl ändert sich noch zu stark) oder ohne Liga
+ */
+export function leagueTotals({ players, activeSeason, running, now = new Date() }) {
+  if (activeSeason && (!running || monthPhase(now, activeSeason.deadlines) === 'open')) return null;
+  const { leagues } = groupPreview({ players, activeSeason, running: running ?? undefined, now });
+  return leagues.length > 0 ? { people: leagues.flat().length, leagues: leagues.length } : null;
+}
+
+/**
  * Rechnet wie die Vorschau für Admins mit den Regeln des Monatswechsels. Fehlende Pflichtspiele werden nur
  * für mich selbst gemeldet, nie für andere.
  *
@@ -12,7 +23,7 @@ import { timeUntil } from './monthStart';
  * @param running  siehe loadRunningMonth
  * @returns null, wenn es nichts zu zeigen gibt (vor dem Start, vor dem 20., Pause, keine Liga), sonst
  *   { final, banned: true } wenn die Pflichtspiele nach der Resultatsperre fehlen, oder
- *   { final, tier, change, mates, missing, days, hours } mit change 'up' | 'down' | 'stay' | 'back' | 'new'
+ *   { final, tier, leagueCount, change, mates, missing, days, hours } mit change 'up' | 'down' | 'stay' | 'back' | 'new'
  *   und der Zeit bis zum neuen Monat (siehe timeUntil)
  */
 export function ownOutlook({ players, meId, activeSeason, running, now = new Date() }) {
@@ -40,6 +51,7 @@ export function ownOutlook({ players, meId, activeSeason, running, now = new Dat
   return {
     final,
     tier: next + 1,
+    leagueCount: preview.leagues.length,
     change,
     mates: preview.leagues[next].filter((id) => id !== meId).map((id) => byId[id]),
     missing,
