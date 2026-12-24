@@ -1,4 +1,4 @@
-// Einladungstext für „Club-Freunde einladen“. Der Club-Code steht absichtlich nie darin.
+// Einladungstext für „Wer fehlt noch?“. Der Club-Code steht absichtlich nie darin.
 import { zurichTime } from '../rules/deadlines';
 import { FIRST_MONTH } from '../backend/groupPreview';
 
