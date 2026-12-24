@@ -51,9 +51,8 @@ describe('inviteText', () => {
     expect(text).toContain('Anmelden für den Februar');
   });
 
-  it('nennt den Club-Code nur, wenn man ihn eingetippt hat', () => {
-    const state = { registered: true, season: january, nextMonth: 'Februar', now: zurichTime(2027, 1, 12) };
-    expect(inviteText({ ...state, clubCode: 'BEISPIEL' })).toMatch(/Club-Code: BEISPIEL$/);
-    expect(inviteText(state)).toMatch(/sonst frag mich kurz\.$/);
+  it('bietet an, den Club-Code zu geben', () => {
+    const text = inviteText({ registered: true, season: null, nextMonth: 'Januar', now: zurichTime(2026, 12, 24) });
+    expect(text).toMatch(/Falls du den Club-Code für die Registrierung nicht weisst, gebe ich ihn dir\.$/);
   });
 });
