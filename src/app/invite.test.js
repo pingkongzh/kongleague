@@ -14,7 +14,7 @@ describe('inviteText', () => {
     });
     expect(text).toContain('Ich bin ab Januar in der KONGLeague dabei');
     expect(text).toContain('Anmelden für Januar kannst du dich bis 31. Dezember: https://app.pingkong.club');
-    expect(text).toContain('auch wenn du gerade erst anfängst');
+    expect(text).toContain('Passt auch, wenn du gerade erst anfängst');
   });
 
   it('nennt im laufenden Monat den nächsten und dessen Anmeldeschluss', () => {
