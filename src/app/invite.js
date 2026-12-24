@@ -1,8 +1,29 @@
-// Einladungstext für „Leute einladen“.
+// Einladungstext für „Leute einladen“. Der Club-Code steht nie im App-Code (Repo und App sind öffentlich): Wer ihn
+// mitschicken will, tippt ihn einmal ein, und er bleibt nur im Speicher dieses Browsers.
 import { zurichTime } from '../rules/deadlines';
 import { FIRST_MONTH } from '../backend/groupPreview';
 
 const APP_URL = 'https://app.pingkong.club';
+
+const CODE_KEY = 'kongleague-invite-code';
+
+export function loadInviteCode() {
+  try {
+    return window.localStorage.getItem(CODE_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+/** Leerer Code löscht den gespeicherten. */
+export function saveInviteCode(code) {
+  try {
+    if (code) window.localStorage.setItem(CODE_KEY, code);
+    else window.localStorage.removeItem(CODE_KEY);
+  } catch {
+    // ohne Speicher gilt der Code nur, bis die App geschlossen wird
+  }
+}
 
 const dayFormatter = new Intl.DateTimeFormat('de-CH', { timeZone: 'Europe/Zurich', day: 'numeric', month: 'long' });
 const timeFormatter = new Intl.DateTimeFormat('de-CH', {
@@ -13,7 +34,7 @@ const timeFormatter = new Intl.DateTimeFormat('de-CH', {
 
 /**
  * Fertiger Text für WhatsApp, immer mit dem kommenden Monat und seinem Anmeldeschluss.
- * clubCode: vom Server geholt; fehlt er, verweist der Text aufs Nachfragen.
+ * clubCode: selbst eingetippt; fehlt er, verweist der Text aufs Nachfragen.
  * season: laufender Monat oder null vor dem ersten Monat. Ist die Anmeldung schon zu, nennt der Text keinen Monat.
  */
 export function inviteText({ registered, season, nextMonth, clubCode, now = new Date() }) {
