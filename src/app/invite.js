@@ -23,14 +23,15 @@ export function inviteText({ registered, season, nextMonth, now = new Date() }) 
     ? `${dayFormatter.format(close)}, ${timeFormatter.format(close)}`
     : dayFormatter.format(new Date(close.getTime() - 1));
 
-  let hello = 'Hoi! Kennst du schon die KONGLeague, die Monatsliga nur für PINGKONG-Mitglieder? 🏓';
+  let hello = 'Hoi! Kennst du schon die KONGLeague? Ich glaube, das wäre etwas für dich 🏓';
   if (registered) {
     const when = open ? `${season ? 'im' : 'ab'} ${nextMonth} ` : '';
-    hello = `Hoi! Ich spiele ${when}in der KONGLeague mit, der Monatsliga nur für PINGKONG-Mitglieder 🏓`;
+    hello = `Hoi! Ich bin ${when}in der KONGLeague dabei und fände es cool, wenn du auch mitmachst 🏓`;
   }
   return [
-    `${hello} Du spielst gegen Leute auf deinem Niveau, auch wenn du gerade erst anfängst. Es sind nur wenige Spiele im Monat, und die Termine machst du selber ab. ${registered ? 'Bist du auch dabei?' : 'Wäre das etwas für dich?'}`,
-    `${open ? `Anmelden für den ${nextMonth} geht bis ${until}` : 'Anmelden kannst du dich jederzeit'}: ${APP_URL}`,
-    'Falls du den Club-Code für die Registrierung nicht weisst, gebe ich ihn dir.',
+    hello,
+    'Das ist unsere Monatsliga, nur für PINGKONG-Mitglieder: ein paar Spiele im Monat gegen Leute auf deinem Niveau, und wann ihr spielt, macht ihr selber ab. Passt auch, wenn du gerade erst anfängst.',
+    `${open ? `Anmelden für ${nextMonth} kannst du dich bis ${until}` : 'Anmelden kannst du dich jederzeit'}: ${APP_URL}`,
+    'Club-Code vergessen? Frag mich einfach 😉',
   ].join('\n\n');
 }

@@ -12,8 +12,8 @@ describe('inviteText', () => {
       nextMonth: 'Januar',
       now: zurichTime(2026, 12, 31, 23, 59),
     });
-    expect(text).toContain('Ich spiele ab Januar in der KONGLeague mit');
-    expect(text).toContain('Anmelden für den Januar geht bis 31. Dezember: https://app.pingkong.club');
+    expect(text).toContain('Ich bin ab Januar in der KONGLeague dabei');
+    expect(text).toContain('Anmelden für Januar kannst du dich bis 31. Dezember: https://app.pingkong.club');
     expect(text).toContain('auch wenn du gerade erst anfängst');
   });
 
@@ -24,8 +24,8 @@ describe('inviteText', () => {
       nextMonth: 'Februar',
       now: zurichTime(2027, 1, 12),
     });
-    expect(text).toContain('Ich spiele im Februar in der KONGLeague mit');
-    expect(text).toContain('Anmelden für den Februar geht bis 31. Januar, 22:00:');
+    expect(text).toContain('Ich bin im Februar in der KONGLeague dabei');
+    expect(text).toContain('Anmelden für Februar kannst du dich bis 31. Januar, 22:00:');
   });
 
   it('nennt nach dem Anmeldeschluss keinen Monat', () => {
@@ -47,12 +47,12 @@ describe('inviteText', () => {
       nextMonth: 'Februar',
       now: zurichTime(2027, 1, 12),
     });
-    expect(text).not.toMatch(/Ich spiele|auch dabei/);
-    expect(text).toContain('Anmelden für den Februar');
+    expect(text).not.toMatch(/Ich bin|mitmachst/);
+    expect(text).toContain('Anmelden für Februar');
   });
 
-  it('bietet an, den Club-Code zu geben', () => {
+  it('bietet Hilfe beim Club-Code an', () => {
     const text = inviteText({ registered: true, season: null, nextMonth: 'Januar', now: zurichTime(2026, 12, 24) });
-    expect(text).toMatch(/Falls du den Club-Code für die Registrierung nicht weisst, gebe ich ihn dir\.$/);
+    expect(text).toMatch(/Club-Code vergessen\? Frag mich einfach 😉$/);
   });
 });
