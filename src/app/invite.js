@@ -29,7 +29,7 @@ export function inviteText({ registered, season, nextMonth, now = new Date() }) 
     hello = `Hoi! Ich spiele ${when}in der KONGLeague mit 🏓`;
   }
   return [
-    `${hello} Du wirst nach Niveau eingeteilt, hast nur wenige Pflichtspiele im Monat und machst die Termine selber ab. ${registered ? 'Bist du auch dabei?' : 'Wäre das etwas für dich?'}`,
+    `${hello} Du spielst gegen Leute auf deinem Niveau, auch wenn du gerade erst anfängst. Es sind nur wenige Pflichtspiele im Monat, und die Termine machst du selber ab. ${registered ? 'Bist du auch dabei?' : 'Wäre das etwas für dich?'}`,
     `${open ? `Anmelden für den ${nextMonth} geht bis ${until}` : 'Anmelden kannst du dich jederzeit'}: ${APP_URL}`,
     'Den Club-Code hast du als Mitglied schon, sonst frag mich kurz.',
   ].join('\n\n');
