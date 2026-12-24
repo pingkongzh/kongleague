@@ -1,4 +1,4 @@
-// Einladungstext für „Leute einladen“. Der Club-Code steht absichtlich nie darin.
+// Einladungstext für „Leute einladen“.
 import { zurichTime } from '../rules/deadlines';
 import { FIRST_MONTH } from '../backend/groupPreview';
 
@@ -13,9 +13,10 @@ const timeFormatter = new Intl.DateTimeFormat('de-CH', {
 
 /**
  * Fertiger Text für WhatsApp, immer mit dem kommenden Monat und seinem Anmeldeschluss.
+ * clubCode: vom Server geholt; fehlt er, verweist der Text aufs Nachfragen.
  * season: laufender Monat oder null vor dem ersten Monat. Ist die Anmeldung schon zu, nennt der Text keinen Monat.
  */
-export function inviteText({ registered, season, nextMonth, now = new Date() }) {
+export function inviteText({ registered, season, nextMonth, clubCode, now = new Date() }) {
   const close = season?.deadlines.rosterFreeze ?? zurichTime(FIRST_MONTH.year, FIRST_MONTH.month, 1);
   const open = now < close;
   // Vor dem ersten Monat ist bis Mitternacht offen: letzter Tag ohne Uhrzeit
@@ -31,6 +32,6 @@ export function inviteText({ registered, season, nextMonth, now = new Date() }) 
   return [
     `${hello} Du spielst gegen Leute auf deinem Niveau, auch wenn du gerade erst anfängst. Es sind nur wenige Pflichtspiele im Monat, und die Termine machst du selber ab. ${registered ? 'Bist du auch dabei?' : 'Wäre das etwas für dich?'}`,
     `${open ? `Anmelden für den ${nextMonth} geht bis ${until}` : 'Anmelden kannst du dich jederzeit'}: ${APP_URL}`,
-    'Den Club-Code hast du als Mitglied schon, sonst frag mich kurz.',
+    clubCode ? `Club-Code: ${clubCode}` : 'Den Club-Code hast du als Mitglied schon, sonst frag mich kurz.',
   ].join('\n\n');
 }

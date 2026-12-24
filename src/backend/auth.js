@@ -79,6 +79,12 @@ export async function resetPin(profileId) {
   return callFunction('admin-reset-pin', { profileId });
 }
 
+/** Club-Code für den Einladungstext, nur für angemeldete Mitglieder. */
+export async function getClubCode() {
+  const { clubCode } = await callFunction('club-code', {});
+  return clubCode;
+}
+
 /** NUR TESTVERSION: als anderes Mitglied anmelden, ohne PIN (Serverfunktion „test-login“). */
 export async function testSwitchTo(profileId) {
   const { session } = await callFunction('test-login', { profileId });

@@ -42,7 +42,7 @@ export function MonthPreview({ preview, nextMonth, invite, onSelectMember }) {
           {preview.total === 1 ? 'Person ist dabei' : 'Leute sind dabei'}
         </span>
       </div>
-      {invite && <InviteButton text={invite} />}
+      {invite && <InviteButton {...invite} />}
 
       <div className="space-y-2 rounded-xl border border-[#DE754B]/45 bg-[#291711] p-3">
         <div className="flex justify-between text-[11px] font-extrabold tracking-wide text-[#F4ECC2] uppercase">
