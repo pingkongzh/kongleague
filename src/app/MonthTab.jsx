@@ -165,7 +165,12 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
         />
       )}
 
-      <MonthPreview preview={preview} nextMonth={nextMonth} onSelectMember={onSelectMember} />
+      <MonthPreview
+        preview={preview}
+        nextMonth={nextMonth}
+        invite={myStatus !== 'excluded' && { registered: !paused, season, nextMonth }}
+        onSelectMember={onSelectMember}
+      />
 
       {season ? (
         <Card className="space-y-2">
