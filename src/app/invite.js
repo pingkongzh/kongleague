@@ -1,4 +1,4 @@
-// Einladungstext für „KONG-Friends einladen“. Der Club-Code steht absichtlich nie darin.
+// Einladungstext für „Club-Freunde einladen“. Der Club-Code steht absichtlich nie darin.
 import { zurichTime } from '../rules/deadlines';
 import { FIRST_MONTH } from '../backend/groupPreview';
 
@@ -23,10 +23,10 @@ export function inviteText({ registered, season, nextMonth, now = new Date() }) 
     ? `${dayFormatter.format(close)}, ${timeFormatter.format(close)}`
     : dayFormatter.format(new Date(close.getTime() - 1));
 
-  let hello = 'Hoi! Kennst du schon die KONGLeague, die Monatsliga vom PINGKONG? 🏓';
+  let hello = 'Hoi! Kennst du schon die KONGLeague, die Monatsliga nur für PINGKONG-Mitglieder? 🏓';
   if (registered) {
     const when = open ? `${season ? 'im' : 'ab'} ${nextMonth} ` : '';
-    hello = `Hoi! Ich spiele ${when}in der KONGLeague mit 🏓`;
+    hello = `Hoi! Ich spiele ${when}in der KONGLeague mit, der Monatsliga nur für PINGKONG-Mitglieder 🏓`;
   }
   return [
     `${hello} Du spielst gegen Leute auf deinem Niveau, auch wenn du gerade erst anfängst. Es sind nur wenige Spiele im Monat, und die Termine machst du selber ab. ${registered ? 'Bist du auch dabei?' : 'Wäre das etwas für dich?'}`,
