@@ -12,7 +12,7 @@ export function InviteButton({ registered, season, nextMonth }) {
       className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#24272D] text-sm font-bold text-[#DE754B] hover:border-[#DE754B]"
     >
       <WhatsAppIcon className="h-4 w-4" />
-      PINGKONG-Freunde einladen
+      KONG-Friends einladen
     </a>
   );
 }
