@@ -223,6 +223,7 @@ export function LeagueMatchesTab({
                         phone={opponent.phone}
                         message={waText}
                         label="WhatsApp Termin"
+                        tone={compactPlayers ? 'outline' : 'green'}
                       />
                       {isEndOfMonthReminderWindow && (
                         <a
