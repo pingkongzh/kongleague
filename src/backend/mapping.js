@@ -55,6 +55,7 @@ export function toSeason(season, leagues, members, matches, profiles) {
     label,
     shortLabel: `${label.slice(0, 3)} ${label.slice(-2)}`,
     status: season.status,
+    createdAt: new Date(season.created_at),
     deadlines: {
       planningFrom: new Date(season.planning_from),
       rosterFreeze: new Date(season.roster_freeze_at),

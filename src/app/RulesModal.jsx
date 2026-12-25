@@ -3,6 +3,7 @@
 // Inhalt auf dem Stand von src/rules und der Datenbank (Fristen, Sperre, Auf-/Abstieg).
 
 import { useEffect } from 'react';
+import { CloseButton } from '../components/CloseButton';
 
 const ACCENT = '#DE754B';
 
@@ -217,21 +218,12 @@ export function RulesModal({ onClose }) {
         onClick={(e) => e.stopPropagation()}
         className="flex h-full w-full max-w-[440px] flex-col overflow-y-auto overscroll-contain bg-[#060708] text-[#F3F4F6] sm:h-auto sm:max-h-[92dvh] sm:rounded-[22px] sm:border sm:border-[#23262D]"
       >
-        <div className="sticky top-0 z-[2] flex items-center justify-between border-b border-[#1D2026] bg-[#060708] px-[18px] pt-4 pb-3.5">
+        <div className="sticky top-0 z-[2] flex items-center justify-between border-b border-[#1D2026] bg-[#060708] py-4 pr-4 pl-[18px]">
           <div className="flex items-center gap-2">
             <div className="h-2 w-2 rounded-full bg-[#DE754B]" />
             <span className="text-xs font-extrabold tracking-[0.14em] text-[#F4ECC2]">PINGKONG LEAGUE</span>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Schliessen"
-            className="flex h-11 w-11 items-center justify-center rounded-full border border-[#2B2F37] bg-[#14161A] text-[#D1D5DB] hover:text-[#F4ECC2]"
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
-          </button>
+          <CloseButton onClick={onClose} />
         </div>
 
         <div className="flex flex-col gap-3.5 px-[18px] pt-[22px] pb-2">

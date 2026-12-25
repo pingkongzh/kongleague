@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { CloseButton } from '../../components/CloseButton';
 import { PlayerAvatar } from '../../components/PlayerAvatar';
 
 export function RecordLeagueMatchModal({
@@ -60,9 +61,13 @@ export function RecordLeagueMatchModal({
       >
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-black text-[#F4ECC2]">{texts.title}</h3>
-          <button type="button" onClick={onClose} className="text-xs font-bold text-[#8E95A2]">
-            ✕
-          </button>
+          {requireChoice ? (
+            <CloseButton onClick={onClose} />
+          ) : (
+            <button type="button" onClick={onClose} className="text-xs font-bold text-[#8E95A2]">
+              ✕
+            </button>
+          )}
         </div>
 
         <div>

@@ -1,12 +1,17 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Check, Pause } from 'lucide-react';
 import { setParticipation } from '../backend/actions';
 import { monthPhase } from '../rules/deadlines';
 import { useHoldUpdate } from './appUpdate';
+import { StartOutlook } from './StartOutlook';
 import { Card, Notice } from './ui';
 import { ParticipationConfirm } from './ParticipationConfirm';
 import { MonthPreview, formatLock } from './MonthPreview';
+import { OutlookTeaser } from './OutlookTeaser';
+import { OwnOutlook } from './OwnOutlook';
 import { nextMonthPreview } from '../backend/nextMonthPreview';
+import { leagueTotals, ownOutlook } from '../backend/ownOutlook';
+import { useRunningMonth } from '../backend/useRunningMonth';
 
 const monthNameFormatter = new Intl.DateTimeFormat('de-CH', { month: 'long', timeZone: 'UTC' });
 
@@ -59,7 +64,7 @@ function Choice({ selected, selectedClass, icon, children, ...props }) {
 }
 
 /** Teilnahme am Folgemonat und Frist des laufenden Monats. */
-export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMember, activeMemberIds }) {
+export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMember, activeMemberIds, newMemberIds }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   // Status aus der letzten Antwort der Datenbank, bis die Daten neu geladen sind
@@ -74,7 +79,21 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
   const paused = myStatus !== 'active'; // pausiert oder gesperrt
   // Eigener Status sofort nach dem Klick, die anderen nach dem Neuladen
   const statusOf = (p) => (p.id === me.id ? (savedStatus ?? p.status) : p.status);
-  const preview = nextMonthPreview(players, me, statusOf);
+  const preview = nextMonthPreview(players, me, statusOf, newMemberIds);
+  // Mich immer als angemeldet laden, damit meine letzte Liga beim Umschalten auf „Ich spiele mit“ schon da ist
+  const asRegistered = useMemo(
+    () => players.map((p) => (p.id === me.id ? { ...p, status: 'active' } : p)),
+    [players, me.id],
+  );
+  const running = useRunningMonth(phase === 'open' ? null : season?.id, asRegistered);
+  const planInput = {
+    players: players.map((p) => ({ ...p, status: statusOf(p) })),
+    activeSeason: season,
+    running,
+    now,
+  };
+  const outlook = ownOutlook({ ...planInput, meId: me.id });
+  const totals = leagueTotals(planInput);
 
   const changeStatus = async () => {
     setBusy(true);
@@ -150,8 +169,30 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
         )}
         {error && <Notice tone="error">{error}</Notice>}
       </Card>
+      {!season && (
+        <StartOutlook players={planInput.players} meId={me.id} month={nextMonth} onSelectMember={onSelectMember} />
+      )}
 
-      <MonthPreview preview={preview} nextMonth={nextMonth} onSelectMember={onSelectMember} />
+      <OwnOutlook
+        outlook={outlook}
+        month={season && monthName(season.month)}
+        nextMonth={nextMonth}
+        resultLock={season?.deadlines.resultLock}
+        onSelectMember={onSelectMember}
+      />
+
+      {season && phase === 'open' && !paused && (
+        <OutlookTeaser month={nextMonth} from={season.deadlines.planningFrom} now={now} />
+      )}
+
+      <MonthPreview
+        me={me}
+        preview={preview}
+        nextMonth={nextMonth}
+        totals={totals}
+        registered={!paused}
+        onSelectMember={onSelectMember}
+      />
 
       {!season && (
         <Card>

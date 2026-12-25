@@ -2,6 +2,7 @@
 // hinter dem Link „Datenschutz“ dort.
 
 import { SUPPORT_PHONE } from '../components/SupportButton';
+import { CloseButton } from '../components/CloseButton';
 import { formatPhone } from '../lib/phone';
 
 const BLOCKS = [
@@ -15,6 +16,7 @@ const BLOCKS = [
       'WhatsApp-Nummer (dein Login) und deinen PIN – verschlüsselt, niemand kann ihn lesen, auch die Admins nicht',
       'Nickname, Level und Profilbild',
       'Deine Teilnahme (angemeldet, pausiert, gesperrt), deine Ligen, Partien und Resultate',
+      'Wann du dich registriert hast und zuletzt in der App warst',
       'Fehlversuche beim Anmelden, für die Sperre nach 5 falschen PINs',
       'Falsche Club-Codes pro Internet-Anschluss, verschlüsselt und nur vorübergehend, für die Sperre nach 5 falschen Codes',
     ],
@@ -25,7 +27,7 @@ const BLOCKS = [
   },
   {
     title: 'Wer sieht was?',
-    text: 'Alle angemeldeten Mitglieder sehen Nickname, Level, Profilbild, WhatsApp-Nummer, Ligen und Resultate – damit ihr Spiele abmachen könnt. Admins sehen zusätzlich den Status aller Mitglieder und können Angaben korrigieren.',
+    text: 'Alle angemeldeten Mitglieder sehen Nickname, Level, Profilbild, WhatsApp-Nummer, Ligen und Resultate – damit ihr Spiele abmachen könnt. Admins sehen zusätzlich den Status aller Mitglieder und wann jemand zuletzt in der App war, und können Angaben korrigieren.',
   },
   {
     title: 'Wo liegen die Daten?',
@@ -65,10 +67,7 @@ function PrivacyContent() {
 /** Fenster zum Link bei der Registrierung. */
 export function PrivacyModal({ onClose }) {
   return (
-    <div
-      onClick={onClose}
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 p-3 sm:items-center"
-    >
+    <div onClick={onClose} className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 p-3 sm:items-center">
       <div
         role="dialog"
         aria-modal="true"
@@ -78,9 +77,7 @@ export function PrivacyModal({ onClose }) {
       >
         <div className="flex items-center justify-between">
           <h2 className="m-0 text-base font-extrabold text-[#F4ECC2]">Datenschutz</h2>
-          <button type="button" onClick={onClose} aria-label="Schliessen" className="text-[#8E95A2]">
-            ✕
-          </button>
+          <CloseButton onClick={onClose} />
         </div>
         <PrivacyContent />
       </div>

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { adminUpdateProfile, resetResult, setExcluded, triggerRollover, undoLastRollover } from '../backend/actions';
 import { backendConfig } from '../backend/config';
 import { resetPin } from '../backend/auth';
@@ -6,13 +6,15 @@ import { adminRemoveAvatar } from '../backend/avatar';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { MEMBER_STATUS, memberStatus } from '../backend/memberStatus';
 import { matchesMember } from '../backend/memberSearch';
+import { MEMBER_SORTS, formatDay, lastOnlineText, loadLastOnline, sortMembers } from '../backend/memberActivity';
 import { WhatsAppActionButton } from '../components/WhatsApp';
 import { formatPhone, toE164 } from '../lib/phone';
 import { STT_LEVEL_OPTIONS } from '../lib/constants';
 import { GroupPreview } from './GroupPreview';
+import { RequiredGames } from './RequiredGames';
 import { Button, Card, Notice, Select, TextInput } from './ui';
 
-function MemberRow({ player, status, isMe, onChanged, onMessage, onSelectMember }) {
+function MemberRow({ player, status, lastOnline, isMe, onChanged, onMessage, onSelectMember }) {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(player.nickname);
   const [nameError, setNameError] = useState('');
@@ -96,6 +98,14 @@ function MemberRow({ player, status, isMe, onChanged, onMessage, onSelectMember 
           </div>
           <div className="text-[11px] text-[#8E95A2]">
             {formatPhone(player.phone)} · {player.sttClass}
+          </div>
+          <div className="text-[11px] text-[#8E95A2]">
+            Registriert {formatDay(player.createdAt)}
+            {lastOnline !== undefined && (
+              <>
+                {' · '}Online <span className="text-[#F4ECC2]">{lastOnlineText(lastOnline)}</span>
+              </>
+            )}
           </div>
         </div>
         <button
@@ -373,6 +383,7 @@ function MemberRow({ player, status, isMe, onChanged, onMessage, onSelectMember 
               phone={player.phone}
               message={`Hoi ${player.nickname}, dein temporärer PIN für die PINGKONG LEAGUE ist ${tempPin}. Beim Anmelden wählst du gleich einen neuen.`}
               label="Senden"
+              tone="orange"
             />
           </div>
         </Notice>
@@ -603,6 +614,36 @@ function MonthControl({ activeSeason, activeCount, openDisputes, onChanged, onMe
   );
 }
 
+/** Knöpfe wie beim Status; nochmals tippen dreht die Reihenfolge um (ausser beim Namen). */
+function SortBar({ sorts, sort, onSort }) {
+  return (
+    <div className="mt-3 flex items-center gap-1.5 border-t border-[#24272D] pt-3">
+      <span className="mr-1 text-[11px] text-[#8E95A2]">Sortieren</span>
+      {sorts.map(({ key, label }) => {
+        const selected = sort.key === key;
+        return (
+          <button
+            key={key}
+            type="button"
+            aria-pressed={selected}
+            onClick={() => onSort({ key, reversed: key !== 'name' && selected && !sort.reversed })}
+            className={`rounded-full bg-[#14161A] px-2.5 py-1 text-[11px] font-bold ring-1 transition ${
+              selected ? 'text-[#DE754B] ring-[#DE754B]' : 'text-[#9CA3AF] ring-[#2B2F37] hover:text-[#F4ECC2]'
+            }`}
+          >
+            {label}
+            {selected && key !== 'name' && (
+              <span aria-label={sort.reversed ? 'Älteste zuerst' : 'Neueste zuerst'}>
+                {sort.reversed ? ' ↑' : ' ↓'}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export function AdminTab({
   me,
   players,
@@ -617,6 +658,19 @@ export function AdminTab({
   const [message, setMessage] = useState({ tone: '', text: '' });
   const [filter, setFilter] = useState('alle');
   const [query, setQuery] = useState('');
+  const [sort, setSort] = useState({ key: 'name', reversed: false });
+  // null = nicht geladen; dann fehlen nur die Angabe und die Sortierung danach
+  const [lastOnline, setLastOnline] = useState(null);
+  useEffect(() => {
+    let current = true;
+    loadLastOnline()
+      .then((result) => current && setLastOnline(result))
+      .catch((error) => console.error('Zuletzt online nicht geladen:', error.message));
+    return () => {
+      current = false;
+    };
+  }, []);
+  const sorts = MEMBER_SORTS.filter((o) => lastOnline || o.key !== 'online');
   const statusById = Object.fromEntries(players.map((p) => [p.id, memberStatus(p, activeMemberIds)]));
   // Die Zahlen an den Status-Knöpfen zählen nur die Treffer der Suche
   const found = players.filter((p) => matchesMember(p, query));
@@ -627,7 +681,11 @@ export function AdminTab({
     }),
     {},
   );
-  const visible = filter === 'alle' ? found : found.filter((p) => statusById[p.id] === filter);
+  const visible = sortMembers(
+    filter === 'alle' ? found : found.filter((p) => statusById[p.id] === filter),
+    sort,
+    lastOnline || {},
+  );
   const activeCount = players.filter((p) => p.status === 'active').length;
 
   return (
@@ -642,7 +700,16 @@ export function AdminTab({
         onMessage={setMessage}
       />
 
-      <GroupPreview players={players} activeSeason={activeSeason} onSelectMember={onSelectMember} />
+      <div className="flex flex-wrap justify-end gap-2">
+        <RequiredGames
+          me={me}
+          players={players}
+          activeSeason={activeSeason}
+          lastOnline={lastOnline}
+          onSelectMember={onSelectMember}
+        />
+        <GroupPreview players={players} activeSeason={activeSeason} onSelectMember={onSelectMember} />
+      </div>
 
       <DisputedMatches
         disputed={disputedMatches}
@@ -694,6 +761,7 @@ export function AdminTab({
             </button>
           ))}
         </div>
+        <SortBar sorts={sorts} sort={sort} onSort={setSort} />
         {visible.length === 0 && (
           <p className="mt-3 text-xs text-[#8E95A2]">
             {query.trim() ? 'Niemand gefunden.' : 'Niemand mit diesem Status.'}
@@ -706,6 +774,7 @@ export function AdminTab({
               key={p.id}
               player={p}
               status={statusById[p.id]}
+              lastOnline={lastOnline ? (lastOnline[p.id] ?? null) : undefined}
               onSelectMember={onSelectMember}
               isMe={p.id === me.id}
               onChanged={onChanged}

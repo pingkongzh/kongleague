@@ -16,6 +16,8 @@ import { RecordLeagueMatchModal } from '../features/league/RecordLeagueMatchModa
 import { AdminTab } from './AdminTab';
 import { useHoldUpdate } from './appUpdate';
 import { InstallHint } from './InstallHint';
+import { NewLeague } from './NewLeague';
+import { newLeagueTier } from '../backend/monthStart';
 import { MonthTab, monthName } from './MonthTab';
 import { NextMonthCard, formatLock } from './MonthPreview';
 import { nextMonthPreview } from '../backend/nextMonthPreview';
@@ -188,6 +190,7 @@ export function MainScreen({ data }) {
 
   const isAdmin = me.role === 'admin';
   const nextMonth = nextMonthName(activeSeason);
+  const newTier = newLeagueTier(season, me.id);
   const phase = activeSeason ? monthPhase(new Date(), activeSeason.deadlines) : 'open';
   const tabs = [
     { id: 'matches', label: 'Meine Spiele' },
@@ -275,6 +278,7 @@ export function MainScreen({ data }) {
         </div>
 
         {tab === 'matches' && <InstallHint />}
+        {tab === 'matches' && newTier && <NewLeague tier={newTier} month={monthName(season.month)} />}
         {tab === 'matches' && (
           <NextMonthCard
             greeting={greetingFor({ me, season, activeSeason, nextMonth, phase })}
@@ -374,6 +378,7 @@ export function MainScreen({ data }) {
             nextMonth={nextMonth}
             onSelectMember={setMemberId}
             activeMemberIds={data.activeMemberIds}
+            newMemberIds={data.newMemberIds}
           />
         )}
 
@@ -425,17 +430,27 @@ export function MainScreen({ data }) {
           onClose={() => setRecording(null)}
         />
       )}
+      {showProfile && (
+        <ProfileModal
+          me={me}
+          onClose={() => setShowProfile(false)}
+          onSaved={reload}
+          onOpenCard={() => setMemberId(me.id)}
+        />
+      )}
+      {/* Nach dem Profil, damit die eigene Karte darüber liegt */}
       {memberId && playersById[memberId] && (
         <PlayerCard
+          key={memberId}
           player={playersById[memberId]}
           me={me}
           playersById={playersById}
           seasons={seasons}
           activeSeasonId={activeSeason?.id || null}
           onClose={() => setMemberId(null)}
+          onSelectPlayer={setMemberId}
         />
       )}
-      {showProfile && <ProfileModal me={me} onClose={() => setShowProfile(false)} onSaved={reload} />}
       {showInfo && <RulesModal onClose={() => setShowInfo(false)} />}
       {showSwitcher && backendConfig.isDevProject && (
         <TestPlayerSwitcher me={me} players={players} onClose={() => setShowSwitcher(false)} />

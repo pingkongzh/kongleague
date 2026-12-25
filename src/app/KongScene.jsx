@@ -1,0 +1,118 @@
+import { FLOORS } from './kongMotion';
+
+// Kong am Hochhaus: Vor dem neuen Monat klettert er jeden Tag ein Stück höher, danach steht er oben und trommelt.
+const W = 200;
+const TOWER = { x: 70, w: 66 };
+
+/** Kong von hinten an der Fassade, in der kantigen Sprache des Logos. step: Kletterschritt in Bogenmass. */
+function Climber({ y, step = 0 }) {
+  const a = Math.sin(step);
+  const limbs = (k) => (
+    <>
+      <g transform={`translate(0 ${-k * 6})`}>
+        <polygon points="30,25 21.5,31 20,49 2,31 5,15 15,11" />
+        <polygon points="4,11.5 15,8 24,-1 24,-14 9,-15 3,-3" />
+      </g>
+      <g transform={`translate(0 ${k * 5})`}>
+        <polygon points="21,57 34,78 46,82 38,95 18,97 5,84 9,66" />
+        <polygon points="6,89 16,99.5 29,99 27,113 10,113 5,102" />
+      </g>
+    </>
+  );
+  return (
+    <g transform={`translate(${TOWER.x + TOWER.w / 2 + a * 0.8} ${y}) scale(.46) translate(-50 -50)`} fill="#DE754B">
+      <polygon points="48.8,28.5 48.8,79 36,75.5 23,53 24,33.5 33,27" />
+      <polygon points="51.2,28.5 51.2,79 64,75.5 77,53 76,33.5 67,27" />
+      <polygon transform={`rotate(${a * 5} 50 30)`} points="50,1 59,5 66,17 63,25.5 37,25.5 34,17 41,5" />
+      {limbs(a)}
+      <g transform="matrix(-1 0 0 1 100 0)">{limbs(-a)}</g>
+    </g>
+  );
+}
+
+/** Kong von vorn, gleiche kantige Sprache. l/r: 0 = Faust auf der Brust, 1 = Faust oben. */
+function Drummer({ x, y, l = 0, r = 1, squash = 0 }) {
+  const arm = (k) => (
+    <>
+      <polygon points="30,26 20,27 8,40 3,62 16,64 25,44" />
+      <polygon transform={`rotate(${-k * 100} 10 68)`} points="3,66 17,67 33,50 44,50 46,61 37,66 22,80 8,80" />
+    </>
+  );
+  const s = 0.74;
+  return (
+    <g
+      transform={`translate(${x} ${y}) scale(${s * (1 + squash * 0.08)} ${s * (1 - squash * 0.1)}) translate(-50 -100)`}
+      fill="#DE754B"
+    >
+      <polygon points="32,28 35,40 44,48 48.5,48 48.5,66 28,62 22,44" />
+      <polygon points="68,28 65,40 56,48 51.5,48 51.5,66 72,62 78,44" />
+      <polygon points="28,65 48.5,69.5 48.5,76 42,84 44,100 20,100 19,82" />
+      <polygon points="72,65 51.5,69.5 51.5,76 58,84 56,100 80,100 81,82" />
+      <polygon points="50,1 60,5 67,19 66,24 34,24 33,19 40,5" />
+      <polygon points="36,27 64,27 63,36 57,44 43,44 37,36" />
+      <g stroke="#F4ECC2" strokeWidth="5" strokeLinejoin="miter" paintOrder="stroke">
+        {arm(l)}
+        <g transform="matrix(-1 0 0 1 100 0)">{arm(r)}</g>
+      </g>
+    </g>
+  );
+}
+
+/** Die gezeichnete Szene, siehe kongMotion. floors: erklommene Stockwerke, top: Kong steht auf dem Dach. */
+export function KongScene({ floors, top = false, step = 0, l, r, jump = 0, squash = 0, waves = 0 }) {
+  // Beim Klettern liegt das Dach oben und darunter ist Platz für ein Stück Hochhaus, beim Trommeln liegt es unten
+  const height = top ? 108 : 140;
+  const roof = top ? 88 : 30;
+  const moon = top ? { y: 50, r: 46 } : { y: 24, r: 34 };
+  const glow = top ? 1 : 0.15 + 0.45 * (floors / FLOORS);
+  const y = 112 - floors * (51 / FLOORS);
+  // Ab seinen Beinen abwärts ist das Licht an, über ihm noch aus: So leuchten vom ersten Tag an Fenster
+  const litBelow = top ? 0 : y + 8;
+  const winY = (f) => roof + 10 + f * 10;
+  const cx = TOWER.x + TOWER.w / 2;
+  return (
+    <svg
+      viewBox={`0 0 ${W} ${height}`}
+      className="absolute right-0 bottom-0 h-full overflow-visible"
+      aria-hidden="true"
+    >
+      <defs>
+        <radialGradient id="kong-glow">
+          <stop offset="0" stopColor="#DE754B" stopOpacity=".55" />
+          <stop offset="1" stopColor="#DE754B" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <circle cx={cx} cy={moon.y} r="92" fill="url(#kong-glow)" opacity={glow} />
+      <circle cx={cx} cy={moon.y} r={moon.r} fill="#F4ECC2" opacity={top ? 1 : glow * 0.55} />
+      {[
+        [50, 92],
+        [182, 44],
+        [166, 88],
+      ].map(([sx, sy]) => (
+        <circle key={sx} cx={sx} cy={sy} r="1" fill="#F4ECC2" opacity=".45" />
+      ))}
+      <rect x={TOWER.x - 4} y={roof} width={TOWER.w + 8} height="6" fill="#2F333B" />
+      <rect x={TOWER.x} y={roof + 6} width={TOWER.w} height={height} fill="#24272D" />
+      {Array.from({ length: 10 }, (_, f) =>
+        [0, 1, 2, 3].map((c) => (
+          <rect
+            key={`${f}-${c}`}
+            x={TOWER.x + 8 + c * 14}
+            y={winY(f)}
+            width="8"
+            height="6"
+            fill={winY(f) > litBelow ? '#F4ECC2' : '#131417'}
+            opacity={winY(f) > litBelow ? ((f * 3 + c * 5) % 4 === 0 ? 0.35 : 0.85) : 1}
+          />
+        )),
+      )}
+      {top ? <Drummer x={cx} y={roof - jump} l={l} r={r} squash={squash} /> : <Climber y={y} step={step} />}
+      {waves > 0 && (
+        <g stroke="#F4ECC2" strokeWidth="2.5" fill="none" strokeLinecap="round" opacity={waves}>
+          <path d={`M${cx - 54} 36q-8 14 0 28M${cx + 54} 36q8 14 0 28`} />
+          <path d={`M${cx - 63} 29q-11 21 0 42M${cx + 63} 29q11 21 0 42`} opacity=".5" />
+        </g>
+      )}
+    </svg>
+  );
+}
