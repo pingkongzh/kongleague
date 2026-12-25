@@ -612,6 +612,36 @@ function MonthControl({ activeSeason, activeCount, openDisputes, onChanged, onMe
   );
 }
 
+/** Knöpfe wie beim Status; nochmals tippen dreht die Reihenfolge um (ausser beim Namen). */
+function SortBar({ sorts, sort, onSort }) {
+  return (
+    <div className="mt-3 flex items-center gap-1.5 border-t border-[#24272D] pt-3">
+      <span className="mr-1 text-[11px] text-[#8E95A2]">Sortieren</span>
+      {sorts.map(({ key, label }) => {
+        const selected = sort.key === key;
+        return (
+          <button
+            key={key}
+            type="button"
+            aria-pressed={selected}
+            onClick={() => onSort({ key, reversed: key !== 'name' && selected && !sort.reversed })}
+            className={`rounded-full bg-[#14161A] px-2.5 py-1 text-[11px] font-bold ring-1 transition ${
+              selected ? 'text-[#DE754B] ring-[#DE754B]' : 'text-[#9CA3AF] ring-[#2B2F37] hover:text-[#F4ECC2]'
+            }`}
+          >
+            {label}
+            {selected && key !== 'name' && (
+              <span aria-label={sort.reversed ? 'Älteste zuerst' : 'Neueste zuerst'}>
+                {sort.reversed ? ' ↑' : ' ↓'}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export function AdminTab({
   me,
   players,
@@ -626,7 +656,7 @@ export function AdminTab({
   const [message, setMessage] = useState({ tone: '', text: '' });
   const [filter, setFilter] = useState('alle');
   const [query, setQuery] = useState('');
-  const [sort, setSort] = useState('name');
+  const [sort, setSort] = useState({ key: 'name', reversed: false });
   // null = nicht geladen; dann fehlen nur die Angabe und die Sortierung danach
   const [lastOnline, setLastOnline] = useState(null);
   useEffect(() => {
@@ -638,7 +668,7 @@ export function AdminTab({
       current = false;
     };
   }, []);
-  const sorts = MEMBER_SORTS.filter((o) => lastOnline || !['online', 'offline'].includes(o.value));
+  const sorts = MEMBER_SORTS.filter((o) => lastOnline || o.key !== 'online');
   const statusById = Object.fromEntries(players.map((p) => [p.id, memberStatus(p, activeMemberIds)]));
   // Die Zahlen an den Status-Knöpfen zählen nur die Treffer der Suche
   const found = players.filter((p) => matchesMember(p, query));
@@ -720,20 +750,7 @@ export function AdminTab({
             </button>
           ))}
         </div>
-        <label className="mt-3 flex items-center justify-end gap-2 text-[11px] text-[#8E95A2]">
-          Sortieren
-          <select
-            value={sort}
-            onChange={(e) => setSort(e.target.value)}
-            className="rounded-lg border border-[#2B2F37] bg-[#0C0D10] px-2 py-1.5 text-base font-bold text-[#F4ECC2] outline-none focus:border-[#DE754B] sm:text-xs"
-          >
-            {sorts.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <SortBar sorts={sorts} sort={sort} onSort={setSort} />
         {visible.length === 0 && (
           <p className="mt-3 text-xs text-[#8E95A2]">
             {query.trim() ? 'Niemand gefunden.' : 'Niemand mit diesem Status.'}

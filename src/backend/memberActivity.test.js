@@ -8,24 +8,24 @@ describe('sortMembers', () => {
     { id: 'b', nickname: 'ben', createdAt: '2026-12-10T10:00:00Z' },
   ];
   const lastOnline = { a: '2026-12-21T08:00:00Z', c: '2026-12-24T08:00:00+00:00' };
-  const order = (sort) =>
-    sortMembers(players, sort, lastOnline)
+  const order = (key, reversed) =>
+    sortMembers(players, { key, reversed }, lastOnline)
       .map((p) => p.id)
       .join('');
 
   it('sortiert nach Name und Registrierung', () => {
     expect(order('name')).toBe('abc');
-    expect(order('newest')).toBe('acb');
-    expect(order('oldest')).toBe('bca');
+    expect(order('registered')).toBe('acb');
+    expect(order('registered', true)).toBe('bca');
   });
 
   it('sortiert nach zuletzt online, ohne Angabe immer am Schluss', () => {
     expect(order('online')).toBe('cab');
-    expect(order('offline')).toBe('acb');
+    expect(order('online', true)).toBe('acb');
   });
 
   it('lässt die Liste selbst unverändert', () => {
-    sortMembers(players, 'name');
+    sortMembers(players, { key: 'name' });
     expect(players[0].id).toBe('c');
   });
 });
