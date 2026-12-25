@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { CloseButton } from '../components/CloseButton';
 import { groupPreview, loadRunningMonth, previewMonth } from '../backend/groupPreview';
 import { monthPhase } from '../rules/deadlines';
 import { monthName } from './MonthTab';
@@ -171,13 +172,11 @@ export function GroupPreview({ players, activeSeason, onSelectMember }) {
             onClick={(e) => e.stopPropagation()}
             className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-[#24272D] bg-[#181A1E]"
           >
-            <div className="sticky top-0 flex items-center justify-between bg-[#181A1E] py-1 pr-1 pl-4">
+            <div className="sticky top-0 flex items-center justify-between bg-[#181A1E] p-4">
               <h2 id="group-preview-title" className="text-xs font-black tracking-wide text-[#DE754B] uppercase">
                 Gruppen im {monthName(previewMonth(activeSeason))}
               </h2>
-              <button type="button" onClick={close} className="h-11 w-11 text-[#8E95A2]" aria-label="Schliessen">
-                ✕
-              </button>
+              <CloseButton onClick={close} />
             </div>
             <div className="px-4 pb-4">
               <PreviewContent players={players} activeSeason={activeSeason} onSelectMember={onSelectMember} />

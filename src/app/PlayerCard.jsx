@@ -3,6 +3,7 @@ import { supabase } from '../backend/client';
 import { playerStats } from '../backend/playerStats';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { WhatsAppIcon } from '../components/WhatsApp';
+import { CloseButton } from '../components/CloseButton';
 import { buildWhatsAppLink, getContextWhatsAppMessage } from '../lib/whatsapp';
 
 /**
@@ -131,14 +132,7 @@ export function PlayerCard({ player, me, playersById, seasons, activeSeasonId, o
                 </div>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Schliessen"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#202329] text-lg font-bold text-[#D1D5DB] hover:text-[#F4ECC2]"
-            >
-              <CloseIcon className="h-5 w-5" />
-            </button>
+            <CloseButton onClick={onClose} />
           </div>
 
           {/* Nur dieser Teil scrollt: Schliessen und WhatsApp bleiben auch auf kleinen Handys sichtbar */}
@@ -234,23 +228,6 @@ export function PlayerCard({ player, me, playersById, seasons, activeSeasonId, o
   );
 }
 
-/** Gezeichnetes ✕: sitzt anders als das Schriftzeichen auf jedem Handy genau in der Mitte. */
-function CloseIcon({ className }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.5"
-      strokeLinecap="round"
-      className={className}
-      aria-hidden="true"
-    >
-      <path d="M5 5 19 19M19 5 5 19" />
-    </svg>
-  );
-}
-
 /** Lupe am Profilbild: zeigt, dass es sich per Tipp vergrössern lässt. */
 function ZoomIcon({ className }) {
   return (
@@ -300,17 +277,14 @@ function AvatarZoom({ player, onClose }) {
         alt={`Profilbild von ${player.nickname}`}
         className="aspect-square w-full max-w-[min(92vw,80dvh)] rounded-2xl object-cover shadow-2xl"
       />
-      <button
-        type="button"
+      <CloseButton
         onClick={(e) => {
           e.stopPropagation();
           onClose();
         }}
-        aria-label="Grossansicht schliessen"
-        className="absolute top-4 right-4 flex h-10 w-10 items-center justify-center rounded-full bg-[#202329] text-lg font-bold text-[#F4ECC2]"
-      >
-        <CloseIcon className="h-5 w-5" />
-      </button>
+        label="Grossansicht schliessen"
+        className="absolute top-4 right-4"
+      />
     </div>
   );
 }
