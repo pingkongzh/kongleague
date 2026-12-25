@@ -52,7 +52,7 @@ export function matchState(match, { me, season, now = new Date() }) {
 
   if (match.status === 'open') {
     if (isPlayer && beforeLock) {
-      return { ...none, label: 'Offen', tone: 'open', canRecord: true, recordLabel: 'Resultat eintragen' };
+      return { ...none, label: 'Offen', tone: 'open', canRecord: true, recordLabel: 'Resultat' };
     }
     return {
       ...none,
