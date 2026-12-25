@@ -76,9 +76,9 @@ function FaceStack({ players }) {
   );
 }
 
-/** Zeile zum Auf- und Zuklappen: Titel, Gesichter und Anzahl, offen mit allen Namen. note: Satz unter den Leuten. */
-function Group({ title, titleClass = 'text-[#F3F4F6]', players, meId, note, startOpen = false, onSelect }) {
-  const [open, setOpen] = useState(startOpen);
+/** Zeile zum Auf- und Zuklappen: Titel, Gesichter und Anzahl, offen mit allen Namen. note: Satz unter den Leuten. Das eigene Niveau (mine) ist zuerst offen und hat zugeklappt wegen des langen Titels keine Gesichter. */
+function Group({ title, titleClass = 'text-[#F3F4F6]', players, meId, note, mine = false, onSelect }) {
+  const [open, setOpen] = useState(mine);
   const [showAll, setShowAll] = useState(false);
   // Für eine einzige weitere Person lohnt sich der Knopf nicht
   const shown = showAll || players.length <= FIRST_FACES + 1 ? players : players.slice(0, FIRST_FACES);
@@ -90,8 +90,8 @@ function Group({ title, titleClass = 'text-[#F3F4F6]', players, meId, note, star
         onClick={() => setOpen(!open)}
         className="flex min-h-14 w-full items-center gap-3 text-left"
       >
-        <span className={`w-[86px] shrink-0 text-sm font-extrabold ${titleClass}`}>{title}</span>
-        <span className="min-w-0 flex-1">{!open && <FaceStack players={players} />}</span>
+        <span className={`shrink-0 text-sm font-extrabold ${mine ? '' : 'w-[86px]'} ${titleClass}`}>{title}</span>
+        <span className="min-w-0 flex-1">{!open && !mine && <FaceStack players={players} />}</span>
         <span className="text-sm font-bold text-[#8E95A2]">{players.length}</span>
         <ChevronDown
           aria-hidden="true"
@@ -161,11 +161,11 @@ export function MonthPreview({ me, preview, nextMonth, totals, registered, onSel
 
       <Group
         key={preview.myBand}
-        title={levelTitle(LEVEL_BANDS.find((b) => b.id === preview.myBand))}
+        title={`Auf deinem Niveau (${LEVEL_BANDS.find((b) => b.id === preview.myBand).label})`}
         titleClass="text-[#DE754B]"
         players={myLevel}
         note={note}
-        startOpen
+        mine
         {...common}
       />
       {preview.others.map(({ band, players }) => (

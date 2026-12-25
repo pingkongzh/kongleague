@@ -15,7 +15,7 @@ const render = (me, others, newIds) =>
     }),
   );
 
-// Offene und zugeklappte Zeilen samt Anzahl, z. B. ['Niveau C 2 offen', 'Pausiert 1']
+// Offene und zugeklappte Zeilen samt Anzahl, z. B. ['Auf deinem Niveau (C) 2 offen', 'Pausiert 1']
 const rows = (html) =>
   [...html.matchAll(/<button[^>]*aria-expanded="(true|false)".*?<\/button>/g)].map(([row, open]) => {
     const [title, count] = [...row.matchAll(/<span class="[^"]*font-(?:extrabold|bold)[^"]*text-[^"]*">([^<]+)</g)]
@@ -31,7 +31,7 @@ describe('Monatsvorschau nach Niveau', () => {
       person('Noa', 'D2'),
       person('Rita', 'B14', 'paused'),
     ]);
-    expect(rows(html)).toEqual(['Niveau C 2 offen', 'Niveau D 1', 'Pausiert 1']);
+    expect(rows(html)).toEqual(['Auf deinem Niveau (C) 2 offen', 'Niveau D 1', 'Pausiert 1']);
     expect(html).toContain('>Du<');
     expect(html).toContain('>Kim<');
     expect(html).not.toContain('>Noa<');
@@ -39,7 +39,7 @@ describe('Monatsvorschau nach Niveau', () => {
   });
   it('wer pausiert, zählt auf dem eigenen Niveau nicht mit', () => {
     const html = render(person('Mika', 'C8', 'paused'), [person('Kim', 'C6')]);
-    expect(rows(html)).toEqual(['Niveau C 1 offen', 'Pausiert 1']);
+    expect(rows(html)).toEqual(['Auf deinem Niveau (C) 1 offen', 'Pausiert 1']);
     expect(html).not.toContain('>Du<');
   });
   it('zeigt zuerst zwei Reihen, für nur eine weitere Person keinen Knopf', () => {
