@@ -21,7 +21,7 @@ const entered = (extra = {}) => ({
 
 describe('Was ein Mitglied mit einer Partie tun darf', () => {
   it('offene eigene Partie: eintragen', () => {
-    expect(matchState(base, { me, season, now })).toMatchObject({ canRecord: true, recordLabel: 'Resultat eintragen' });
+    expect(matchState(base, { me, season, now })).toMatchObject({ canRecord: true, recordLabel: 'Resultat' });
   });
 
   it('fremde offene Partie: nichts', () => {
