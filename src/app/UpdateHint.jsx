@@ -1,4 +1,5 @@
 import { useAppUpdate } from './appUpdate';
+import { CloseIcon } from '../components/CloseButton';
 
 /** Kleiner Hinweis auf eine neue App-Version. Oben, wenn unten gerade ein Fenster offen ist. */
 export function UpdateHint() {
@@ -33,7 +34,7 @@ export function UpdateHint() {
           aria-label="Später aktualisieren"
           className="shrink-0 px-2 py-2 text-sm font-bold text-[#8E95A2]"
         >
-          ✕
+          <CloseIcon className="h-4 w-4" />
         </button>
       </div>
     </div>

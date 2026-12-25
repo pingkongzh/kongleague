@@ -3,6 +3,7 @@ import { ChevronRight } from 'lucide-react';
 import { updateOwnProfile } from '../backend/actions';
 import { logout } from '../backend/auth';
 import { formatPhone } from '../lib/phone';
+import { CloseButton } from '../components/CloseButton';
 import { AvatarPicker } from './AvatarPicker';
 import { ChangePinForm } from './ChangePinForm';
 import { Button, Label, Notice, TextInput } from './ui';
@@ -32,9 +33,7 @@ export function ProfileModal({ me, onClose, onSaved, onOpenCard }) {
       <div className="max-h-[90vh] w-full max-w-md space-y-4 overflow-y-auto rounded-2xl border border-[#DE754B]/45 bg-[#181A1E] p-4">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-black text-[#F4ECC2]">Mein Profil</h2>
-          <button type="button" onClick={onClose} className="text-[#8E95A2]" aria-label="Schliessen">
-            ✕
-          </button>
+          <CloseButton onClick={onClose} />
         </div>
 
         <AvatarPicker
