@@ -11,6 +11,7 @@ import { WhatsAppActionButton } from '../components/WhatsApp';
 import { formatPhone, toE164 } from '../lib/phone';
 import { STT_LEVEL_OPTIONS } from '../lib/constants';
 import { GroupPreview } from './GroupPreview';
+import { RequiredGames } from './RequiredGames';
 import { Button, Card, Notice, Select, TextInput } from './ui';
 
 function MemberRow({ player, status, lastOnline, isMe, onChanged, onMessage, onSelectMember }) {
@@ -698,7 +699,16 @@ export function AdminTab({
         onMessage={setMessage}
       />
 
-      <GroupPreview players={players} activeSeason={activeSeason} onSelectMember={onSelectMember} />
+      <div className="flex flex-wrap justify-end gap-2">
+        <RequiredGames
+          me={me}
+          players={players}
+          activeSeason={activeSeason}
+          lastOnline={lastOnline}
+          onSelectMember={onSelectMember}
+        />
+        <GroupPreview players={players} activeSeason={activeSeason} onSelectMember={onSelectMember} />
+      </div>
 
       <DisputedMatches
         disputed={disputedMatches}
