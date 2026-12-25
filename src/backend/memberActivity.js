@@ -2,11 +2,9 @@
 import { supabase } from './client';
 
 export const MEMBER_SORTS = [
-  { value: 'name', label: 'Name' },
-  { value: 'online', label: 'Zuletzt online' },
-  { value: 'offline', label: 'Lange nicht online' },
-  { value: 'newest', label: 'Neu registriert' },
-  { value: 'oldest', label: 'Zuerst registriert' },
+  { key: 'name', label: 'Name' },
+  { key: 'online', label: 'Online' },
+  { key: 'registered', label: 'Registriert' },
 ];
 
 /** Zeitpunkt der letzten Aktivität je Mitglied. Der Server gibt sie nur Admins. */
@@ -16,13 +14,15 @@ export async function loadLastOnline() {
   return Object.fromEntries(data.map((row) => [row.profile_id, row.last_online_at]));
 }
 
-/** Sortierte Kopie. Wer keine Angabe hat, steht immer am Schluss; bei Gleichstand zählt der Name. */
-export function sortMembers(players, sort, lastOnline = {}) {
+/**
+ * Sortierte Kopie: nach Name von A bis Z, sonst das Neueste zuerst (umgekehrt mit reversed).
+ * Wer keine Angabe hat, steht immer am Schluss; bei Gleichstand zählt der Name.
+ */
+export function sortMembers(players, { key, reversed = false }, lastOnline = {}) {
   const byName = (a, b) => a.nickname.localeCompare(b.nickname, 'de');
-  if (sort === 'name') return [...players].sort(byName);
-  const online = sort === 'online' || sort === 'offline';
-  const direction = sort === 'online' || sort === 'newest' ? -1 : 1;
-  const time = (p) => Date.parse(online ? lastOnline[p.id] : p.createdAt);
+  if (key === 'name') return [...players].sort(byName);
+  const direction = reversed ? 1 : -1;
+  const time = (p) => Date.parse(key === 'online' ? lastOnline[p.id] : p.createdAt);
   return [...players].sort((a, b) => {
     const [x, y] = [time(a), time(b)];
     if (Number.isNaN(x) || Number.isNaN(y)) return Number.isNaN(x) - Number.isNaN(y) || byName(a, b);
