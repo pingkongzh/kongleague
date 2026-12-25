@@ -181,6 +181,7 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
       />
 
       <MonthPreview
+        me={me}
         preview={preview}
         nextMonth={nextMonth}
         totals={totals}

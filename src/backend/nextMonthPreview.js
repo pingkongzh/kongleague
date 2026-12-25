@@ -2,7 +2,7 @@
 // Ziel: Unentschlossene sehen, ob Gegner in ihrer Stärke mitspielen.
 
 export const LEVEL_BANDS = [
-  { id: 'AB', label: 'A und B' }, // zusammen, weil es davon nur wenige gibt
+  { id: 'AB', label: 'A/B' }, // zusammen, weil es davon nur wenige gibt
   { id: 'C', label: 'C' },
   { id: 'D', label: 'D' },
   { id: 'Hobby', label: 'Hobby' },
@@ -56,7 +56,6 @@ export function nextMonthPreview(players, me, statusOf = (p) => p.status, newIds
   const others = registered.filter((p) => p.id !== me.id);
   return {
     total: registered.length,
-    newIds,
     newcomers: registered.filter((p) => newIds.has(p.id)).sort(byStrength), // inkl. mir
     myBand,
     sameLevel: others.filter((p) => levelBand(p.sttClass) === myBand).sort(byStrength),

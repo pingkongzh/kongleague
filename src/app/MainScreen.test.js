@@ -84,7 +84,7 @@ describe('Stand für den nächsten Monat in „Meine Spiele“', () => {
     expect(st()).toEqual({
       registered: true,
       title: 'Du bist im Februar angemeldet',
-      detail: '45 Leute dabei, 19 auf deinem Niveau',
+      detail: '45 Leute dabei, 20 auf deinem Niveau',
       note: null,
       action: 'Ansehen',
     }));
@@ -98,7 +98,7 @@ describe('Stand für den nächsten Monat in „Meine Spiele“', () => {
   });
   it('nach dem Anmeldeschluss: Anmeldung geschlossen, nur noch ansehen', () => {
     expect(st({ phase: 'rosterFrozen' })).toMatchObject({
-      detail: '45 Leute dabei, 19 auf deinem Niveau',
+      detail: '45 Leute dabei, 20 auf deinem Niveau',
       note: 'Anmeldung geschlossen',
       action: 'Ansehen',
     });
@@ -111,6 +111,7 @@ describe('Stand für den nächsten Monat in „Meine Spiele“', () => {
   });
   it('allein auf dem eigenen Niveau, andere Niveaus sind dabei', () => {
     expect(st({ sameLevel: 0 }).detail).toBe('45 Leute dabei, auf deinem Niveau nur du');
+    expect(st({ status: 'paused' }).detail).toBe('45 Leute dabei, 19 auf deinem Niveau');
     expect(st({ status: 'paused', sameLevel: 0 }).detail).toBe('45 Leute dabei, niemand auf deinem Niveau');
   });
   it('ausgeschlossen: keine Zeile', () => expect(st({ status: 'excluded' })).toBeNull());
