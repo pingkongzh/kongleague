@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { uploadOwnAvatar } from '../backend/avatar';
 import { PlayerAvatar } from '../components/PlayerAvatar';
+import { ZoomableAvatar } from './AvatarZoom';
 import { useHoldUpdate } from './appUpdate';
 import { Button, Notice } from './ui';
 
@@ -47,7 +48,9 @@ export function AvatarPicker({ me, onDone, label = 'Bild auswählen' }) {
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-3">
-        {preview ? (
+        {me.avatarUrl ? (
+          <ZoomableAvatar player={preview ? { ...me, avatarUrl: preview } : me} ringClass="ring-[#181A1E]" />
+        ) : preview ? (
           <img src={preview} alt="Vorschau" className="h-16 w-16 rounded-full object-cover ring-1 ring-[#DE754B]/55" />
         ) : (
           <PlayerAvatar player={me} sizeClass="h-16 w-16 text-lg" />
