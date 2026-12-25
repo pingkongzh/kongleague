@@ -24,7 +24,7 @@ export function LeagueMatchesTab({
   onDispute,
   // Optional (neue App): false, sobald keine Resultate mehr möglich sind, dann ohne „WhatsApp Termin“
   canArrange = true,
-  // Optional (neue App): pro Spieler nur Nickname und Level, Namen öffnen das Profil
+  // Optional (neue App): pro Spieler nur Nickname und Level, Namen öffnen das Profil, WhatsApp orange statt grün
   compactPlayers = false,
   onSelectMember,
   // Optional (neue App): eigener Titel, z. B. „Deine Spiele im Januar“; dann nur die
@@ -230,6 +230,7 @@ export function LeagueMatchesTab({
                         phone={opponent.phone}
                         message={waText}
                         label="WhatsApp Termin"
+                        tone={compactPlayers ? 'outline' : 'green'}
                       />
                       {isEndOfMonthReminderWindow && (
                         <a

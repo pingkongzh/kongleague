@@ -3,6 +3,7 @@ import { supabase } from '../backend/client';
 import { playerStats } from '../backend/playerStats';
 import { WhatsAppIcon } from '../components/WhatsApp';
 import { CloseButton } from '../components/CloseButton';
+import { RecentGames } from './RecentGames';
 import { ZoomableAvatar } from './AvatarZoom';
 import { buildWhatsAppLink, getContextWhatsAppMessage } from '../lib/whatsapp';
 
@@ -10,7 +11,7 @@ import { buildWhatsAppLink, getContextWhatsAppMessage } from '../lib/whatsapp';
  * Spielerkarte: Liga, Klassierung, Siegquote und Duell über alle Monate,
  * letzte Liga-Spiele, dazu die gemeinsame Partie im laufenden Monat.
  */
-export function PlayerCard({ player, me, playersById, seasons, activeSeasonId, onClose }) {
+export function PlayerCard({ player, me, playersById, seasons, activeSeasonId, onClose, onSelectPlayer }) {
   const [matches, setMatches] = useState(null);
   const [leagueName, setLeagueName] = useState(null);
   const [myLeagueName, setMyLeagueName] = useState(null);
@@ -134,31 +135,7 @@ export function PlayerCard({ player, me, playersById, seasons, activeSeasonId, o
                 )}
               </div>
 
-              <div className="space-y-1.5 rounded-xl border border-[#DE754B]/25 bg-[#0F1114] p-3">
-                <div className="text-[10px] font-black tracking-wider text-[#DE754B] uppercase">Letzte Liga-Spiele</div>
-                {stats.recent.length === 0 ? (
-                  <p className="text-[11px] text-[#8E95A2]">Noch keine Spiele.</p>
-                ) : (
-                  <ul className="space-y-1">
-                    {stats.recent.map((g) => (
-                      <li key={g.id} className="flex items-center justify-between gap-2 text-[11px]">
-                        <span className="min-w-0 truncate text-[#D1D5DB]">
-                          vs.{' '}
-                          <strong className="text-[#F3F4F6]">{playersById[g.opponentId]?.nickname || 'Spieler'}</strong>
-                          <span className="ml-1 text-[10px] text-[#6B7280]">{g.seasonLabel}</span>
-                        </span>
-                        <span
-                          className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-black ${
-                            g.won ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300'
-                          }`}
-                        >
-                          {g.won ? 'Sieg' : 'Niederlage'} · {g.score}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
+              <RecentGames games={stats.recent} playersById={playersById} onSelectPlayer={onSelectPlayer} />
             </>
           )}
         </div>
@@ -174,9 +151,9 @@ export function PlayerCard({ player, me, playersById, seasons, activeSeasonId, o
             )}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#1F3A2E] py-2.5 text-xs font-bold text-emerald-300 ring-1 ring-[#25D366]/35 transition hover:bg-[#27493A]"
+            className="flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#DE754B] py-2.5 text-xs font-bold text-[#060708] transition hover:bg-[#E8875F]"
           >
-            <WhatsAppIcon className="h-4 w-4 text-[#25D366]" />
+            <WhatsAppIcon className="h-4 w-4" />
             <span>WhatsApp</span>
           </a>
         )}

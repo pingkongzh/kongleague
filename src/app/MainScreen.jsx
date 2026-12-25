@@ -441,12 +441,14 @@ export function MainScreen({ data }) {
       {/* Nach dem Profil, damit die eigene Karte darüber liegt */}
       {memberId && playersById[memberId] && (
         <PlayerCard
+          key={memberId}
           player={playersById[memberId]}
           me={me}
           playersById={playersById}
           seasons={seasons}
           activeSeasonId={activeSeason?.id || null}
           onClose={() => setMemberId(null)}
+          onSelectPlayer={setMemberId}
         />
       )}
       {showInfo && <RulesModal onClose={() => setShowInfo(false)} />}
