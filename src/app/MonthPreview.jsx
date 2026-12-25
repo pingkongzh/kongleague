@@ -6,11 +6,11 @@ import { LEVEL_BANDS } from '../backend/nextMonthPreview';
 const lastDay = new Intl.DateTimeFormat('de-CH', { timeZone: 'Europe/Zurich', day: 'numeric', month: 'long' });
 const monthOnly = new Intl.DateTimeFormat('de-CH', { timeZone: 'Europe/Zurich', month: 'long' });
 
+/** Tag und Monat, z. B. „20. Januar“ */
+export const formatDay = (date) => lastDay.format(date);
+
 /** Letzter Tag und Uhrzeit, z. B. „31. Januar, 22:00“ */
 export const formatLock = (resultLock) => `${lastDay.format(resultLock)}, 22:00`;
-
-// Für Angemeldete, die (auf ihrem Niveau oder insgesamt) noch allein sind
-const ONLY_YOU = 'Bisher bist nur du dabei.';
 
 /** Wie viele im nächsten Monat mitspielen, in einer Zeile, mich mitgezählt. sameLevel ist die Zahl ohne mich. */
 function countText({ registered, total, sameLevel }) {
@@ -136,7 +136,10 @@ export function MonthPreview({ me, preview, nextMonth, totals, registered, onSel
   const newcomers = preview.total > 1 ? preview.newcomers : [];
   const myLevel = registered ? [me, ...preview.sameLevel] : preview.sameLevel;
   let note = null;
-  if (preview.sameLevel.length === 0) note = registered ? ONLY_YOU : 'Noch niemand dabei.';
+  if (preview.sameLevel.length === 0) {
+    if (!registered) note = 'Noch niemand dabei.';
+    else note = preview.total === 1 ? 'Bisher bist nur du dabei.' : 'Hier bist bisher nur du.';
+  }
   const common = { meId: me.id, onSelect: onSelectMember };
   return (
     <section className="rounded-2xl border border-[#24272D] bg-[#181A1E] p-4">

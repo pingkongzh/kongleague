@@ -32,9 +32,13 @@ describe('Vorschau für den nächsten Monat', () => {
   it('Pausierte und im laufenden Monat Gesperrte zusammen, stärkste zuerst', () => {
     expect(ids(v.paused)).toEqual(['ich', 'zizou']);
   });
-  it('auf meinem Niveau: andere Angemeldete, stärkste zuerst', () => {
+  it('auf meinem Niveau: andere Angemeldete, ähnlichste Klassierung zuerst', () => {
     expect(v.myBand).toBe('AB');
-    expect(ids(v.sameLevel)).toEqual(['spony', 'soc', 'helo']);
+    expect(ids(v.sameLevel)).toEqual(['soc', 'helo', 'spony']);
+    // Bei gleichem Abstand die stärkere Person zuerst
+    const c = (sttClass) => p(sttClass, sttClass);
+    const w = nextMonthPreview([c('C6'), c('C7'), c('C9'), c('C10')], p('ich', 'C8'));
+    expect(ids(w.sameLevel)).toEqual(['C9', 'C7', 'C10', 'C6']);
   });
   it('übrige Niveaus von stark nach schwach, leere Gruppen weggelassen', () => {
     expect(v.others.map((g) => [g.band.id, ids(g.players)])).toEqual([

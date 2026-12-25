@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { planNextMonth } from '../rules/rollover';
-import { countdownText, newLeagueTier, startOutlook, timeUntil } from './monthStart';
+import { countdownText, daysUntil, newLeagueTier, startOutlook, timeUntil } from './monthStart';
 
 const at = (iso) => new Date(iso);
 const LEVELS = ['Hobby', 'D2', 'C8', 'B12', 'D4', 'C6'];
@@ -81,4 +81,10 @@ describe('Countdown', () => {
     expect(text('2027-04-01T00:10:00+02:00')).toBe('bald geht es los');
     expect(countdownText(1)).toBe('noch 1 Tag');
   });
+});
+
+it('daysUntil zählt Kalendertage in Schweizer Zeit', () => {
+  const from = at('2027-02-20T00:00:00+01:00');
+  expect(daysUntil(from, at('2027-02-12T09:00:00+01:00'))).toBe(8);
+  expect(daysUntil(from, at('2027-02-19T23:59:00+01:00'))).toBe(1);
 });

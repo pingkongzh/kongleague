@@ -15,6 +15,9 @@ function dayNumber(date) {
   return Date.UTC(p.year, p.month - 1, p.day) / DAY_MS;
 }
 
+/** Kalendertage bis zu einem Zeitpunkt, 0 am selben Tag. */
+export const daysUntil = (date, now) => dayNumber(date) - dayNumber(now);
+
 /** Nummer des ersten Tags eines Liga-Monats ('2027-01-01'). */
 function firstDay(month) {
   const [year, m] = month.split('-').map(Number);

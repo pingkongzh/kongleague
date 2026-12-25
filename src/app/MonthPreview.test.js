@@ -49,7 +49,7 @@ describe('Monatsvorschau nach Niveau', () => {
   });
   it('angemeldet und allein: keine Frage', () => {
     expect(render(person('Mika', 'C8'), [])).toContain('Bisher bist nur du dabei.');
-    expect(render(person('Mika', 'C8'), [person('Noa', 'D2')])).toContain('Bisher bist nur du dabei.');
+    expect(render(person('Mika', 'C8'), [person('Noa', 'D2')])).toContain('Hier bist bisher nur du.');
   });
   it('Neue stehen nur zuunterst, auch wenn ihr Niveau zugeklappt ist', () => {
     const others = [person('Kim', 'C6'), person('Noa', 'D2'), person('Rita', 'B14', 'paused')];

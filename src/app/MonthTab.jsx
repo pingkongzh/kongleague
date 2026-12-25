@@ -7,6 +7,7 @@ import { StartOutlook } from './StartOutlook';
 import { Card, Notice } from './ui';
 import { ParticipationConfirm } from './ParticipationConfirm';
 import { MonthPreview, formatLock } from './MonthPreview';
+import { OutlookTeaser } from './OutlookTeaser';
 import { OwnOutlook } from './OwnOutlook';
 import { nextMonthPreview } from '../backend/nextMonthPreview';
 import { leagueTotals, ownOutlook } from '../backend/ownOutlook';
@@ -179,6 +180,10 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
         resultLock={season?.deadlines.resultLock}
         onSelectMember={onSelectMember}
       />
+
+      {season && phase === 'open' && !paused && (
+        <OutlookTeaser month={nextMonth} from={season.deadlines.planningFrom} now={now} />
+      )}
 
       <MonthPreview
         me={me}
