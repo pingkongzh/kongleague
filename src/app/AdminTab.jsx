@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { adminUpdateProfile, resetResult, setExcluded, triggerRollover, undoLastRollover } from '../backend/actions';
 import { backendConfig } from '../backend/config';
 import { resetPin } from '../backend/auth';
@@ -6,13 +6,14 @@ import { adminRemoveAvatar } from '../backend/avatar';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { MEMBER_STATUS, memberStatus } from '../backend/memberStatus';
 import { matchesMember } from '../backend/memberSearch';
+import { MEMBER_SORTS, formatDay, lastOnlineText, loadLastOnline, sortMembers } from '../backend/memberActivity';
 import { WhatsAppActionButton } from '../components/WhatsApp';
 import { formatPhone, toE164 } from '../lib/phone';
 import { STT_LEVEL_OPTIONS } from '../lib/constants';
 import { GroupPreview } from './GroupPreview';
 import { Button, Card, Notice, Select, TextInput } from './ui';
 
-function MemberRow({ player, status, isMe, onChanged, onMessage, onSelectMember }) {
+function MemberRow({ player, status, lastOnline, isMe, onChanged, onMessage, onSelectMember }) {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(player.nickname);
   const [nameError, setNameError] = useState('');
@@ -96,6 +97,14 @@ function MemberRow({ player, status, isMe, onChanged, onMessage, onSelectMember 
           </div>
           <div className="text-[11px] text-[#8E95A2]">
             {formatPhone(player.phone)} · {player.sttClass}
+          </div>
+          <div className="text-[11px] text-[#8E95A2]">
+            Registriert {formatDay(player.createdAt)}
+            {lastOnline !== undefined && (
+              <>
+                {' · '}Online <span className="text-[#F4ECC2]">{lastOnlineText(lastOnline)}</span>
+              </>
+            )}
           </div>
         </div>
         <button
@@ -617,6 +626,19 @@ export function AdminTab({
   const [message, setMessage] = useState({ tone: '', text: '' });
   const [filter, setFilter] = useState('alle');
   const [query, setQuery] = useState('');
+  const [sort, setSort] = useState('name');
+  // null = nicht geladen; dann fehlen nur die Angabe und die Sortierung danach
+  const [lastOnline, setLastOnline] = useState(null);
+  useEffect(() => {
+    let current = true;
+    loadLastOnline()
+      .then((result) => current && setLastOnline(result))
+      .catch((error) => console.error('Zuletzt online nicht geladen:', error.message));
+    return () => {
+      current = false;
+    };
+  }, []);
+  const sorts = MEMBER_SORTS.filter((o) => lastOnline || !['online', 'offline'].includes(o.value));
   const statusById = Object.fromEntries(players.map((p) => [p.id, memberStatus(p, activeMemberIds)]));
   // Die Zahlen an den Status-Knöpfen zählen nur die Treffer der Suche
   const found = players.filter((p) => matchesMember(p, query));
@@ -627,7 +649,11 @@ export function AdminTab({
     }),
     {},
   );
-  const visible = filter === 'alle' ? found : found.filter((p) => statusById[p.id] === filter);
+  const visible = sortMembers(
+    filter === 'alle' ? found : found.filter((p) => statusById[p.id] === filter),
+    sort,
+    lastOnline || {},
+  );
   const activeCount = players.filter((p) => p.status === 'active').length;
 
   return (
@@ -694,6 +720,20 @@ export function AdminTab({
             </button>
           ))}
         </div>
+        <label className="mt-3 flex items-center justify-end gap-2 text-[11px] text-[#8E95A2]">
+          Sortieren
+          <select
+            value={sort}
+            onChange={(e) => setSort(e.target.value)}
+            className="rounded-lg border border-[#2B2F37] bg-[#0C0D10] px-2 py-1.5 text-base font-bold text-[#F4ECC2] outline-none focus:border-[#DE754B] sm:text-xs"
+          >
+            {sorts.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </label>
         {visible.length === 0 && (
           <p className="mt-3 text-xs text-[#8E95A2]">
             {query.trim() ? 'Niemand gefunden.' : 'Niemand mit diesem Status.'}
@@ -706,6 +746,7 @@ export function AdminTab({
               key={p.id}
               player={p}
               status={statusById[p.id]}
+              lastOnline={lastOnline ? (lastOnline[p.id] ?? null) : undefined}
               onSelectMember={onSelectMember}
               isMe={p.id === me.id}
               onChanged={onChanged}
