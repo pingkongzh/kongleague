@@ -3,8 +3,11 @@ import { createPortal } from 'react-dom';
 import { CloseButton } from '../components/CloseButton';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 
-/** Rundes Profilbild mit Lupe, das sich per Tipp vergrössert. Ohne Foto bleiben die Initialen, ohne Tipp. */
-export function ZoomableAvatar({ player, ringClass }) {
+/**
+ * Rundes Profilbild mit Lupe, das sich per Tipp vergrössert. Ohne Foto bleiben die Initialen, ohne Tipp.
+ * `showIcon={false}` lässt die Lupe weg, wenn an ihrer Stelle schon etwas anderes sitzt.
+ */
+export function ZoomableAvatar({ player, ringClass, sizeClass = 'h-16 w-16 text-lg', showIcon = true }) {
   const [zoom, setZoom] = useState(false);
 
   // Grossansicht mit eigenem Verlaufseintrag: die Zurück-Geste schliesst nur das Bild
@@ -23,7 +26,7 @@ export function ZoomableAvatar({ player, ringClass }) {
     else setZoom(false);
   };
 
-  const avatar = <PlayerAvatar player={player} sizeClass="h-16 w-16 text-lg" />;
+  const avatar = <PlayerAvatar player={player} sizeClass={sizeClass} />;
   if (!player.avatarUrl) return avatar;
   return (
     <>
@@ -34,11 +37,13 @@ export function ZoomableAvatar({ player, ringClass }) {
         className="relative shrink-0 rounded-full"
       >
         {avatar}
-        <span
-          className={`absolute -right-1 -bottom-1 flex h-6 w-6 items-center justify-center rounded-full bg-[#202329] text-[#F4ECC2] ring-2 ${ringClass}`}
-        >
-          <ZoomIcon className="h-3.5 w-3.5" />
-        </span>
+        {showIcon && (
+          <span
+            className={`absolute -right-1 -bottom-1 flex h-6 w-6 items-center justify-center rounded-full bg-[#202329] text-[#F4ECC2] ring-2 ${ringClass}`}
+          >
+            <ZoomIcon className="h-3.5 w-3.5" />
+          </span>
+        )}
       </button>
       {zoom && createPortal(<AvatarZoom player={player} onClose={closeZoom} />, document.body)}
     </>
