@@ -51,15 +51,25 @@ describe('Monatsvorschau nach Niveau', () => {
     expect(render(person('Mika', 'C8'), [])).toContain('Bisher bist nur du dabei.');
     expect(render(person('Mika', 'C8'), [person('Noa', 'D2')])).toContain('Hier bist bisher nur du.');
   });
-  it('Neue stehen nur zuunterst, auch wenn ihr Niveau zugeklappt ist', () => {
+  it('Neue stehen nur in ihrer eigenen Box, auch wenn ihr Niveau zugeklappt ist', () => {
     const others = [person('Kim', 'C6'), person('Noa', 'D2'), person('Rita', 'B14', 'paused')];
     const html = render(person('Mika', 'C8'), others, new Set(['Kim', 'Noa', 'Rita']));
-    const [before, box] = html.split('Neu mit dabei');
+    const [before, box] = html.split('Neu im Februar dabei');
     expect(before).not.toMatch(/neu/i);
     expect(box).toContain('>Kim<');
     expect(box).toContain('>Noa<');
     expect(box).not.toContain('>Rita<');
     expect(render(person('Mika', 'C8'), others)).not.toMatch(/neu/i);
+  });
+  it('ab vier Neuen lässt sich die Reihe wischen', () => {
+    const others = ['Kim', 'Noa', 'Ivo', 'Sam'].map((n) => person(n, 'D2'));
+    const withNew = (n) => render(person('Mika', 'C8'), others, new Set(others.slice(0, n).map((p) => p.id)));
+    expect(withNew(3)).not.toContain('overflow-x-auto');
+    expect(withNew(4)).toContain('overflow-x-auto');
+  });
+  it('Pausierte stehen in der letzten Box, nach den Neuen', () => {
+    const html = render(person('Mika', 'C8'), [person('Kim', 'C6'), person('Rita', 'B14', 'paused')], new Set(['Kim']));
+    expect(html.split('</section>').at(-2)).toContain('Pausiert');
   });
   it('nicht angemeldet und niemand auf dem Niveau', () =>
     expect(render(person('Mika', 'C8', 'paused'), [person('Noa', 'D2')])).toContain('Noch niemand dabei.'));
