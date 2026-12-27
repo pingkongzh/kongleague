@@ -75,6 +75,33 @@ export const isValidPin = (pin: unknown): pin is string => typeof pin === 'strin
  * damit niemand die Anmeldung an der Login-Sperre vorbei direkt angreifen kann.
  */
 export async function authEmail(userId: string): Promise<string> {
+  return `${(await hmacHex(userId)).slice(0, 32)}@users.kongleague.invalid`;
+}
+
+/** Internet-Anschluss der Anfrage als HMAC, damit nirgends eine IP-Adresse gespeichert wird. */
+export async function requestSource(req: Request): Promise<string | null> {
+  const ip = clientIp(req.headers);
+  return ip && (await hmacHex(`ip:${ip}`));
+}
+
+/**
+ * IP-Adresse des Geräts. `cf-connecting-ip` setzt Cloudflare vor Supabase. In `x-forwarded-for` kann der Absender
+ * selbst Werte voranstellen, darum zählt dort nur der letzte. Bei IPv6 zählt das Netz (/64), weil ein einzelner
+ * Anschluss darin beliebig viele Adressen hat.
+ */
+export function clientIp(headers: Headers): string | null {
+  const ip = (headers.get('cf-connecting-ip') ?? headers.get('x-forwarded-for')?.split(',').at(-1) ?? '')
+    .trim()
+    .toLowerCase();
+  if (!ip.includes(':') || ip.includes('.')) return ip || null;
+  const [head, tail] = ip.split('::');
+  const start = head ? head.split(':') : [];
+  const end = tail ? tail.split(':') : [];
+  const groups = tail === undefined ? start : [...start, ...Array(8 - start.length - end.length).fill('0'), ...end];
+  return groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, '')).join(':');
+}
+
+async function hmacHex(value: string): Promise<string> {
   const key = await crypto.subtle.importKey(
     'raw',
     new TextEncoder().encode(env('AUTH_PEPPER')),
@@ -82,9 +109,8 @@ export async function authEmail(userId: string): Promise<string> {
     false,
     ['sign']
   );
-  const signature = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(userId));
-  const hex = [...new Uint8Array(signature)].map((b) => b.toString(16).padStart(2, '0')).join('');
-  return `${hex.slice(0, 32)}@users.kongleague.invalid`;
+  const signature = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(value));
+  return [...new Uint8Array(signature)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 /** Vergleich in konstanter Zeit, damit die Antwortzeit nichts über den Club-Code verrät. */

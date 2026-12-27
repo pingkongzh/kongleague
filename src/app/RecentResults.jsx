@@ -26,12 +26,13 @@ export function timeAgo(date, now = new Date()) {
   return days === 1 ? 'gestern' : `vor ${days} Tagen`;
 }
 
+/** Name, unterstrichen wie überall, wo ein Tipp die Spielerkarte öffnet. */
 function Name({ player, won, alignRight, onSelect }) {
   return (
     <button
       type="button"
       onClick={() => player && onSelect?.(player.id)}
-      className={`min-w-0 truncate py-2.5 ${alignRight ? 'text-right' : 'text-left'} ${
+      className={`min-w-0 truncate py-2.5 underline decoration-[#DE754B]/45 underline-offset-2 ${alignRight ? 'text-right' : 'text-left'} ${
         won ? 'font-extrabold text-[#F3F4F6]' : 'font-medium text-[#9CA3AF]'
       }`}
     >
@@ -86,7 +87,7 @@ export function OwnResults({ season, me, playersById, describeMatch, onRecord, o
                     <button
                       type="button"
                       onClick={() => onDispute(m)}
-                      className="rounded-lg bg-amber-500/15 px-3 py-2 text-[11px] leading-none font-black text-amber-300 ring-1 ring-amber-500/40"
+                      className="rounded-lg bg-[#252830] px-3 py-2 text-[11px] leading-none font-black text-[#D1D5DB]"
                     >
                       Anfechten
                     </button>

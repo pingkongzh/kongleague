@@ -13,12 +13,26 @@ export function WhatsAppIcon({ className = 'h-3.5 w-3.5' }) {
   );
 }
 
+// Farben: grün in der alten Version; die neue App nimmt orange, voll oder nur Zeichen und Rand (wie „Support“)
+const TONES = {
+  green: {
+    button: 'bg-[#1F3A2E] text-[#25D366] ring-1 ring-[#25D366]/35 hover:bg-[#27493A] hover:text-emerald-200',
+    label: 'text-emerald-300',
+  },
+  orange: { button: 'bg-[#DE754B] text-[#060708] hover:bg-[#E8875F]', label: '' },
+  outline: {
+    button: 'bg-[#14161A] text-[#DE754B] ring-1 ring-[#DE754B]/50 hover:bg-[#291711]',
+    label: 'text-[#F4ECC2]',
+  },
+};
+
 export function WhatsAppActionButton({
   phone,
   message,
   label = 'WhatsApp',
   compact = false,
   title,
+  tone = 'green',
 }) {
   return (
     <a
@@ -26,12 +40,12 @@ export function WhatsAppActionButton({
       target="_blank"
       rel="noopener noreferrer"
       title={title || message}
-      className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#1F3A2E] font-bold text-[#25D366] ring-1 ring-[#25D366]/35 transition hover:bg-[#27493A] hover:text-emerald-200 ${
+      className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg font-bold transition ${TONES[tone].button} ${
         compact ? 'px-2 py-1 text-[10px]' : 'px-2.5 py-1.5 text-[11px]'
       }`}
     >
       <WhatsAppIcon className={compact ? 'h-3.5 w-3.5' : 'h-4 w-4'} />
-      {label && <span className="text-emerald-300">{label}</span>}
+      {label && <span className={TONES[tone].label}>{label}</span>}
     </a>
   );
 }

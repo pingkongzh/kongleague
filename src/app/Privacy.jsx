@@ -1,7 +1,8 @@
-// Datenschutzhinweis: kurz bei der Registrierung, ausführlich in der Infobox
-// und als eigenes Fenster (Link „Datenschutz“ bei der Registrierung).
+// Datenschutzhinweis: kurz bei der Registrierung, ausführlich im Fenster
+// hinter dem Link „Datenschutz“ dort.
 
 import { SUPPORT_PHONE } from '../components/SupportButton';
+import { CloseButton } from '../components/CloseButton';
 import { formatPhone } from '../lib/phone';
 
 const BLOCKS = [
@@ -16,6 +17,7 @@ const BLOCKS = [
       'Nickname, Level und Profilbild',
       'Deine Teilnahme (angemeldet, pausiert, gesperrt), deine Ligen, Partien und Resultate',
       'Fehlversuche beim Anmelden, für die Sperre nach 5 falschen PINs',
+      'Falsche Club-Codes pro Internet-Anschluss, verschlüsselt und nur vorübergehend, für die Sperre nach 5 falschen Codes',
     ],
   },
   {
@@ -40,8 +42,8 @@ const BLOCKS = [
   },
 ];
 
-/** Der ganze Hinweis, ohne Rahmen – für die Infobox und das Fenster. */
-export function PrivacyContent() {
+/** Der ganze Hinweis, ohne Rahmen. */
+function PrivacyContent() {
   return (
     <div className="space-y-3">
       {BLOCKS.map((b) => (
@@ -61,13 +63,10 @@ export function PrivacyContent() {
   );
 }
 
-/** Eigenes Fenster, z. B. vom Link bei der Registrierung. */
+/** Fenster zum Link bei der Registrierung. */
 export function PrivacyModal({ onClose }) {
   return (
-    <div
-      onClick={onClose}
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 p-3 sm:items-center"
-    >
+    <div onClick={onClose} className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 p-3 sm:items-center">
       <div
         role="dialog"
         aria-modal="true"
@@ -77,9 +76,7 @@ export function PrivacyModal({ onClose }) {
       >
         <div className="flex items-center justify-between">
           <h2 className="m-0 text-base font-extrabold text-[#F4ECC2]">Datenschutz</h2>
-          <button type="button" onClick={onClose} aria-label="Schliessen" className="text-[#8E95A2]">
-            ✕
-          </button>
+          <CloseButton onClick={onClose} />
         </div>
         <PrivacyContent />
       </div>

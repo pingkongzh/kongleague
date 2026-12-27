@@ -21,7 +21,7 @@ const entered = (extra = {}) => ({
 
 describe('Was ein Mitglied mit einer Partie tun darf', () => {
   it('offene eigene Partie: eintragen', () => {
-    expect(matchState(base, { me, season, now })).toMatchObject({ canRecord: true, recordLabel: 'Resultat eintragen' });
+    expect(matchState(base, { me, season, now })).toMatchObject({ canRecord: true, recordLabel: 'Resultat' });
   });
 
   it('fremde offene Partie: nichts', () => {
@@ -48,14 +48,22 @@ describe('Was ein Mitglied mit einer Partie tun darf', () => {
     });
   });
 
-  it('nach der Korrekturfrist: Gegner kann anfechten, Eintragender nichts mehr', () => {
+  it('Gegner hat korrigiert: Wer zuerst eingetragen hat, kann in der Frist nochmals korrigieren', () => {
+    expect(matchState(entered({ enteredBy: 'b' }), { me, season, now })).toMatchObject({
+      canRecord: true,
+      recordLabel: 'Korrigieren',
+    });
+  });
+
+  it('nach der Korrekturfrist: beide nichts mehr, nur noch ein Admin', () => {
     const later = new Date('2027-01-11T10:00:00Z');
     expect(matchState(entered(), { me: { id: 'b', role: 'player' }, season, now: later })).toMatchObject({
       canRecord: false,
-      canDispute: true,
-      note: expect.stringMatching(/^Anfechten möglich bis/),
+      canDispute: false,
+      note: '',
     });
     expect(matchState(entered(), { me, season, now: later })).toMatchObject({ canRecord: false, canDispute: false });
+    expect(matchState(entered(), { me: admin, season, now: later })).toMatchObject({ recordLabel: 'Als Admin ändern' });
   });
 
   it('Eintrag in den letzten 24 h vor der Resultatsperre: korrigieren und anfechten sofort', () => {

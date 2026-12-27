@@ -22,13 +22,17 @@ export function LeagueMatchesTab({
   // siehe src/backend/matchState.js. Ohne diese Angabe gilt das bisherige Verhalten.
   describeMatch,
   onDispute,
-  // Optional (neue App): pro Spieler nur Nickname und Level, Namen öffnen das Profil
+  // Optional (neue App): false, sobald keine Resultate mehr möglich sind, dann ohne WhatsApp-Knopf
+  canArrange = true,
+  // Optional (neue App): pro Spieler nur Nickname und Level, Namen öffnen das Profil, WhatsApp orange statt grün
   compactPlayers = false,
   onSelectMember,
   // Optional (neue App): eigener Titel, z. B. „Deine Spiele im Januar“; dann nur die
   // eigenen Partien ohne Resultat, ohne Umschalten auf alle Ligen. Die gespielten
   // zeigt dort OwnResults (src/app/RecentResults.jsx) in kompakten Zeilen.
   title = '',
+  // Optional (neue App): kurzer Zusatz rechts neben dem Titel, z. B. die Frist
+  titleNote = '',
 }) {
   const [showAllLeagues, setShowAllLeagues] = useState(false);
 
@@ -52,7 +56,10 @@ export function LeagueMatchesTab({
   return (
     <div className="space-y-3">
       {title ? (
-        <h2 className="text-xs font-bold text-[#9CA3AF]">{title}</h2>
+        <div className="flex items-baseline justify-between gap-2 text-xs text-[#9CA3AF]">
+          <h2 className="font-bold">{title}</h2>
+          {titleNote && <span>{titleNote}</span>}
+        </div>
       ) : (
         <div className="flex items-center justify-between">
           <span className="text-xs font-bold text-[#9CA3AF]">
@@ -94,12 +101,14 @@ export function LeagueMatchesTab({
             const opponent = m.player1Id === currentUser.id ? p2 : p1;
             const waText = opponent
               ? getContextWhatsAppMessage(
-                  'league_match',
+                  // Neue App: derselbe Text wie auf der Spielerkarte
+                  compactPlayers ? 'card_match' : 'league_match',
                   currentUser,
                   opponent,
                   {
                     leagueName: league?.name,
                     seasonLabel: season.label,
+                    month: season.label.split(' ')[0],
                   },
                 )
               : '';
@@ -216,13 +225,14 @@ export function LeagueMatchesTab({
                   </div>
                 </div>
 
-                <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
-                  {!isPlayed && opponent && opponent.id !== currentUser.id && (
+                <div className="mt-3 flex flex-wrap items-center justify-end gap-2 empty:hidden">
+                  {canArrange && !isPlayed && opponent && opponent.id !== currentUser.id && (
                     <>
                       <WhatsAppActionButton
                         phone={opponent.phone}
                         message={waText}
-                        label="WhatsApp Termin"
+                        label={compactPlayers ? 'WhatsApp' : 'WhatsApp Termin'}
+                        tone={compactPlayers ? 'outline' : 'green'}
                       />
                       {isEndOfMonthReminderWindow && (
                         <a
