@@ -378,6 +378,7 @@ export function MainScreen({ data }) {
             nextMonth={nextMonth}
             onSelectMember={setMemberId}
             activeMemberIds={data.activeMemberIds}
+            newMemberIds={data.newMemberIds}
           />
         )}
 
