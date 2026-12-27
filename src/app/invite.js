@@ -1,4 +1,5 @@
-// Einladungstext für „Wer fehlt noch?“. Der Club-Code steht absichtlich nie darin.
+// Einladungstext zum Einladen von Club-Mitgliedern. Der Club-Code steht absichtlich nie darin.
+import { buildWhatsAppLink } from '../lib/whatsapp';
 import { zurichTime } from '../rules/deadlines';
 import { FIRST_MONTH } from '../backend/groupPreview';
 
@@ -29,3 +30,6 @@ export function inviteText({ season, nextMonth, now = new Date() }) {
     'Club-Code vergessen? Frag mich 😉',
   ].join('\n\n');
 }
+
+/** Link, der WhatsApp mit dem Einladungstext öffnet, ohne Empfänger. */
+export const inviteLink = (month) => buildWhatsAppLink('', inviteText(month));
