@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { planNextMonth } from '../rules/rollover';
-import { groupPreview, lastTiers, previewMonth } from './groupPreview';
+import { groupPreview, lastTiers, previewMonth, startReached } from './groupPreview';
 
 const at = (iso) => new Date(iso);
 const player = (id, sttClass = 'D2', status = 'active') => ({ id, nickname: id, sttClass, status });
@@ -15,6 +15,13 @@ const season = {
 };
 const allMatches = (ids) =>
   ids.flatMap((a, i) => ids.slice(i + 1).map((b) => ({ player1Id: a, player2Id: b, score1: 3, score2: 0 })));
+
+describe('startReached', () => {
+  it('gilt ab dem 1. Januar 2027, 00:00 Schweizer Zeit', () => {
+    expect(startReached(at('2026-12-31T23:59:00+01:00'))).toBe(false);
+    expect(startReached(at('2027-01-01T00:00:00+01:00'))).toBe(true);
+  });
+});
 
 describe('previewMonth', () => {
   it('zeigt vor dem Start die erste Runde, am Starttag den laufenden Monat', () => {
