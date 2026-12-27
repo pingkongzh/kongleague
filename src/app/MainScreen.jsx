@@ -8,10 +8,10 @@ import { PingkongLogo } from '../components/Logo';
 import { SupportButton } from '../components/SupportButton';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { PlayerCard } from './PlayerCard';
+import { OpenGames } from './OpenGames';
 import { OwnResults, RecentResults } from './RecentResults';
 import { RulesModal } from './RulesModal';
-import { LeagueMatchesTab } from '../features/league/LeagueMatchesTab';
-import { LeagueStandingsTab } from '../features/league/LeagueStandingsTab';
+import { StandingsTab } from './StandingsTab';
 import { RecordLeagueMatchModal } from '../features/league/RecordLeagueMatchModal';
 import { AdminTab } from './AdminTab';
 import { useHoldUpdate } from './appUpdate';
@@ -19,7 +19,7 @@ import { InstallHint } from './InstallHint';
 import { NewLeague } from './NewLeague';
 import { newLeagueTier } from '../backend/monthStart';
 import { MonthTab, monthName } from './MonthTab';
-import { NextMonthCard, formatLock } from './MonthPreview';
+import { NextMonthCard } from './MonthPreview';
 import { nextMonthPreview } from '../backend/nextMonthPreview';
 import { FIRST_MONTH } from '../backend/groupPreview';
 import { ProfileModal } from './ProfileModal';
@@ -231,6 +231,23 @@ export function MainScreen({ data }) {
     }
   };
 
+  const greeting = greetingFor({ me, season, activeSeason, nextMonth, phase });
+  // Bis zum 20. zuerst die eigenen offenen Spiele, danach sind Pflichtspiele und Frist wichtiger
+  const gamesFirst =
+    phase === 'open' && Boolean(season) && season.id === activeSeason?.id && isInLeague(season, me.id) && !greeting;
+  const nextMonthCard = (
+    <NextMonthCard
+      greeting={greeting}
+      me={me}
+      preview={nextMonthPreview(players, me)}
+      phase={phase}
+      nextMonth={nextMonth}
+      games={openGames({ me, activeSeason: season?.id === activeSeason?.id ? season : null, phase })}
+      resultLock={activeSeason?.deadlines.resultLock}
+      onOpen={() => setTab('month')}
+    />
+  );
+
   return (
     <div className="pb-16">
       {backendConfig.isDevProject && <TestBanner onSwitch={() => setShowSwitcher(true)} />}
@@ -279,18 +296,7 @@ export function MainScreen({ data }) {
 
         {tab === 'matches' && <InstallHint />}
         {tab === 'matches' && newTier && <NewLeague tier={newTier} month={monthName(season.month)} />}
-        {tab === 'matches' && (
-          <NextMonthCard
-            greeting={greetingFor({ me, season, activeSeason, nextMonth, phase })}
-            me={me}
-            preview={nextMonthPreview(players, me)}
-            phase={phase}
-            nextMonth={nextMonth}
-            games={openGames({ me, activeSeason: season?.id === activeSeason?.id ? season : null, phase })}
-            resultLock={activeSeason?.deadlines.resultLock}
-            onOpen={() => setTab('month')}
-          />
-        )}
+        {tab === 'matches' && !gamesFirst && nextMonthCard}
 
         {(tab === 'matches' || tab === 'standings') && (
           <SeasonPicker seasons={seasons} season={season} onSelect={selectSeason} />
@@ -306,26 +312,17 @@ export function MainScreen({ data }) {
         )}
 
         {tab === 'matches' && season && isInLeague(season, me.id) && (
-          <div className="space-y-2.5">
-            <LeagueMatchesTab
-              key={season.id}
-              season={season}
-              currentUser={me}
-              playersById={playersById}
-              canArrange={season.status === 'active' && phase !== 'resultsLocked'}
-              onSelectMatchToRecord={openRecord}
-              describeMatch={describeMatch}
-              onDispute={dispute}
-              compactPlayers
-              onSelectMember={setMemberId}
-              title={`Deine Spiele im ${monthName(season.month)}`}
-              // Ab dem 20. steht die Frist in der Box oben (openGames)
-              titleNote={
-                phase === 'open' && season.id === activeSeason?.id && !allMyGamesEntered(season, me.id)
-                  ? `bis ${formatLock(season.deadlines.resultLock)}`
-                  : ''
-              }
-            />
+          <OpenGames
+            season={season}
+            me={me}
+            playersById={playersById}
+            describeMatch={describeMatch}
+            canArrange={season.status === 'active' && phase !== 'resultsLocked'}
+            // Ab dem 20. steht die Frist in der Box oben (openGames)
+            showDeadline={gamesFirst}
+            onRecord={openRecord}
+            onSelectMember={setMemberId}
+          >
             <OwnResults
               season={season}
               me={me}
@@ -335,8 +332,9 @@ export function MainScreen({ data }) {
               onDispute={dispute}
               onSelectMember={setMemberId}
             />
-          </div>
+          </OpenGames>
         )}
+        {tab === 'matches' && gamesFirst && nextMonthCard}
         {tab === 'matches' && season && season.leagues.length > 0 && (
           <RecentResults
             key={`results-${season.id}`}
@@ -349,20 +347,15 @@ export function MainScreen({ data }) {
         {tab === 'standings' &&
           (season ? (
             season.leagues.length > 0 && (
-              <LeagueStandingsTab
+              <StandingsTab
                 key={season.id}
                 season={season}
                 playersById={playersById}
-                currentUser={me}
-                onSelectMatchToRecord={openRecord}
-                canRecordMatch={(m) => describeMatch(m).canRecord}
-                canEditPlayed={isAdmin}
+                me={me}
+                isAdmin={isAdmin}
+                canRecord={(m) => describeMatch(m).canRecord}
+                onRecord={openRecord}
                 onSelectMember={setMemberId}
-                collapsibleMatches
-                markersAfterFirstResult
-                showLevel
-                collapsibleLeagues
-                showWhatsApp={false}
               />
             )
           ) : (
