@@ -11,7 +11,7 @@ Geändert wird die Datenbank nur über neue Migrationsdateien, nie von Hand im D
 | `seasons` | Liga-Monat mit Fristen (Banner, Kader-Freeze, Resultatsperre), Status active/completed | Admins, Monatswechsel-Job |
 | `leagues` | Liga pro Monat mit Stufe (1 = oberste) | Admins, Monatswechsel-Job |
 | `league_members` | wer in welcher Liga spielt, Endplatzierung | Admins, Monatswechsel-Job |
-| `matches` | Paarung, Resultat, wer wann eingetragen hat, Korrekturfrist, Status open/entered/disputed/locked | Spieler nur über die Funktionen unten, Admins |
+| `matches` | Paarung, Resultat, wer wann eingetragen hat, Antwortfrist, Bestätigung, Forfait, Status open/entered/disputed/decided/locked | Spieler nur über die Funktionen unten, Admins |
 | `match_events` | Verlauf jeder Änderung an einem Resultat | nur die Datenbank selbst |
 
 Gäste ohne Login sehen nichts. Eingeloggte Mitglieder sehen alles, auch Telefonnummern (für WhatsApp).
@@ -30,9 +30,12 @@ Selbst sperren kann sich niemand. Admins setzen den Status im Admin-Tab und kön
 
 ## Funktionen für die App
 
-- `submit_result(match_id, score1, score2)`: Resultat eintragen oder innerhalb der Korrekturfrist (24 h, höchstens bis zur Resultatsperre) korrigieren. Was ein Admin einträgt oder entscheidet, ist abgeschlossen (Status `decided`): Spieler können es nicht mehr korrigieren oder anfechten. Nach dem Monatswechsel kann ein Admin nur noch offene Anfechtungen entscheiden.
-- `dispute_result(match_id)`: Resultat anfechten, nur durch den Spieler, der es nicht zuletzt eingetragen hat, und erst nach der Korrekturfrist bis zur Resultatsperre. Endet die Korrekturfrist mit der Resultatsperre (Eintrag in den letzten 24 h), geht es sofort. Die App zeigt «Anfechten» nur in diesem letzten Fall. Angefochtene Partien bleiben beim Monatswechsel offen; ein späterer Entscheid ändert nur die Tabelle des alten Monats, nicht die Einteilung.
-- `reset_result(match_id)`: Resultat zurücksetzen, nur Admins und nur im laufenden Monat.
+- `submit_result(match_id, score1, score2)`: Resultat eintragen, den eigenen Eintrag ändern oder als Gegenüber ein anderes Resultat eintragen (das bisherige steht dann in `previous_score1/2`, und die erste Person antwortet). Geht bis zur Resultatsperre und nur, solange das Resultat nicht bestätigt und die Antwortfrist (`correction_until`: 24 h, höchstens bis zum Monatswechsel) nicht vorbei ist. Was ein Admin bei fremden Partien einträgt, ist abgeschlossen (Status `decided`). Bei eigenen Partien ist ein Admin ein normaler Spieler. Nach dem Monatswechsel kann ein Admin nur noch Partien entscheiden, bei denen sich die beiden nicht einig sind.
+- `confirm_result(match_id, score1, score2)`: Das Gegenüber bestätigt (`confirmed_at`). Das gesehene Resultat kommt mit, damit niemand eines bestätigt, das inzwischen geändert wurde. Der Status bleibt `entered`; fix ist ein Resultat, wenn `confirmed_at` gesetzt oder `correction_until` vorbei ist.
+- `dispute_result(match_id)`: Das Gegenüber gibt die Partie an einen Admin weiter (Status `disputed`), innerhalb der Antwortfrist. Die App tut das erst, wenn schon beide ein Resultat eingetragen haben, oder nach der Resultatsperre. Solche Partien bleiben beim Monatswechsel offen; ein späterer Entscheid ändert nur die Tabelle des alten Monats, nicht die Einteilung.
+- `give_forfeit(match_id, player_id)`: Forfait geben, ohne `player_id` für sich selbst (nur eigene offene Partie, bis zur Resultatsperre). Mit `player_id` trägt es ein Admin bei einer fremden Partie ein. Das Gegenüber gewinnt 3:0, `forfeit_by` hält fest, wer nicht gespielt hat; `src/rules/ranking.js` zählt die Partie für diese Person nicht als gespielt.
+- `revoke_forfeit(match_id)`: eigenes Forfait innerhalb von 24 h zurücknehmen, höchstens bis zur Resultatsperre. Die Partie ist wieder offen.
+- `reset_result(match_id)`: Resultat zurücksetzen, nur Admins, nur im laufenden Monat und nicht bei eigenen Partien.
 - `season_deadlines(month)`: Fristen eines Monats in Schweizer Zeit, gleich wie `src/rules/deadlines.js`. Anmeldeschluss (`roster_freeze_at`) und Resultatsperre (`result_lock_at`) fallen beide auf den letzten Tag um 22:00.
 
 ## Profilbild

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { disputeResult, submitResult } from '../backend/actions';
+import { confirmResult, disputeResult, giveForfeit, revokeForfeit, submitResult } from '../backend/actions';
 import { matchState } from '../backend/matchState';
 import { monthPhase } from '../rules/deadlines';
-import { requiredGames } from '../rules/ranking';
+import { requiredStatus } from '../backend/requiredStatus';
 import { backendConfig } from '../backend/config';
 import { PingkongLogo } from '../components/Logo';
 import { SupportButton } from '../components/SupportButton';
@@ -14,6 +14,9 @@ import { LeagueMatchesTab } from '../features/league/LeagueMatchesTab';
 import { LeagueStandingsTab } from '../features/league/LeagueStandingsTab';
 import { RecordLeagueMatchModal } from '../features/league/RecordLeagueMatchModal';
 import { AdminTab } from './AdminTab';
+import { ConfirmDialog } from './ConfirmDialog';
+import { ForfeitConfirm } from './ForfeitConfirm';
+import { ResultConfirm } from './ResultConfirm';
 import { useHoldUpdate } from './appUpdate';
 import { InstallHint } from './InstallHint';
 import { NewLeague } from './NewLeague';
@@ -49,15 +52,14 @@ function SeasonPicker({ seasons, season, onSelect }) {
 
 /**
  * Eigene offene Spiele im laufenden Monat, ab dem 20. bis zur Resultatsperre: { missing: fehlende Pflichtspiele, open }.
+ * missing kann grösser sein als open, wenn man mehr als ein Forfait gegeben hat.
  * null, wenn alles gespielt ist (dann dankt `allEnteredText`) oder man im nächsten Monat ohnehin aussetzt.
  */
 export function openGames({ me, activeSeason, phase }) {
-  const league = activeSeason?.leagues.find((l) => l.playerIds.includes(me.id));
-  if (!league || me.status !== 'active' || phase === 'open' || phase === 'resultsLocked') return null;
-  const mine = activeSeason.matches.filter((m) => m.player1Id === me.id || m.player2Id === me.id);
-  const open = mine.filter((m) => m.score1 === null).length;
-  if (open === 0) return null;
-  return { missing: Math.max(0, requiredGames(league.playerIds.length) - (mine.length - open)), open };
+  const status = requiredStatus(activeSeason, me.id);
+  if (!status || me.status !== 'active' || phase === 'open' || phase === 'resultsLocked') return null;
+  if (status.open.length === 0) return null;
+  return { missing: status.missing, open: status.open.length };
 }
 
 /** Alle eigenen Spiele des laufenden Monats haben ein Resultat (#16). */
@@ -141,7 +143,11 @@ const isInLeague = (season, meId) => season.leagues.some((l) => l.playerIds.incl
 
 /** Dank, sobald alle eigenen Spiele des laufenden Monats eingetragen sind (#16). */
 export function allEnteredText(me, { season, nextMonth }) {
-  const next = me.status === 'active' ? ` Am 1. ${nextMonth} siehst du hier deine neuen Spiele.` : '';
+  const missing = requiredStatus(season, me.id)?.missing || 0;
+  let next = '';
+  if (me.status === 'active' && missing > 0) {
+    next = ` Weil dir ${missing === 1 ? 'ein Pflichtspiel fehlt' : `${missing} Pflichtspiele fehlen`}, bist du im ${nextMonth} gesperrt.`;
+  } else if (me.status === 'active') next = ` Am 1. ${nextMonth} siehst du hier deine neuen Spiele.`;
   return {
     title: `Danke, ${me.nickname}!`,
     text: `Alle deine Spiele im ${monthName(season.month)} sind eingetragen.${next}`,
@@ -172,6 +178,9 @@ export function MainScreen({ data }) {
   const { me, players, playersById, season, activeSeason, seasons, selectSeason, reload } = data;
   const [tab, setTab] = useState('matches');
   const [recording, setRecording] = useState(null);
+  // Rückfrage: { type: 'forfeit' | 'admin', match }
+  const [asking, setAsking] = useState(null);
+  const [busyId, setBusyId] = useState(null);
   const [memberId, setMemberId] = useState(null);
   const [showProfile, setShowProfile] = useState(false);
   const [showInfo, setShowInfo] = useState(false);
@@ -180,7 +189,7 @@ export function MainScreen({ data }) {
 
   // Offene Fenster nicht durch ein Update schliessen. Im Admin-Tab nie: Dort stehen
   // angefangene Änderungen und temporäre PINs, die nach dem Neuladen weg wären.
-  useHoldUpdate(Boolean(recording || memberId || showProfile || showInfo || showSwitcher || tab === 'admin'));
+  useHoldUpdate(Boolean(recording || asking || memberId || showProfile || showInfo || showSwitcher || tab === 'admin'));
 
   useEffect(() => {
     if (!toast.text) return undefined;
@@ -209,26 +218,43 @@ export function MainScreen({ data }) {
     else setToast({ tone: 'error', text: 'Diese Partie kannst du gerade nicht eintragen oder ändern' });
   };
 
-  const dispute = async (m) => {
-    if (!window.confirm('Resultat anfechten? Ein Admin entscheidet dann über das Resultat.')) return;
+  const isMyMatch = (m) => m.player1Id === me.id || m.player2Id === me.id;
+  const opponentName = (m) => playersById[m.player1Id === me.id ? m.player2Id : m.player1Id]?.nickname;
+  const toConfirm = season ? season.matches.filter((m) => describeMatch(m).needsAnswer) : [];
+
+  /** Führt eine Aktion zu einer Partie aus und lädt neu, auch nach einem Fehler: Dann ist der Stand oft veraltet. */
+  const run = async (m, action, text) => {
+    setBusyId(m.id);
     try {
-      await disputeResult(m.id);
-      setToast({ tone: 'success', text: 'Resultat angefochten, ein Admin entscheidet' });
-      reload();
+      const result = await action();
+      setRecording(null);
+      setAsking(null);
+      setToast({ tone: 'success', text: typeof text === 'function' ? text(result) : text });
     } catch (error) {
       setToast({ tone: 'error', text: error.message });
     }
+    await reload();
+    setBusyId(null);
   };
 
-  const saveResult = async (matchId, score1, score2) => {
-    try {
-      await submitResult(matchId, score1, score2);
-      setRecording(null);
-      setToast({ tone: 'success', text: 'Resultat gespeichert' });
-      reload();
-    } catch (error) {
-      setToast({ tone: 'error', text: error.message });
-    }
+  const confirm = (m) => run(m, () => confirmResult(m), 'Danke, das Resultat ist fix');
+
+  // „Stimmt nicht“: selbst eintragen, was stimmt. Das bisherige Resultat ist absichtlich nicht vorausgewählt.
+  const reject = (m) => {
+    if (describeMatch(m).rejectToAdmin) setAsking({ type: 'admin', match: m });
+    else setRecording({ ...m, score1: null, score2: null });
+  };
+
+  const saveResult = (matchId, score1, score2, forfeitBy = null) => {
+    const text = (saved) => {
+      if (!isMyMatch(recording)) return 'Resultat gespeichert';
+      // Dasselbe Resultat wie das Gegenüber eingetragen gilt als Bestätigung
+      return saved.confirmed_at
+        ? 'Danke, das Resultat ist fix'
+        : `Gespeichert, jetzt bestätigt ${opponentName(recording)}`;
+    };
+    const save = () => (forfeitBy ? giveForfeit(matchId, forfeitBy) : submitResult(matchId, score1, score2));
+    return run(recording, save, text);
   };
 
   return (
@@ -315,7 +341,7 @@ export function MainScreen({ data }) {
               canArrange={season.status === 'active' && phase !== 'resultsLocked'}
               onSelectMatchToRecord={openRecord}
               describeMatch={describeMatch}
-              onDispute={dispute}
+              onForfeit={(m) => setAsking({ type: 'forfeit', match: m })}
               compactPlayers
               onSelectMember={setMemberId}
               title={`Deine Spiele im ${monthName(season.month)}`}
@@ -325,14 +351,24 @@ export function MainScreen({ data }) {
                   ? `bis ${formatLock(season.deadlines.resultLock)}`
                   : ''
               }
-            />
+            >
+              <ResultConfirm
+                matches={toConfirm}
+                season={season}
+                playersById={playersById}
+                busyId={busyId}
+                onConfirm={confirm}
+                onReject={reject}
+                onSelectMember={setMemberId}
+              />
+            </LeagueMatchesTab>
             <OwnResults
               season={season}
               me={me}
               playersById={playersById}
               describeMatch={describeMatch}
               onRecord={openRecord}
-              onDispute={dispute}
+              onRevoke={(m) => run(m, () => revokeForfeit(m.id), 'Forfait zurückgenommen, das Spiel ist wieder offen')}
               onSelectMember={setMemberId}
             />
           </div>
@@ -426,8 +462,37 @@ export function MainScreen({ data }) {
           player2={playersById[recording.player2Id]}
           onSave={saveResult}
           requireChoice
+          allowForfeit={isAdmin && !isMyMatch(recording)}
           onClose={() => setRecording(null)}
         />
+      )}
+      {asking?.type === 'forfeit' && (
+        <ForfeitConfirm
+          match={asking.match}
+          me={me}
+          season={season}
+          playersById={playersById}
+          busy={busyId === asking.match.id}
+          onCancel={() => setAsking(null)}
+          onConfirm={() => run(asking.match, () => giveForfeit(asking.match.id), 'Forfait eingetragen')}
+        />
+      )}
+      {asking?.type === 'admin' && (
+        <ConfirmDialog
+          title="Ein Admin entscheidet"
+          stayLabel="Nochmals ansehen"
+          confirmLabel="Admin entscheiden lassen"
+          busy={busyId === asking.match.id}
+          onCancel={() => setAsking(null)}
+          onConfirm={() =>
+            run(asking.match, () => disputeResult(asking.match.id), 'Ein Admin schaut sich das Resultat an')
+          }
+        >
+          <p>
+            Ihr seid euch beim Resultat nicht einig. Bis zum Entscheid zählt {asking.match.score1}:{asking.match.score2}
+            .
+          </p>
+        </ConfirmDialog>
       )}
       {showProfile && (
         <ProfileModal

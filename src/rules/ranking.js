@@ -41,8 +41,9 @@ function tally(playerIds, matches) {
   playedMatchesWithin(ids, matches).forEach((m) => {
     const a = rows.get(m.player1Id);
     const b = rows.get(m.player2Id);
-    a.played += 1;
-    b.played += 1;
+    // Wer Forfait gibt, hat diese Partie nicht gespielt (wichtig für die Pflichtspiele)
+    if (m.forfeitBy !== m.player1Id) a.played += 1;
+    if (m.forfeitBy !== m.player2Id) b.played += 1;
     a.setsWon += m.score1;
     a.setsLost += m.score2;
     b.setsWon += m.score2;
@@ -77,7 +78,7 @@ function sameMain(a, b) {
  * → direkte Begegnung → Los.
  *
  * @param {string[]} playerIds  Mitglieder der Liga
- * @param {{player1Id:string, player2Id:string, score1:number|null, score2:number|null}[]} matches
+ * @param {{player1Id:string, player2Id:string, score1:number|null, score2:number|null, forfeitBy?:string|null}[]} matches
  * @param {{ seed?: string }} [options]  Startwert fürs Los, z. B. die Liga-ID
  * @returns Zeilen mit rank, played, won, lost, setsWon, setsLost, setDiff, points,
  *          requiredGames und meetsRequired, sortiert nach Rang

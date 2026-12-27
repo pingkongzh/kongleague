@@ -18,7 +18,7 @@ const RANKING = [
 const DEADLINES = [
   {
     when: 'letzter Tag, 22:00 Uhr',
-    what: 'Alles schliesst: Resultate, Korrekturen, Anfechtungen und das An- und Abmelden für den nächsten Monat',
+    what: 'Letzte Resultate und Forfaits, An- und Abmelden für den nächsten Monat. Bestätigen geht bis Mitternacht.',
   },
   { when: '1., 00:00 Uhr', what: 'Monatswechsel: neue Ligen und neuer Spielplan' },
 ];
@@ -285,10 +285,11 @@ export function RulesModal({ onClose }) {
           <Section iconName="sheet" title="Resultate">
             <div className="flex flex-col">
               <Step marker={stepNumber(1, true)} title="Eintragen">
-                Einer der beiden Spieler trägt das Resultat ein.
+                Jemand von euch trägt das Resultat ein. Es zählt sofort.
               </Step>
-              <Step marker={stepNumber(2)} title="Korrigieren" tag="24 h">
-                Stimmt etwas nicht, könnt ihr es beide 24 Stunden lang korrigieren.
+              <Step marker={stepNumber(2)} title="Bestätigen" tag="24 h">
+                Die andere Person tippt auf «Stimmt» oder trägt ein, was stimmt. Ohne Antwort gilt das Resultat nach 24
+                Stunden.
               </Step>
               <Step
                 last
@@ -301,13 +302,13 @@ export function RulesModal({ onClose }) {
                   </span>
                 }
               >
-                Danach kann es nur noch ein Admin ändern. Seid ihr euch nicht einig, melde dich beim Support.
+                Danach kann es nur noch ein Admin ändern. Seid ihr euch nicht einig, entscheidet ein Admin.
               </Step>
             </div>
             <div className="mt-4">
               <Hint iconName="clock">
-                <b className="text-[#F4ECC2]">Kurz vor Monatsende:</b> Resultate aus den letzten 24 Stunden kannst
-                du bis zum letzten Tag um 22:00 Uhr korrigieren oder anfechten. Angefochtene entscheidet ein Admin.
+                <b className="text-[#F4ECC2]">Letzter Tag:</b> Eintragen geht bis 22:00 Uhr, bestätigen bis
+                Mitternacht.
               </Hint>
             </div>
           </Section>
@@ -344,6 +345,13 @@ export function RulesModal({ onClose }) {
               In der Tabelle steht neben jedem Spieler, wie viele Spiele er von den möglichen gespielt hat.{' '}
               <span className="font-bold text-[#DE754B]">Orange</span> heisst: Die Pflichtspiele fehlen noch.
             </p>
+            <div className="mt-3.5">
+              <Hint iconName="info">
+                <b className="text-[#F4ECC2]">Forfait:</b> Kannst du ein Spiel nicht spielen, gib Forfait. Die andere
+                Person gewinnt 3:0, und für sie zählt es als Pflichtspiel, für dich nicht. In der Statistik der Player
+                Card zählt es für beide nicht. Zurücknehmen geht 24 Stunden lang.
+              </Hint>
+            </div>
           </Section>
 
           <Section iconName="updown" title="Auf- und Abstieg">

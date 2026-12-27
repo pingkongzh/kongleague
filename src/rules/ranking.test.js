@@ -96,4 +96,10 @@ describe('Pflichtspiele', () => {
     expect(a).toMatchObject({ requiredGames: 2, meetsRequired: true });
     expect(b).toMatchObject({ requiredGames: 2, meetsRequired: false });
   });
+
+  it('Forfait: 3:0 und Punkte für das Gegenüber, für die Person selbst nicht gespielt', () => {
+    const rows = rankLeague(['a', 'b', 'c'], [{ ...m('a', 'b', 3, 0), forfeitBy: 'b' }]);
+    expect(rows.find((r) => r.playerId === 'a')).toMatchObject({ points: 2, played: 1, meetsRequired: true });
+    expect(rows.find((r) => r.playerId === 'b')).toMatchObject({ points: 0, played: 0, meetsRequired: false });
+  });
 });

@@ -49,6 +49,9 @@ function ResultRow({ match: m, playersById, onSelectMember, children }) {
       <Name player={playersById[m.player1Id]} won={m.score1 > m.score2} alignRight onSelect={onSelectMember} />
       <span className="font-black whitespace-nowrap text-[#F4ECC2] tabular-nums">
         {m.score1} : {m.score2}
+        {m.forfeitBy && (
+          <span className="-mt-1 block text-center text-[10px] leading-4 font-medium text-[#8E95A2]">Forfait</span>
+        )}
       </span>
       <Name player={playersById[m.player2Id]} won={m.score2 > m.score1} onSelect={onSelectMember} />
     </div>
@@ -58,11 +61,13 @@ function ResultRow({ match: m, playersById, onSelectMember, children }) {
 const boxClass = 'divide-y divide-[#24272D] rounded-2xl border border-[#24272D] bg-[#181A1E] px-3.5 text-[13px]';
 
 /**
- * Eigene Partien mit Resultat, kompakt unter den offenen. Korrigieren, Anfechten und der
- * Stand eines Einspruchs stehen in einer zweiten Zeile, solange es dazu etwas gibt.
+ * Eigene Partien mit Resultat, kompakt unter den offenen. Ändern, Forfait zurücknehmen und der Stand
+ * stehen in einer zweiten Zeile, solange es dazu etwas gibt. Was man noch bestätigen soll, steht in ResultConfirm.
  */
-export function OwnResults({ season, me, playersById, describeMatch, onRecord, onDispute, onSelectMember }) {
-  const mine = recentResults(season).filter((m) => m.player1Id === me.id || m.player2Id === me.id);
+export function OwnResults({ season, me, playersById, describeMatch, onRecord, onRevoke, onSelectMember }) {
+  const mine = recentResults(season).filter(
+    (m) => (m.player1Id === me.id || m.player2Id === me.id) && !describeMatch(m).needsAnswer,
+  );
   if (mine.length === 0) return null;
   return (
     <div className={boxClass}>
@@ -74,22 +79,20 @@ export function OwnResults({ season, me, playersById, describeMatch, onRecord, o
             <ResultRow match={m} playersById={playersById} onSelectMember={onSelectMember}>
               {timeAgo(m.enteredAt)}
             </ResultRow>
-            {(label || st.note || st.canRecord || st.canDispute) && (
+            {(label || st.note || st.canRecord || st.canRevoke) && (
               <div className="flex items-center justify-between gap-3 pb-2.5">
                 <span className="text-[10px] leading-4 text-[#8E95A2]">
-                  {label && (
-                    <b className={`block ${st.tone === 'warn' ? 'text-amber-300' : 'text-[#C9CDD3]'}`}>{label}</b>
-                  )}
+                  {label && <b className="block text-[#C9CDD3]">{label}</b>}
                   {st.note}
                 </span>
                 <span className="flex shrink-0 gap-2">
-                  {st.canDispute && (
+                  {st.canRevoke && (
                     <button
                       type="button"
-                      onClick={() => onDispute(m)}
+                      onClick={() => onRevoke(m)}
                       className="rounded-lg bg-[#252830] px-3 py-2 text-[11px] leading-none font-black text-[#D1D5DB]"
                     >
-                      Anfechten
+                      Zurücknehmen
                     </button>
                   )}
                   {st.canRecord && (

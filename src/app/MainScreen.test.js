@@ -63,7 +63,10 @@ describe('Abschlussmeldung in „Meine Spiele“ (#16)', () => {
     expect(allMyGamesEntered(season([m('a', 'b', 3, 1), m('c', 'a', 0, 3), m('b', 'c', null, null)]), 'a')).toBe(true));
   it('Dank mit Ausblick, ohne Ausblick für alle, die im nächsten Monat aussetzen', () => {
     const text = (status) =>
-      allEnteredText({ nickname: 'Spony', status }, { season: { month: '2027-01-01' }, nextMonth: 'Februar' }).text;
+      allEnteredText(
+        { nickname: 'Spony', status },
+        { season: { month: '2027-01-01', leagues: [], matches: [] }, nextMonth: 'Februar' },
+      ).text;
     expect(text('active')).toBe(
       'Alle deine Spiele im Januar sind eingetragen. Am 1. Februar siehst du hier deine neuen Spiele.',
     );
@@ -141,6 +144,21 @@ describe('Hinweis auf offene Spiele ab dem 20.', () => {
       title: 'Pflichtspiele geschafft',
       detail: 'Noch 1 Spiel offen, bis 31. Januar, 22:00',
     }));
+  it('ein eigenes Forfait zählt nicht als Pflichtspiel, eines vom Gegenüber schon', () => {
+    const withForfeits = (...by) => {
+      const s = seasonWith(2);
+      by.forEach((id, i) => (s.matches[i].forfeitBy = id));
+      return s;
+    };
+    const hint = (s) => games(0, { activeSeason: s });
+    expect(hint(withForfeits('a'))).toEqual({ missing: 1, open: 1 });
+    expect(hint(withForfeits('b'))).toEqual({ missing: 0, open: 1 });
+    const lost = hint(withForfeits('a', 'a'));
+    expect(lost).toEqual({ missing: 2, open: 1 });
+    expect(openGamesText(lost, { resultLock: new Date('2027-01-31T21:00:00Z'), nextMonth: 'Februar' })).toMatchObject({
+      title: 'Pflichtspiele nicht mehr möglich',
+    });
+  });
   it('nie zusammen mit dem Dank, wenn alles gespielt ist', () => {
     for (const played of [0, 1, 2, 3]) {
       expect(games(played) === null).toBe(allMyGamesEntered(seasonWith(played), 'a'));

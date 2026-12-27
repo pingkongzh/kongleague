@@ -63,7 +63,8 @@ node scripts/auth-e2e.mjs                   # Login-E2E gegen die Testdatenbank
 
 - **Spielerstatus** (`profiles.status`): `active` (angemeldet; in der App „Dabei“ wenn in einer Liga, sonst „Offen“), `paused` („Pausiert“), `blocked` („Gesperrt“, Pflichtspiele nicht erreicht oder Admin), `excluded` („Ausgeschlossen“, nur über `admin-exclude`). Wer `active` ist, bleibt automatisch für jeden weiteren Monat angemeldet.
 - **Begriffe:** „gesperrt“ nur für die Sperre wegen Pflichtspielen, „pausiert“ für freiwillig, „ausgeschlossen“ für dauerhaft.
-- **Fristen:** Anmeldeschluss und Resultatsperre gleichzeitig am letzten Tag 22:00, Monatswechsel am 1. um 00:00 (stündlicher Job). Korrekturfrist 24 h nach dem Eintrag, danach ändert es nur noch ein Admin. Anfechten zeigt die App nur, wenn die Korrekturfrist mit der Resultatsperre endet (Eintrag in den letzten 24 h). Nach einem Admin-Entscheid ist die Partie abgeschlossen.
+- **Fristen:** Anmeldeschluss und Resultatsperre gleichzeitig am letzten Tag 22:00, Monatswechsel am 1. um 00:00 (stündlicher Job). Ein Resultat zählt sofort, das Gegenüber bestätigt es oder trägt ein anderes ein, dann antwortet die erste Person; sind sie nicht einig, entscheidet ein Admin. Ohne Antwort gilt es nach 24 h, am letzten Tag geht Antworten bis Mitternacht. Danach ändert es nur noch ein Admin, bei eigenen Partien ein anderer Admin.
+- **Forfait:** gibt man nur für sich selbst (Admins für andere). Das Gegenüber gewinnt 3:0; für die Person selbst zählt es nicht als Pflichtspiel, auf der Player Card zählt es für beide nicht. Zurücknehmen geht 24 h. Überall mit „Forfait“ kennzeichnen.
 - **Pflichtspiele:** mögliche Spiele − 1. Wer sie nicht erreicht, ist im nächsten Monat gesperrt.
 - **Einteilung:** Neue nach Level, Rückkehrer in ihre letzte Liga. Liga 1 muss erkämpft werden. Unter 3 Angemeldeten keine Liga.
 - **Level** (Klassierung) wählt man bei der Registrierung, danach ändert es nur ein Admin.

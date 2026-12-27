@@ -125,6 +125,13 @@ export function nextMonthStatus({ status, phase, nextMonth, total, sameLevel }) 
 /** Hinweis auf offene Spiele: fehlende Pflichtspiele, oder dass sie geschafft und noch andere Spiele offen sind. */
 export function openGamesText({ missing, open }, { resultLock, nextMonth }) {
   const until = formatLock(resultLock);
+  if (missing > open) {
+    return {
+      icon: '!',
+      title: 'Pflichtspiele nicht mehr möglich',
+      detail: `Du bist im ${nextMonth} gesperrt. Noch ${open} ${open === 1 ? 'Spiel' : 'Spiele'} offen, bis ${until}`,
+    };
+  }
   if (missing > 0) {
     return {
       icon: missing,

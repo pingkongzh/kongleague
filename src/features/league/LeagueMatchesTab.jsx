@@ -1,11 +1,11 @@
 import { useState, useMemo } from 'react';
-import { PlayerAvatar } from '../../components/PlayerAvatar';
 import { PlayerBadge } from '../../components/PlayerBadge';
 import { WhatsAppActionButton } from '../../components/WhatsApp';
 import {
   buildWhatsAppLink,
   getContextWhatsAppMessage,
 } from '../../lib/whatsapp';
+import { MatchPlayer } from './MatchPlayer';
 
 // ============================================================================
 // WEITERE TABS & MODALS (LIGA, HALLENTAGE, PARTIEN, ADMIN)
@@ -21,7 +21,8 @@ export function LeagueMatchesTab({
   // Optional (neue App): beschreibt pro Partie Status und erlaubte Aktionen,
   // siehe src/backend/matchState.js. Ohne diese Angabe gilt das bisherige Verhalten.
   describeMatch,
-  onDispute,
+  // Optional (neue App): selbst Forfait geben, klein links neben den Knöpfen
+  onForfeit,
   // Optional (neue App): false, sobald keine Resultate mehr möglich sind, dann ohne „WhatsApp Termin“
   canArrange = true,
   // Optional (neue App): pro Spieler nur Nickname und Level, Namen öffnen das Profil
@@ -31,6 +32,8 @@ export function LeagueMatchesTab({
   // eigenen Partien ohne Resultat, ohne Umschalten auf alle Ligen. Die gespielten
   // zeigt dort OwnResults (src/app/RecentResults.jsx) in kompakten Zeilen.
   title = '',
+  // Optional (neue App): steht zwischen Titel und Partien, z. B. Resultate zum Bestätigen
+  children = null,
   // Optional (neue App): kurzer Zusatz rechts neben dem Titel, z. B. die Frist
   titleNote = '',
 }) {
@@ -76,6 +79,8 @@ export function LeagueMatchesTab({
         </div>
       )}
 
+      {children}
+
       {visibleMatches.length === 0 && title ? null : visibleMatches.length ===
         0 ? (
         <div className="rounded-2xl border border-[#24272D] bg-[#181A1E] p-5 text-center text-xs text-[#9CA3AF]">
@@ -95,7 +100,6 @@ export function LeagueMatchesTab({
                   tone: isPlayed ? 'done' : 'open',
                   canRecord: true,
                   recordLabel: isPlayed ? 'Korrigieren' : 'Resultat eintragen',
-                  canDispute: false,
                   note: '',
                 };
             const opponent = m.player1Id === currentUser.id ? p2 : p1;
@@ -226,6 +230,15 @@ export function LeagueMatchesTab({
                 </div>
 
                 <div className="mt-3 flex flex-wrap items-center justify-end gap-2 empty:hidden">
+                  {state.canForfeit && onForfeit && (
+                    <button
+                      type="button"
+                      onClick={() => onForfeit(m)}
+                      className="mr-auto py-1.5 pr-2 text-[11px] font-bold text-[#8E95A2] underline underline-offset-2 transition hover:text-[#F4ECC2]"
+                    >
+                      Forfait
+                    </button>
+                  )}
                   {canArrange && !isPlayed && opponent && opponent.id !== currentUser.id && (
                     <>
                       <WhatsAppActionButton
@@ -248,15 +261,6 @@ export function LeagueMatchesTab({
                         </a>
                       )}
                     </>
-                  )}
-                  {state.canDispute && onDispute && (
-                    <button
-                      type="button"
-                      onClick={() => onDispute(m)}
-                      className="rounded-lg bg-amber-500/15 px-3 py-1.5 text-[11px] font-black text-amber-300 ring-1 ring-amber-500/40 transition hover:bg-amber-500/25"
-                    >
-                      Anfechten
-                    </button>
                   )}
                   {state.canRecord && (
                     <button
@@ -283,33 +287,5 @@ export function LeagueMatchesTab({
         </div>
       )}
     </div>
-  );
-}
-
-/**
- * Neue App: Spieler einer Partie mit Profilbild, Nickname und Klassierung.
- * Beide Seiten sind gleich aufgebaut, damit Namen und Klassierung auf einer Höhe stehen.
- */
-function MatchPlayer({ player, season, onSelectMember, alignRight = false }) {
-  if (!player) return null;
-  const name = (
-    <span className="max-w-full truncate text-sm font-extrabold text-[#F3F4F6] underline decoration-[#DE754B]/45 underline-offset-2">
-      {player.nickname}
-    </span>
-  );
-  return (
-    <button
-      type="button"
-      onClick={() => onSelectMember?.(player.id)}
-      className={`flex w-full min-w-0 items-center gap-2 text-left ${alignRight ? 'flex-row-reverse text-right' : ''}`}
-    >
-      <PlayerAvatar player={player} sizeClass="h-9 w-9 text-xs" />
-      <span
-        className={`flex min-w-0 flex-col gap-1 ${alignRight ? 'items-end' : 'items-start'}`}
-      >
-        {name}
-        <PlayerBadge player={player} season={season} minimal />
-      </span>
-    </button>
   );
 }

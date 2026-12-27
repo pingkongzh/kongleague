@@ -39,6 +39,20 @@ describe('Gesamtbilanz auf der Spielerkarte', () => {
     expect(recent[1]).toMatchObject({ opponentId: 'me', won: false, score: '2:3', seasonLabel: 'Januar 2027' });
   });
 
+  it('Forfait: für beide weder Sieg noch Niederlage, aber gekennzeichnet in der Liste', () => {
+    const withForfeit = [...matches, { ...m('6', 'jan', 'a', 'me', 0, 3, '2027-01-09'), forfeitBy: 'a' }];
+    for (const [player, viewer] of [
+      ['a', 'me'],
+      ['me', 'a'],
+    ]) {
+      const { recent, ...before } = playerStats(player, viewer, matches, seasons);
+      const after = playerStats(player, viewer, withForfeit, seasons);
+      expect(after).toMatchObject(before);
+      expect(after.recent).toHaveLength(recent.length + 1);
+      expect(after.recent[0]).toMatchObject({ id: '6', forfeit: true });
+    }
+  });
+
   it('ohne Spiele: keine Siegquote', () => {
     expect(playerStats('x', 'me', matches, seasons)).toMatchObject({ total: 0, winRate: null });
   });
@@ -51,6 +65,12 @@ describe('Stand im laufenden Monat', () => {
   it('Siege und Platz wie in der Tabelle', () => {
     expect(monthStanding(league, matches, 'a')).toEqual({ wins: 2, rank: 1, size: 4 });
     expect(monthStanding(league, matches, 'b')).toEqual({ wins: 0, rank: 2, size: 4 });
+  });
+
+  it('ein Sieg durch Forfait zählt für den Platz, nicht als Sieg', () => {
+    const forfeit = [{ ...m('1', 'jan', 'a', 'b', 3, 0), forfeitBy: 'b' }];
+    expect(monthStanding(league, forfeit, 'a')).toEqual({ wins: 0, rank: 1, size: 4 });
+    expect(monthStanding(league, forfeit, 'b')).toBeNull();
   });
 
   it('noch nichts, solange das Mitglied nicht gespielt hat', () => {

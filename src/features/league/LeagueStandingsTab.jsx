@@ -365,6 +365,9 @@ export function LeagueStandingsTab({
                                 </span>
                               </button>
                             </div>
+                            {m.forfeitBy && (
+                              <span className="ml-auto shrink-0 text-[10px] text-[#8E95A2]">Forfait</span>
+                            )}
                             <span className="shrink-0 rounded-lg bg-[#111215] px-2.5 py-0.5 text-[11px] font-black text-[#F4ECC2] ring-1 ring-[#2A2D35]">
                               {m.score1} : {m.score2}
                             </span>

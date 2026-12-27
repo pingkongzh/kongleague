@@ -382,7 +382,14 @@ function MemberRow({ player, status, isMe, onChanged, onMessage, onSelectMember 
   );
 }
 
-function DisputedMatches({ disputed, playersById, onDecide, onChanged, onMessage }) {
+/** Wer was sagt, z. B. „Noa sagt 2:3, Mika ist nicht einverstanden (zuerst 1:3)“. */
+function disputeText(m, playersById) {
+  const name = (id) => playersById[id]?.nickname || 'Ehemaliges Mitglied';
+  const first = m.previousScore1 === null ? '' : ` (zuerst ${m.previousScore1}:${m.previousScore2})`;
+  return `${name(m.enteredBy)} sagt ${m.score1}:${m.score2}, ${name(m.disputedBy)} ist nicht einverstanden${first}`;
+}
+
+function DisputedMatches({ me, disputed, playersById, onDecide, onChanged, onMessage }) {
   const [busyId, setBusyId] = useState(null);
 
   const reset = async (m) => {
@@ -403,11 +410,9 @@ function DisputedMatches({ disputed, playersById, onDecide, onChanged, onMessage
 
   return (
     <Card className={`space-y-2 ${disputed.length ? 'border-amber-500/50' : ''}`}>
-      <div className="text-xs font-black tracking-wide text-[#DE754B] uppercase">
-        Angefochtene Resultate ({disputed.length})
-      </div>
+      <div className="text-xs font-black tracking-wide text-[#DE754B] uppercase">Nicht einig ({disputed.length})</div>
       {disputed.length === 0 ? (
-        <p className="text-xs text-[#8E95A2]">Keine offenen Anfechtungen.</p>
+        <p className="text-xs text-[#8E95A2]">Alle sind sich einig.</p>
       ) : (
         <ul className="divide-y divide-[#24272D]">
           {disputed.map((m) => (
@@ -416,31 +421,35 @@ function DisputedMatches({ disputed, playersById, onDecide, onChanged, onMessage
                 <strong>{playersById[m.player1Id]?.nickname}</strong> {m.score1} : {m.score2}{' '}
                 <strong>{playersById[m.player2Id]?.nickname}</strong>
                 <div className="text-[11px] text-[#8E95A2]">
-                  {m.seasonLabel} · angefochten von {playersById[m.disputedBy]?.nickname || 'Gegner'}
+                  {m.seasonLabel} · {disputeText(m, playersById)}
                   {!m.seasonActive && ' · Monat schon abgeschlossen, Entscheid ändert nur noch die Tabelle'}
                 </div>
               </div>
-              <div className="flex gap-1.5">
-                <Button className="px-2.5 py-1.5 text-[11px]" onClick={() => onDecide(m)}>
-                  Entscheiden
-                </Button>
-                {m.seasonActive && (
-                  <Button
-                    variant="secondary"
-                    className="px-2.5 py-1.5 text-[11px]"
-                    disabled={busyId === m.id}
-                    onClick={() => reset(m)}
-                  >
-                    Zurücksetzen
+              {[m.player1Id, m.player2Id].includes(me.id) ? (
+                <span className="text-[11px] text-[#8E95A2]">Dein Spiel, ein anderer Admin entscheidet</span>
+              ) : (
+                <div className="flex gap-1.5">
+                  <Button className="px-2.5 py-1.5 text-[11px]" onClick={() => onDecide(m)}>
+                    Entscheiden
                   </Button>
-                )}
-              </div>
+                  {m.seasonActive && (
+                    <Button
+                      variant="secondary"
+                      className="px-2.5 py-1.5 text-[11px]"
+                      disabled={busyId === m.id}
+                      onClick={() => reset(m)}
+                    >
+                      Zurücksetzen
+                    </Button>
+                  )}
+                </div>
+              )}
             </li>
           ))}
         </ul>
       )}
       <p className="text-[11px] text-[#8E95A2]">
-        Nach dem Entscheid ist die Partie abgeschlossen: Die Spieler können sie nicht mehr korrigieren oder anfechten.
+        Nach dem Entscheid ist die Partie abgeschlossen: Die beiden können sie nicht mehr ändern.
       </p>
     </Card>
   );
@@ -569,8 +578,7 @@ function MonthControl({ activeSeason, activeCount, openDisputes, onChanged, onMe
       </p>
       {openDisputes > 0 && (
         <Notice tone="error">
-          {openDisputes === 1 ? '1 angefochtenes Resultat ist' : `${openDisputes} angefochtene Resultate sind`} noch
-          offen. Bitte vor dem Monatswechsel entscheiden; sonst zählt für die Einteilung das eingetragene Resultat.
+          Bei {openDisputes === 1 ? '1 Spiel' : `${openDisputes} Spielen`} sind sich die beiden nicht einig. Bitte vor dem Monatswechsel entscheiden; sonst zählt für die Einteilung das eingetragene Resultat.
         </Notice>
       )}
       {early ? (
@@ -646,6 +654,7 @@ export function AdminTab({
       <GroupPreview players={players} activeSeason={activeSeason} onSelectMember={onSelectMember} />
 
       <DisputedMatches
+        me={me}
         disputed={disputedMatches}
         playersById={playersById}
         onDecide={onDecide}
