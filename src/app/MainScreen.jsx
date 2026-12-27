@@ -433,6 +433,7 @@ export function MainScreen({ data }) {
       {showProfile && (
         <ProfileModal
           me={me}
+          leagueName={data.activeLeagues.find((l) => l.playerIds.includes(me.id))?.name}
           onClose={() => setShowProfile(false)}
           onSaved={reload}
           onOpenCard={() => setMemberId(me.id)}
@@ -446,7 +447,8 @@ export function MainScreen({ data }) {
           me={me}
           playersById={playersById}
           seasons={seasons}
-          activeSeasonId={activeSeason?.id || null}
+          activeSeason={activeSeason}
+          activeLeagues={data.activeLeagues}
           onClose={() => setMemberId(null)}
           onSelectPlayer={setMemberId}
         />

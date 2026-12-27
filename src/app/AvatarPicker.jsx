@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
+import { Camera, LoaderCircle } from 'lucide-react';
 import { uploadOwnAvatar } from '../backend/avatar';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { ZoomableAvatar } from './AvatarZoom';
 import { useHoldUpdate } from './appUpdate';
 import { Button, Notice } from './ui';
 
-/** Profilbild wählen (Kamera oder Galerie), zuschneiden und hochladen. */
-export function AvatarPicker({ me, onDone, label = 'Bild auswählen' }) {
+/**
+ * Profilbild wählen (Kamera oder Galerie), zuschneiden und hochladen.
+ * `compact`: grosses Bild mit Kamera-Knopf am Rand statt eines Knopfs daneben.
+ */
+export function AvatarPicker({ me, onDone, label = 'Bild auswählen', compact = false }) {
   const input = useRef(null);
   const [preview, setPreview] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -45,6 +49,40 @@ export function AvatarPicker({ me, onDone, label = 'Bild auswählen' }) {
     }
   };
 
+  const fileInput = <input ref={input} type="file" accept="image/*" className="hidden" onChange={pick} />;
+
+  if (compact) {
+    return (
+      <div className="flex flex-col items-center gap-3">
+        <div className="relative">
+          <ZoomableAvatar
+            player={preview ? { ...me, avatarUrl: preview } : me}
+            sizeClass="h-24 w-24 text-3xl"
+            showIcon={false}
+          />
+          {/* Tippfläche 44 px, sichtbar ist nur der kleinere Kreis */}
+          <button
+            type="button"
+            onClick={choose}
+            disabled={busy}
+            aria-label={busy ? 'Bild wird hochgeladen' : label}
+            className="absolute -right-2 -bottom-2 flex h-11 w-11 items-center justify-center rounded-full"
+          >
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#DE754B] text-[#060708] ring-3 ring-[#181A1E]">
+              {busy ? (
+                <LoaderCircle aria-hidden="true" className="h-4 w-4 animate-spin" strokeWidth={2.5} />
+              ) : (
+                <Camera aria-hidden="true" className="h-4 w-4" strokeWidth={2.5} />
+              )}
+            </span>
+          </button>
+        </div>
+        {fileInput}
+        {error && <Notice tone="error">{error}</Notice>}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-3">
@@ -58,7 +96,7 @@ export function AvatarPicker({ me, onDone, label = 'Bild auswählen' }) {
         <Button variant={me.avatarUrl ? 'secondary' : 'primary'} disabled={busy} onClick={choose}>
           {busy ? 'Hochladen …' : label}
         </Button>
-        <input ref={input} type="file" accept="image/*" className="hidden" onChange={pick} />
+        {fileInput}
       </div>
       {error && <Notice tone="error">{error}</Notice>}
     </div>
