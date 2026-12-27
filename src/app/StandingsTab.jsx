@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { computeStandings, initiallyOpenLeague, promotionCandidateIndex } from '../lib/league';
 
-const boxClass = 'overflow-hidden rounded-2xl border border-[#24272D] bg-[#181A1E]';
+const boxClass = 'overflow-hidden rounded-2xl border bg-[#181A1E]';
 
 function Chevron({ open }) {
   return (
@@ -262,7 +262,7 @@ export function StandingsTab({ season, playersById, me, isAdmin, canRecord, onRe
 
   return (
     <div className="space-y-2">
-      {isOwn && <div className={boxClass}>{renderLeague(home)}</div>}
+      {isOwn && <div className={`${boxClass} border-[#DE754B]/70`}>{renderLeague(home)}</div>}
       {leagues.length > 1 && (
         <div className={`flex items-center justify-between px-0.5 text-xs text-[#8E95A2] ${isOwn ? 'pt-1' : ''}`}>
           <span>{isOwn ? 'Andere Ligen' : `${leagues.length} Ligen`}</span>
@@ -275,7 +275,9 @@ export function StandingsTab({ season, playersById, me, isAdmin, canRecord, onRe
           </button>
         </div>
       )}
-      {others.length > 0 && <div className={`${boxClass} divide-y divide-[#22252B]`}>{others.map(renderLeague)}</div>}
+      {others.length > 0 && (
+        <div className={`${boxClass} border-[#24272D] divide-y divide-[#22252B]`}>{others.map(renderLeague)}</div>
+      )}
     </div>
   );
 }
