@@ -48,18 +48,14 @@ describe('Monatsvorschau nach Niveau', () => {
     expect(render(person('Mika', 'C8'), level(8))).not.toContain('weitere zeigen');
     expect(render(person('Mika', 'C8'), level(14))).toContain('7 weitere zeigen');
   });
-  it('mit Einladung: Knopf oben und freier Platz am Ende des eigenen Niveaus', () => {
-    const level = (n) => Array.from({ length: n }, (_, i) => person(`p${i}`, 'C7'));
-    const invited = (me, others) => render(me, others, undefined, 'https://wa.me/?text=Hoi');
-    const links = (html) => html.split('href="https://wa.me/?text=Hoi"').length - 1;
-    const html = invited(person('Mika', 'C8'), [...level(14), person('Noa', 'D2')]);
-    expect(links(html)).toBe(2);
-    expect(html).toContain('8 weitere zeigen');
-    expect(html.lastIndexOf('wa.me')).toBeGreaterThan(html.indexOf('>p5<'));
-    expect(invited(person('Mika', 'C8'), level(7))).not.toContain('weitere zeigen');
-    // Pausiert und niemand auf dem eigenen Niveau: der freie Platz steht allein da
-    expect(links(invited(person('Mika', 'C8', 'paused'), [person('Noa', 'D2')]))).toBe(2);
-    expect(render(person('Mika', 'C8'), level(3))).not.toContain('wa.me');
+  it('mit Einladung: eine Zeile vor den Niveaus, auch wenn man pausiert', () => {
+    const href = 'https://wa.me/?text=Hoi';
+    [person('Mika', 'C8'), person('Mika', 'C8', 'paused')].forEach((me) => {
+      const html = render(me, [person('Noa', 'D2')], undefined, href);
+      expect(html.split(`href="${href}"`)).toHaveLength(2);
+      expect(html.indexOf('Wer fehlt noch?')).toBeLessThan(html.indexOf('Auf deinem Niveau'));
+    });
+    expect(render(person('Mika', 'C8'), [person('Noa', 'D2')])).not.toContain('Wer fehlt noch?');
   });
   it('angemeldet und allein: keine Frage', () => {
     expect(render(person('Mika', 'C8'), [])).toContain('Bisher bist nur du dabei.');
