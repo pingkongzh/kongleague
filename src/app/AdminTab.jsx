@@ -373,6 +373,7 @@ function MemberRow({ player, status, isMe, onChanged, onMessage, onSelectMember 
               phone={player.phone}
               message={`Hoi ${player.nickname}, dein temporärer PIN für die PINGKONG LEAGUE ist ${tempPin}. Beim Anmelden wählst du gleich einen neuen.`}
               label="Senden"
+              tone="orange"
             />
           </div>
         </Notice>

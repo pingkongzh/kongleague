@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { CloseButton, CloseIcon } from '../components/CloseButton';
 import { useInstallHint } from './appInstall';
 import { useHoldUpdate } from './appUpdate';
 
@@ -80,18 +81,11 @@ function InstallGuide({ guide, beforeLogin, onClose }) {
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="max-h-full w-full max-w-md overflow-y-auto rounded-t-3xl border-t border-[#2B2F37] bg-[#121317] px-5 pt-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)]"
+        className="max-h-full w-full max-w-md overflow-y-auto rounded-t-3xl border-t border-[#2B2F37] bg-[#121317] px-4 pt-4 pb-[calc(env(safe-area-inset-bottom)+1.5rem)]"
       >
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-black text-[#F4ECC2]">Als App aufs Handy</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Schliessen"
-            className="h-11 w-11 rounded-full border border-[#2B2F37] bg-[#14161A] text-[#D1D5DB]"
-          >
-            ✕
-          </button>
+          <CloseButton onClick={onClose} />
         </div>
         <ol className="mt-3 divide-y divide-[#24272D]">
           {GUIDES[guide].map((step, i) => (
@@ -156,7 +150,7 @@ export function InstallHint({ beforeLogin = false }) {
           aria-label="Hinweis ausblenden"
           className="h-10 w-9 shrink-0 text-sm font-bold text-[#8E95A2]"
         >
-          ✕
+          <CloseIcon className="mx-auto h-4 w-4" />
         </button>
       </div>
       {open && <InstallGuide guide={guide} beforeLogin={beforeLogin} onClose={() => setOpen(false)} />}

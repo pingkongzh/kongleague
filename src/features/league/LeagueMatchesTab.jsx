@@ -94,12 +94,14 @@ export function LeagueMatchesTab({
             const opponent = m.player1Id === currentUser.id ? p2 : p1;
             const waText = opponent
               ? getContextWhatsAppMessage(
-                  'league_match',
+                  // Neue App: derselbe Text wie auf der Spielerkarte
+                  compactPlayers ? 'card_match' : 'league_match',
                   currentUser,
                   opponent,
                   {
                     leagueName: league?.name,
                     seasonLabel: season.label,
+                    month: season.label.split(' ')[0],
                   },
                 )
               : '';
@@ -222,7 +224,8 @@ export function LeagueMatchesTab({
                       <WhatsAppActionButton
                         phone={opponent.phone}
                         message={waText}
-                        label="WhatsApp Termin"
+                        label={compactPlayers ? 'WhatsApp' : 'WhatsApp Termin'}
+                        tone={compactPlayers ? 'outline' : 'green'}
                       />
                       {isEndOfMonthReminderWindow && (
                         <a

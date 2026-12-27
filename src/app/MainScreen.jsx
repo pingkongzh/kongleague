@@ -449,17 +449,27 @@ export function MainScreen({ data }) {
           onClose={() => setRecording(null)}
         />
       )}
+      {showProfile && (
+        <ProfileModal
+          me={me}
+          onClose={() => setShowProfile(false)}
+          onSaved={reload}
+          onOpenCard={() => setMemberId(me.id)}
+        />
+      )}
+      {/* Nach dem Profil, damit die eigene Karte darüber liegt */}
       {memberId && playersById[memberId] && (
         <PlayerCard
+          key={memberId}
           player={playersById[memberId]}
           me={me}
           playersById={playersById}
           seasons={seasons}
           activeSeasonId={activeSeason?.id || null}
           onClose={() => setMemberId(null)}
+          onSelectPlayer={setMemberId}
         />
       )}
-      {showProfile && <ProfileModal me={me} onClose={() => setShowProfile(false)} onSaved={reload} />}
       {showInfo && <RulesModal onClose={() => setShowInfo(false)} />}
       {showSwitcher && backendConfig.isDevProject && (
         <TestPlayerSwitcher me={me} players={players} onClose={() => setShowSwitcher(false)} />
