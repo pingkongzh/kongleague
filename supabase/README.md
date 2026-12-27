@@ -14,7 +14,7 @@ Geändert wird die Datenbank nur über neue Migrationsdateien, nie von Hand im D
 | `matches` | Paarung, Resultat, wer wann eingetragen hat, Korrekturfrist, Status open/entered/disputed/locked | Spieler nur über die Funktionen unten, Admins |
 | `match_events` | Verlauf jeder Änderung an einem Resultat | nur die Datenbank selbst |
 
-Gäste ohne Login sehen nichts. Eingeloggte Mitglieder sehen alles, auch Telefonnummern (für WhatsApp).
+Gäste ohne Login sehen nichts ausser den beiden Zahlen auf der Startseite (`league_numbers`). Eingeloggte Mitglieder sehen alles, auch Telefonnummern (für WhatsApp).
 
 ## Status eines Mitglieds
 
@@ -30,9 +30,11 @@ Selbst sperren kann sich niemand. Admins setzen den Status im Admin-Tab und kön
 
 ## Funktionen für die App
 
+- `league_numbers()`: Monat, Anzahl Leute und Anzahl Ligen für die Startseite, als einzige Funktion auch ohne Login. Fehlt sie oder gibt es noch keine Liga, zeigt die Startseite dort «Flug PK2027».
 - `submit_result(match_id, score1, score2)`: Resultat eintragen oder innerhalb der Korrekturfrist (24 h, höchstens bis zur Resultatsperre) korrigieren. Was ein Admin einträgt oder entscheidet, ist abgeschlossen (Status `decided`): Spieler können es nicht mehr korrigieren oder anfechten. Nach dem Monatswechsel kann ein Admin nur noch offene Anfechtungen entscheiden.
 - `dispute_result(match_id)`: Resultat anfechten, nur durch den Spieler, der es nicht zuletzt eingetragen hat, und erst nach der Korrekturfrist bis zur Resultatsperre. Endet die Korrekturfrist mit der Resultatsperre (Eintrag in den letzten 24 h), geht es sofort. Die App zeigt «Anfechten» nur in diesem letzten Fall. Angefochtene Partien bleiben beim Monatswechsel offen; ein späterer Entscheid ändert nur die Tabelle des alten Monats, nicht die Einteilung.
 - `reset_result(match_id)`: Resultat zurücksetzen, nur Admins und nur im laufenden Monat.
+- `member_activity()`: wann jedes Mitglied zuletzt online war (aus den Anmeldungen in `auth.sessions`, auf etwa eine Stunde genau), nur Admins.
 - `season_deadlines(month)`: Fristen eines Monats in Schweizer Zeit, gleich wie `src/rules/deadlines.js`. Anmeldeschluss (`roster_freeze_at`) und Resultatsperre (`result_lock_at`) fallen beide auf den letzten Tag um 22:00.
 
 ## Profilbild
@@ -84,7 +86,7 @@ Sicherungen:
 
 Auslöser:
 - **Automatisch:** Ein Job der Datenbank (`pg_cron`, Name `month-rollover`) ruft die Funktion jede Stunde auf. Sie wechselt nur, wenn der 1. des Folgemonats 00:00 Schweizer Zeit erreicht ist, und tut sonst nichts. Ein fehlgeschlagener Lauf wird so eine Stunde später wiederholt.
-- **Admin in der App:** Startmonat anlegen; Monat abschliessen, falls der automatische Wechsel nicht gelaufen ist.
+- **Admin in der App:** Startmonat anlegen, der Knopf erscheint ab dem 1. Januar 2027. Danach läuft der Wechsel nur automatisch; Monat vorzeitig abschliessen und Wechsel rückgängig machen zeigt nur die Testversion.
 - **Testumgebung:** Mit dem Secret `ALLOW_EARLY_ROLLOVER=true` kann ein Admin den Monat auch vorzeitig abschliessen und so mehrere Monate hintereinander durchspielen. **Im Live-Projekt nie setzen.**
 
 **Rückgängig machen:** Ein Admin kann den letzten Monatswechsel rückgängig machen (`undo_last_rollover`, Knopf im Admin-Tab). Der laufende Monat wird mit allen dort eingetragenen Resultaten gelöscht, der vorherige wieder geöffnet, automatische Sperren dieses Wechsels werden aufgehoben, dabei abgelaufene Sperren gelten wieder. Das geht nur einen Schritt zurück. Ist der vorherige Monat schon vorbei, schliesst ihn der stündliche Job innerhalb einer Stunde wieder ab.

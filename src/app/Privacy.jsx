@@ -16,6 +16,7 @@ const BLOCKS = [
       'WhatsApp-Nummer (dein Login) und deinen PIN – verschlüsselt, niemand kann ihn lesen, auch die Admins nicht',
       'Nickname, Level und Profilbild',
       'Deine Teilnahme (angemeldet, pausiert, gesperrt), deine Ligen, Partien und Resultate',
+      'Wann du dich registriert hast und zuletzt in der App warst',
       'Fehlversuche beim Anmelden, für die Sperre nach 5 falschen PINs',
       'Falsche Club-Codes pro Internet-Anschluss, verschlüsselt und nur vorübergehend, für die Sperre nach 5 falschen Codes',
     ],
@@ -26,7 +27,7 @@ const BLOCKS = [
   },
   {
     title: 'Wer sieht was?',
-    text: 'Alle angemeldeten Mitglieder sehen Nickname, Level, Profilbild, WhatsApp-Nummer, Ligen und Resultate – damit ihr Spiele abmachen könnt. Admins sehen zusätzlich den Status aller Mitglieder und können Angaben korrigieren.',
+    text: 'Alle angemeldeten Mitglieder sehen Nickname, Level, Profilbild, WhatsApp-Nummer, Ligen und Resultate – damit ihr Spiele abmachen könnt. Admins sehen zusätzlich den Status aller Mitglieder und wann jemand zuletzt in der App war, und können Angaben korrigieren.',
   },
   {
     title: 'Wo liegen die Daten?',
