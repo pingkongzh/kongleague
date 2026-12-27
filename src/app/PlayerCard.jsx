@@ -174,7 +174,7 @@ function Row({ label, detail, children }) {
     <div className="flex h-13 items-center gap-3 px-4 text-sm">
       <dt className="font-bold whitespace-nowrap text-[#8E95A2]">{label}</dt>
       <dd className="ml-auto flex min-w-0 items-baseline gap-2">
-        {detail && <span className="text-xs whitespace-nowrap text-[#8E95A2]">{detail}</span>}
+        {detail && <span className="text-xs whitespace-nowrap text-[#8E95A2] max-[359px]:hidden">{detail}</span>}
         <strong className="truncate text-[#F3F4F6]">{children}</strong>
       </dd>
     </div>

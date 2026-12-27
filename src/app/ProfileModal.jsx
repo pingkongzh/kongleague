@@ -111,7 +111,7 @@ export function ProfileModal({ me, leagueName, onClose, onSaved, onOpenCard }) {
           <button
             type="button"
             onClick={onOpenCard}
-            className="mt-4 flex h-14 w-full items-center gap-3 rounded-xl border border-[#DE754B]/60 bg-[#2C1912] px-4 text-left text-sm hover:border-[#DE754B]"
+            className="mt-4 flex h-14 w-full items-center gap-2 rounded-xl border border-[#DE754B]/60 bg-[#2C1912] px-3 text-left text-sm min-[360px]:gap-3 min-[360px]:px-4 hover:border-[#DE754B]"
           >
             <span className="font-black whitespace-nowrap text-[#F4ECC2]">Meine Player Card</span>
             <span className="ml-auto truncate font-bold text-[#DE754B]">
