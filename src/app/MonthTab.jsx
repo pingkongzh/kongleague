@@ -189,7 +189,7 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
         me={me}
         preview={preview}
         nextMonth={nextMonth}
-        invite={myStatus !== 'excluded' && { registered: !paused, season, nextMonth }}
+        invite={myStatus !== 'excluded' && { season, nextMonth }}
         totals={totals}
         registered={!paused}
         onSelectMember={onSelectMember}

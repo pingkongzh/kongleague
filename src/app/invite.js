@@ -15,7 +15,7 @@ const timeFormatter = new Intl.DateTimeFormat('de-CH', {
  * Fertiger Text für WhatsApp, immer mit dem kommenden Monat und seinem Anmeldeschluss.
  * season: laufender Monat oder null vor dem ersten Monat. Ist die Anmeldung schon zu, nennt der Text keinen Monat.
  */
-export function inviteText({ registered, season, nextMonth, now = new Date() }) {
+export function inviteText({ season, nextMonth, now = new Date() }) {
   const close = season?.deadlines.rosterFreeze ?? zurichTime(FIRST_MONTH.year, FIRST_MONTH.month, 1);
   const open = now < close;
   // Vor dem ersten Monat ist bis Mitternacht offen: letzter Tag ohne Uhrzeit
@@ -23,15 +23,9 @@ export function inviteText({ registered, season, nextMonth, now = new Date() }) 
     ? `${dayFormatter.format(close)}, ${timeFormatter.format(close)}`
     : dayFormatter.format(new Date(close.getTime() - 1));
 
-  let hello = 'Hoi! Kennst du schon die KONGLeague? Ich glaube, das wäre etwas für dich 🏓';
-  if (registered) {
-    const when = open ? `${season ? 'im' : 'ab'} ${nextMonth} ` : '';
-    hello = `Hoi! Ich bin ${when}in der KONGLeague dabei und fände es cool, wenn du auch mitmachst 🏓`;
-  }
   return [
-    hello,
-    'Das ist unsere Monatsliga, nur für PINGKONG-Mitglieder: ein paar Spiele im Monat gegen Leute auf deinem Niveau, und wann ihr spielt, macht ihr selber ab. Passt auch, wenn du gerade erst anfängst.',
-    `${open ? `Anmelden für ${nextMonth} kannst du dich bis ${until}` : 'Anmelden kannst du dich jederzeit'}: ${APP_URL}`,
-    'Hast du Interesse? Frag mich nach dem Club-Code für die Registrierung, falls du ihn nicht weisst 😉',
+    `Hoi! Spiel doch ${open ? `im ${nextMonth} ` : ''}auch mit in der KONGLeague 🏓`,
+    `Alle Infos und Anmeldung${open ? ` bis ${until}` : ''}: ${APP_URL}`,
+    'Club-Code vergessen? Frag mich 😉',
   ].join('\n\n');
 }

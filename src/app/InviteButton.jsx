@@ -9,12 +9,12 @@ const FACES = 2;
  * „Wer fehlt noch?“ – Gesichter von Leuten, die dabei sind, und daneben ein freier Platz.
  * Öffnet WhatsApp mit dem fertigen Einladungstext; dort wählt man selbst, wem man ihn schickt.
  */
-export function InviteButton({ people, registered, season, nextMonth }) {
+export function InviteButton({ people, season, nextMonth }) {
   // Wer ein Profilbild hat, kommt zuerst
   const faces = [...people].sort((a, b) => Boolean(b.avatarUrl) - Boolean(a.avatarUrl)).slice(0, FACES);
   return (
     <a
-      href={buildWhatsAppLink('', inviteText({ registered, season, nextMonth }))}
+      href={buildWhatsAppLink('', inviteText({ season, nextMonth }))}
       target="_blank"
       rel="noopener noreferrer"
       className="flex items-center gap-3 rounded-xl border border-[#24272D] bg-[#131417] p-3 hover:border-[#DE754B]/60"

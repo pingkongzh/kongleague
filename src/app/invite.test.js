@@ -6,26 +6,25 @@ const january = { deadlines: { ...monthDeadlines(2027, 1), rosterFreeze: zurichT
 
 describe('inviteText', () => {
   it('nennt vor dem Start den Januar und den 31. Dezember', () => {
-    const text = inviteText({
-      registered: true,
-      season: null,
-      nextMonth: 'Januar',
-      now: zurichTime(2026, 12, 31, 23, 59),
-    });
-    expect(text).toContain('Ich bin ab Januar in der KONGLeague dabei');
-    expect(text).toContain('Anmelden für Januar kannst du dich bis 31. Dezember: https://app.pingkong.club');
-    expect(text).toContain('Passt auch, wenn du gerade erst anfängst');
+    const text = inviteText({ season: null, nextMonth: 'Januar', now: zurichTime(2026, 12, 31, 23, 59) });
+    expect(text).toBe(
+      [
+        'Hoi! Spiel doch im Januar auch mit in der KONGLeague 🏓',
+        'Alle Infos und Anmeldung bis 31. Dezember: https://app.pingkong.club',
+        'Club-Code vergessen? Frag mich 😉',
+      ].join('\n\n'),
+    );
   });
 
   it('nennt im laufenden Monat den nächsten und dessen Anmeldeschluss', () => {
-    const text = inviteText({
-      registered: true,
-      season: january,
-      nextMonth: 'Februar',
-      now: zurichTime(2027, 1, 12),
-    });
-    expect(text).toContain('Ich bin im Februar in der KONGLeague dabei');
-    expect(text).toContain('Anmelden für Februar kannst du dich bis 31. Januar, 22:00:');
+    const text = inviteText({ season: january, nextMonth: 'Februar', now: zurichTime(2027, 1, 12) });
+    expect(text).toBe(
+      [
+        'Hoi! Spiel doch im Februar auch mit in der KONGLeague 🏓',
+        'Alle Infos und Anmeldung bis 31. Januar, 22:00: https://app.pingkong.club',
+        'Club-Code vergessen? Frag mich 😉',
+      ].join('\n\n'),
+    );
   });
 
   it('nennt nach dem Anmeldeschluss keinen Monat', () => {
@@ -34,27 +33,13 @@ describe('inviteText', () => {
       { season: january, nextMonth: 'Februar', now: zurichTime(2027, 1, 31, 22) },
     ];
     closed.forEach((state) => {
-      const text = inviteText({ registered: true, ...state });
-      expect(text).toContain('Anmelden kannst du dich jederzeit:');
-      expect(text).not.toMatch(/Januar|Februar/);
+      expect(inviteText(state)).toBe(
+        [
+          'Hoi! Spiel doch auch mit in der KONGLeague 🏓',
+          'Alle Infos und Anmeldung: https://app.pingkong.club',
+          'Club-Code vergessen? Frag mich 😉',
+        ].join('\n\n'),
+      );
     });
-  });
-
-  it('behauptet nicht, dass man mitspielt, wenn man pausiert', () => {
-    const text = inviteText({
-      registered: false,
-      season: january,
-      nextMonth: 'Februar',
-      now: zurichTime(2027, 1, 12),
-    });
-    expect(text).not.toMatch(/Ich bin|mitmachst/);
-    expect(text).toContain('Anmelden für Februar');
-  });
-
-  it('bietet Hilfe beim Club-Code an', () => {
-    const text = inviteText({ registered: true, season: null, nextMonth: 'Januar', now: zurichTime(2026, 12, 24) });
-    expect(text).toMatch(
-      /Hast du Interesse\? Frag mich nach dem Club-Code für die Registrierung, falls du ihn nicht weisst 😉$/,
-    );
   });
 });
