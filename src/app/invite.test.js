@@ -53,6 +53,8 @@ describe('inviteText', () => {
 
   it('bietet Hilfe beim Club-Code an', () => {
     const text = inviteText({ registered: true, season: null, nextMonth: 'Januar', now: zurichTime(2026, 12, 24) });
-    expect(text).toMatch(/Club-Code vergessen\? Frag mich einfach 😉$/);
+    expect(text).toMatch(
+      /Hast du Interesse\? Frag mich nach dem Club-Code für die Registrierung, falls du ihn nicht weisst 😉$/,
+    );
   });
 });

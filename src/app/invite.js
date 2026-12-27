@@ -32,6 +32,6 @@ export function inviteText({ registered, season, nextMonth, now = new Date() }) 
     hello,
     'Das ist unsere Monatsliga, nur für PINGKONG-Mitglieder: ein paar Spiele im Monat gegen Leute auf deinem Niveau, und wann ihr spielt, macht ihr selber ab. Passt auch, wenn du gerade erst anfängst.',
     `${open ? `Anmelden für ${nextMonth} kannst du dich bis ${until}` : 'Anmelden kannst du dich jederzeit'}: ${APP_URL}`,
-    'Club-Code vergessen? Frag mich einfach 😉',
+    'Hast du Interesse? Frag mich nach dem Club-Code für die Registrierung, falls du ihn nicht weisst 😉',
   ].join('\n\n');
 }
