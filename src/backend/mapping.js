@@ -46,6 +46,16 @@ export function toMatch(row) {
   };
 }
 
+/** Ligen aus den Zeilen von `league_members` (mit `leagues(name)`): [{ id, name, playerIds }]. */
+export function toActiveLeagues(rows) {
+  const byId = new Map();
+  rows.forEach((row) => {
+    if (!byId.has(row.league_id)) byId.set(row.league_id, { id: row.league_id, name: row.leagues.name, playerIds: [] });
+    byId.get(row.league_id).playerIds.push(row.profile_id);
+  });
+  return [...byId.values()];
+}
+
 export function toSeason(season, leagues, members, matches, profiles) {
   if (!season) return null;
   const label = monthLabel(season.month);
