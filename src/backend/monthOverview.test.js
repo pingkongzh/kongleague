@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { leagueProgress, monthSummary, rolloverDelay } from './monthOverview';
+import { leagueProgress, monthShares, monthSummary, rolloverDelay } from './monthOverview';
 
 describe('rolloverDelay', () => {
   const delay = (iso) => rolloverDelay({ month: '2027-02-01' }, new Date(iso));
@@ -47,5 +47,35 @@ describe('leagueProgress', () => {
       [1, 1, 2],
       [3, 2, 2],
     ]);
+  });
+});
+
+describe('monthShares', () => {
+  const game = (player1Id, player2Id, score1 = null, score2 = null) => ({
+    leagueId: 'x',
+    player1Id,
+    player2Id,
+    score1,
+    score2,
+  });
+  // Vier Leute, sechs Partien, je zwei Pflichtspiele
+  const running = (...played) => ({
+    leagues: [{ id: 'x', playerIds: ['a', 'b', 'c', 'd'] }],
+    matches: ['ab', 'ac', 'ad', 'bc', 'bd', 'cd'].map(([p, q]) =>
+      played.includes(p + q) ? game(p, q, 3, 1) : game(p, q),
+    ),
+  });
+
+  it('zählt Pflichtspiele pro Person, zusätzliche Spiele gleichen nichts aus', () => {
+    // a hat drei Spiele (zählt zwei), b, c und d je eines
+    expect(monthShares(running('ab', 'ac', 'ad'))).toEqual({
+      games: { done: 3, total: 6, percent: 50 },
+      required: { done: 5, total: 8, percent: 62 },
+    });
+  });
+  it('0 % ohne Spiel, Pflichtspiele können vor den Partien auf 100 % sein', () => {
+    expect(monthShares(running()).games.percent).toBe(0);
+    const { games, required } = monthShares(running('ab', 'cd', 'ac', 'bd'));
+    expect([games.percent, required.percent]).toEqual([66, 100]);
   });
 });

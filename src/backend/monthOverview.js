@@ -1,5 +1,6 @@
 // Übersicht im Admin-Tab: Hat der Monatswechsel geklappt, und wie weit ist der laufende Monat?
 import { monthDeadlines } from '../rules/deadlines';
+import { rankLeague } from '../rules/ranking';
 
 // Der Wechsel läuft jede Stunde kurz nach der vollen Stunde. Fehlt er nach zwei Versuchen, stimmt etwas nicht.
 const LATE_MS = 2 * 60 * 60 * 1000;
@@ -32,4 +33,30 @@ export function leagueProgress({ leagues, matches }) {
       return { id, tier: i + 1, playerIds, played: own.filter((m) => m.score1 !== null).length, total: own.length };
     })
     .sort((a, b) => a.played / a.total - b.played / b.total || a.tier - b.tier);
+}
+
+/** 100 % erst, wenn wirklich alles gespielt ist, und ab dem ersten Spiel mindestens 1 %. */
+const share = (done, total) => ({
+  done,
+  total,
+  percent: done === 0 ? 0 : Math.max(1, Math.floor((done / total) * 100)),
+});
+
+/**
+ * Stand des laufenden Monats über alle Ligen.
+ * @param running  wie bei leagueProgress
+ * @returns { games, required }, je { done, total, percent }
+ *          games: Partien. required: Pflichtspiele, pro Person gezählt. Eine Partie zählt also für beide, und wer mehr
+ *          spielt als nötig, gleicht damit nicht aus, was anderen fehlt.
+ */
+export function monthShares({ leagues, matches }) {
+  const rows = leagues.flatMap(({ id, playerIds }) => rankLeague(playerIds, matches, { seed: id }));
+  const sum = (value) => rows.reduce((total, r) => total + value(r), 0);
+  return {
+    games: share(matches.filter((m) => m.score1 !== null).length, matches.length),
+    required: share(
+      sum((r) => Math.min(r.played, r.requiredGames)),
+      sum((r) => r.requiredGames),
+    ),
+  };
 }
