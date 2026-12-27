@@ -390,6 +390,7 @@ export function MainScreen({ data }) {
             season={season}
             activeSeason={activeSeason}
             activeMemberIds={data.activeMemberIds}
+            newMemberIds={data.newMemberIds}
             activeLeagues={data.activeLeagues}
             disputedMatches={data.disputedMatches}
             onSelectMember={setMemberId}

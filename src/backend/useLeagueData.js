@@ -103,7 +103,7 @@ export function useLeagueData(userId) {
       seasons: seasons.data.map((s) => ({ id: s.id, month: s.month, status: s.status, label: monthLabel(s.month) })),
       // Laufender Monat (nur Kopfdaten und Fristen), unabhängig vom angezeigten Monat
       activeSeason: active ? toSeason(active, [], [], [], profiles.data) : null,
-      // Wer im laufenden Monat in einer Liga spielt (für den Status „dabei“/„offen“)
+      // Wer im laufenden Monat in einer Liga spielt (für den Status „dabei“/„neu“)
       activeMemberIds: new Set(activeMemberIds),
       // Wer noch nie in einer Liga war (für „Neu“ in der Monatsvorschau); vor dem ersten Monat leer
       newMemberIds: new Set(newMemberIds),

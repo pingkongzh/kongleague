@@ -127,11 +127,37 @@ function Group({ title, titleClass = 'text-[#F3F4F6]', players, meId, note, mine
   );
 }
 
+/** „Neu im … dabei“ in einer eigenen Box. Ab vier Leuten eine Reihe zum seitlichen Wischen, das angeschnittene Bild zeigt es. */
+function Newcomers({ players, month, meId, onSelect }) {
+  const swipe = players.length > 3;
+  return (
+    <section className="rounded-2xl border border-[#24272D] bg-[#181A1E] p-4">
+      <div className="flex items-baseline justify-between">
+        <span className="text-xs font-black tracking-wide text-[#DE754B] uppercase">Neu im {month} dabei</span>
+        <span className="text-sm font-bold text-[#8E95A2]">{players.length}</span>
+      </div>
+      <div
+        className={
+          swipe
+            ? '-mx-4 mt-2 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 pt-2 pb-1 [scrollbar-width:none] sm:[scrollbar-width:thin]'
+            : 'mt-4 grid grid-cols-3 gap-2'
+        }
+      >
+        {players.map((p) => (
+          <div key={p.id} className={`flex flex-col items-center ${swipe ? 'w-[88px] shrink-0 snap-start' : ''}`}>
+            <Face player={p} isMe={p.id === meId} large onSelect={onSelect} />
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 const levelTitle = (band) => (band.id === 'Hobby' ? band.label : `Niveau ${band.label}`);
 
 /**
- * „Wer spielt im …?“ – je Niveau eine Zeile zum Aufklappen, das eigene zuerst und offen, dann die Pausierten und
- * zuunterst alle, die zum ersten Mal mitspielen, mit grösserem Profilbild.
+ * „Wer spielt im …?“ – je Niveau eine Zeile zum Aufklappen, das eigene zuerst und offen. Darunter in eigenen Boxen
+ * alle, die zum ersten Mal mitspielen, und die Pausierten, die ja nicht mitspielen.
  * totals: Leute und Ligen (siehe leagueTotals), null solange die Zahl der Ligen noch nicht feststeht.
  * inviteHref: Link zu WhatsApp mit der Einladung, null blendet das Einladen aus.
  */
@@ -146,58 +172,52 @@ export function MonthPreview({ me, preview, nextMonth, totals, registered, invit
   }
   const common = { meId: me.id, onSelect: onSelectMember };
   return (
-    <section className="rounded-2xl border border-[#24272D] bg-[#181A1E] p-4">
-      <div className="text-xs font-black tracking-wide text-[#DE754B] uppercase">Wer spielt im {nextMonth}?</div>
-      <div className="mt-3 mb-4 flex items-baseline gap-2">
-        <span className="text-3xl leading-none font-black text-[#F4ECC2]">{totals?.people ?? preview.total}</span>
-        <span className="text-sm font-bold text-[#8E95A2]">
-          {totals ? (
-            <>
-              Leute in{' '}
-              <span className="text-[#F4ECC2]">
-                {totals.leagues} {totals.leagues === 1 ? 'Liga' : 'Ligen'}
-              </span>
-            </>
-          ) : preview.total === 1 ? (
-            'Person ist dabei'
-          ) : (
-            'Leute sind dabei'
-          )}
-        </span>
-        {inviteHref && <InviteButton href={inviteHref} />}
-      </div>
+    <>
+      <section className="rounded-2xl border border-[#24272D] bg-[#181A1E] p-4">
+        <div className="text-xs font-black tracking-wide text-[#DE754B] uppercase">Wer spielt im {nextMonth}?</div>
+        <div className="mt-3 mb-4 flex items-baseline gap-2">
+          <span className="text-3xl leading-none font-black text-[#F4ECC2]">{totals?.people ?? preview.total}</span>
+          <span className="text-sm font-bold text-[#8E95A2]">
+            {totals ? (
+              <>
+                Leute in{' '}
+                <span className="text-[#F4ECC2]">
+                  {totals.leagues} {totals.leagues === 1 ? 'Liga' : 'Ligen'}
+                </span>
+              </>
+            ) : preview.total === 1 ? (
+              'Person ist dabei'
+            ) : (
+              'Leute sind dabei'
+            )}
+          </span>
+          {inviteHref && <InviteButton href={inviteHref} />}
+        </div>
 
-      <Group
-        key={preview.myBand}
-        title={`Auf deinem Niveau (${LEVEL_BANDS.find((b) => b.id === preview.myBand).label})`}
-        titleClass="text-[#DE754B]"
-        players={myLevel}
-        note={note}
-        mine
-        inviteHref={inviteHref}
-        {...common}
-      />
-      {preview.others.map(({ band, players }) => (
-        <Group key={band.id} title={levelTitle(band)} players={players} {...common} />
-      ))}
-      {preview.paused.length > 0 && (
-        <Group title="Pausiert" titleClass="text-[#BFD7F2]" players={preview.paused} {...common} />
-      )}
+        <Group
+          key={preview.myBand}
+          title={`Auf deinem Niveau (${LEVEL_BANDS.find((b) => b.id === preview.myBand).label})`}
+          titleClass="text-[#DE754B]"
+          players={myLevel}
+          note={note}
+          mine
+          inviteHref={inviteHref}
+          {...common}
+        />
+        {preview.others.map(({ band, players }) => (
+          <Group key={band.id} title={levelTitle(band)} players={players} {...common} />
+        ))}
+      </section>
 
       {newcomers.length > 0 && (
-        <div className="space-y-3 border-t border-[#24272D] pt-4">
-          <div className="flex justify-between text-sm font-extrabold text-[#F4ECC2]">
-            <span>Neu mit dabei</span>
-            <span>{newcomers.length}</span>
-          </div>
-          <div className="grid grid-cols-3 gap-x-2 gap-y-4">
-            {newcomers.map((p) => (
-              <Face key={p.id} player={p} isMe={p.id === me.id} large onSelect={onSelectMember} />
-            ))}
-          </div>
-        </div>
+        <Newcomers players={newcomers} month={nextMonth} meId={me.id} onSelect={onSelectMember} />
       )}
-    </section>
+      {preview.paused.length > 0 && (
+        <section className="rounded-2xl border border-[#24272D] bg-[#181A1E] px-4 [&>div]:border-t-0">
+          <Group title="Pausiert" titleClass="text-[#BFD7F2]" players={preview.paused} {...common} />
+        </section>
+      )}
+    </>
   );
 }
 

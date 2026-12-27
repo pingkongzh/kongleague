@@ -195,15 +195,6 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
         registered={!paused}
         onSelectMember={onSelectMember}
       />
-
-      {!season && (
-        <Card>
-          <p className="text-sm text-[#E5E7EB]">
-            Die Liga hat noch nicht begonnen. Im Startmonat werden alle angemeldeten Mitglieder nach Klassierung auf die
-            Ligen verteilt.
-          </p>
-        </Card>
-      )}
     </div>
   );
 }
