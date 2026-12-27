@@ -250,9 +250,9 @@ function RunningMonth({ people, leagues, children }) {
   );
 }
 
-function ViewSwitch({ view, onChange, memberCount }) {
+function ViewSwitch({ view, onChange, month, memberCount }) {
   const views = [
-    { id: 'month', label: 'Monat' },
+    { id: 'month', label: month },
     { id: 'members', label: `Mitglieder ${memberCount}` },
   ];
   return (
@@ -330,6 +330,7 @@ export function AdminTab({
     <div className="space-y-4">
       <ViewSwitch
         view={view}
+        month={monthName(activeSeason?.month ?? previewMonth(null))}
         memberCount={players.length}
         onChange={(next) => {
           setMessage({ tone: '', text: '' });
