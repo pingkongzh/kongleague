@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { computeStandings, initiallyOpenLeague, promotionCandidateIndex } from '../lib/league';
+import { nameLink } from './nameLink';
 
 const boxClass = 'overflow-hidden rounded-2xl border bg-[#181A1E]';
 
@@ -31,7 +32,9 @@ function StandingRow({ row, rank, possible, isMe, isUp, isDown, large, onSelectM
         {isUp && <Marker sign="↑" label="Aufstieg" />}
         {isDown && <Marker sign="↓" label="Abstieg" />}
       </span>
-      <span className={`min-w-0 flex-1 truncate font-semibold ${isMe ? 'text-[#DE754B]' : 'text-[#F3F4F6]'}`}>
+      <span
+        className={`min-w-0 flex-1 truncate font-semibold ${row.player ? nameLink : ''} ${isMe ? 'text-[#DE754B]' : 'text-[#F3F4F6]'}`}
+      >
         {row.player?.nickname || 'Ehemaliges Mitglied'}
       </span>
       <span className={`w-11 shrink-0 text-right text-[#8E95A2] tabular-nums ${large ? 'text-sm' : 'text-xs'}`}>
@@ -60,7 +63,7 @@ function GameName({ player, muted, onSelectMember }) {
       type="button"
       disabled={!player}
       onClick={() => onSelectMember(player.id)}
-      className={`min-w-0 truncate py-2.5 text-left ${muted ? 'text-[#9CA3AF]' : 'font-semibold text-[#E5E7EB]'}`}
+      className={`min-w-0 truncate py-2.5 text-left ${player ? nameLink : ''} ${muted ? 'text-[#9CA3AF]' : 'font-semibold text-[#E5E7EB]'}`}
     >
       {player?.nickname || 'Ehemaliges Mitglied'}
     </button>

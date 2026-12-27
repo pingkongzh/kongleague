@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { monthName } from './MonthTab';
+import { nameLink } from './nameLink';
 
 const FIRST = 5;
 const MORE = 10;
@@ -32,7 +33,7 @@ function Name({ player, lost, onSelect }) {
       type="button"
       disabled={!player}
       onClick={() => onSelect(player.id)}
-      className={`min-w-0 truncate pt-2.5 pb-0.5 text-left ${lost ? 'text-[#9CA3AF]' : 'font-semibold text-[#E5E7EB]'}`}
+      className={`min-w-0 truncate pt-2.5 pb-0.5 text-left ${player ? nameLink : ''} ${lost ? 'text-[#9CA3AF]' : 'font-semibold text-[#E5E7EB]'}`}
     >
       {player?.nickname || 'Ehemaliges Mitglied'}
     </button>

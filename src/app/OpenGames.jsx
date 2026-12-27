@@ -3,6 +3,7 @@ import { WhatsAppIcon } from '../components/WhatsApp';
 import { buildWhatsAppLink, getContextWhatsAppMessage } from '../lib/whatsapp';
 import { formatLock } from './MonthPreview';
 import { monthName } from './MonthTab';
+import { nameLink } from './nameLink';
 
 /**
  * „Meine Spiele“: die eigenen Partien ohne Resultat. Pro Zeile nur das Gegenüber, denn man selbst
@@ -48,7 +49,9 @@ export function OpenGames({
             >
               <PlayerAvatar player={opponent} sizeClass="h-11 w-11 text-sm" />
               <span className="min-w-0">
-                <span className="line-clamp-2 text-base leading-5 break-words font-semibold text-[#F3F4F6]">
+                <span
+                  className={`line-clamp-2 text-base leading-5 font-semibold break-words text-[#F3F4F6] ${opponent ? nameLink : ''}`}
+                >
                   {opponent?.nickname || 'Ehemaliges Mitglied'}
                 </span>
                 <span className="block text-xs text-[#8E95A2]">{opponent?.sttClass}</span>
