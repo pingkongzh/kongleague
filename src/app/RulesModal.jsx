@@ -3,7 +3,6 @@
 // Inhalt auf dem Stand von src/rules und der Datenbank (Fristen, Sperre, Auf-/Abstieg).
 
 import { useEffect } from 'react';
-import { PrivacyContent } from './Privacy';
 
 const ACCENT = '#DE754B';
 
@@ -17,8 +16,10 @@ const RANKING = [
 ];
 
 const DEADLINES = [
-  { when: 'vorletzter Tag, 20:00 Uhr', what: 'An- und Abmelden für den nächsten Monat schliesst' },
-  { when: 'letzter Tag, 22:00 Uhr', what: 'Resultate, Korrekturen und Anfechtungen schliessen' },
+  {
+    when: 'letzter Tag, 22:00 Uhr',
+    what: 'Alles schliesst: Resultate, Korrekturen, Anfechtungen und das An- und Abmelden für den nächsten Monat',
+  },
   { when: '1., 00:00 Uhr', what: 'Monatswechsel: neue Ligen und neuer Spielplan' },
 ];
 
@@ -287,14 +288,11 @@ export function RulesModal({ onClose }) {
                 Einer der beiden Spieler trägt das Resultat ein.
               </Step>
               <Step marker={stepNumber(2)} title="Korrigieren" tag="24 h">
-                Der Gegner kann es 24 Stunden lang korrigieren.
-              </Step>
-              <Step marker={stepNumber(3)} title="Anfechten" tag="bis Resultatsperre">
-                Danach ist das Resultat anfechtbar bis zur Resultatsperre am letzten Tag um 22:00 Uhr.
+                Stimmt etwas nicht, könnt ihr es beide 24 Stunden lang korrigieren.
               </Step>
               <Step
                 last
-                title="Admin entscheidet"
+                title="Fix"
                 marker={
                   <span className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-[#F4ECC2] text-[#060708]">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -303,13 +301,13 @@ export function RulesModal({ onClose }) {
                   </span>
                 }
               >
-                Danach ist die Partie abgeschlossen. Bis zum Entscheid zählt das eingetragene Resultat.
+                Danach kann es nur noch ein Admin ändern. Seid ihr euch nicht einig, melde dich beim Support.
               </Step>
             </div>
             <div className="mt-4">
               <Hint iconName="clock">
-                <b className="text-[#F4ECC2]">Kurz vor Monatsende:</b> Wird ein Resultat in den letzten 24
-                Stunden vor der Resultatsperre eingetragen, sind Korrigieren und Anfechten sofort möglich.
+                <b className="text-[#F4ECC2]">Kurz vor Monatsende:</b> Resultate aus den letzten 24 Stunden kannst
+                du bis zum letzten Tag um 22:00 Uhr korrigieren oder anfechten. Angefochtene entscheidet ein Admin.
               </Hint>
             </div>
           </Section>
@@ -399,7 +397,7 @@ export function RulesModal({ onClose }) {
               </div>
             </div>
             <p className="m-0 mt-3 text-[13px] leading-normal text-[#9CA3AF]">
-              An- und Abmelden geht bis zum vorletzten Tag des Monats um 20:00 Uhr. Danach steht der Kader fest.
+              An- und Abmelden geht bis zum letzten Tag des Monats um 22:00 Uhr.
             </p>
           </Section>
 
@@ -440,10 +438,6 @@ export function RulesModal({ onClose }) {
               </Hint>
             </div>
             <Point last>Wer nach einer Pause oder Sperre zurückkommt, startet wenn möglich in seiner letzten Liga, sonst nach Level.</Point>
-          </Section>
-
-          <Section iconName="lock" title="Datenschutz">
-            <PrivacyContent />
           </Section>
 
         </div>

@@ -88,18 +88,18 @@ begin
   -- ------------------------------------------------------------------
   select * into d from public.season_deadlines('2027-01-01');
   assert d.planning_from = '2027-01-19 23:00+00', 'Banner Januar: ' || d.planning_from;
-  assert d.roster_freeze_at = '2027-01-30 19:00+00', 'Kader Januar: ' || d.roster_freeze_at;
+  assert d.roster_freeze_at = '2027-01-31 21:00+00', 'Anmeldung Januar: ' || d.roster_freeze_at;
   assert d.result_lock_at = '2027-01-31 21:00+00', 'Resultate Januar: ' || d.result_lock_at;
   assert d.rollover_at = '2027-01-31 23:00+00', 'Wechsel Januar: ' || d.rollover_at;
   select * into d from public.season_deadlines('2027-03-01');
-  assert d.roster_freeze_at = '2027-03-30 18:00+00', 'Kader März (Sommerzeit): ' || d.roster_freeze_at;
+  assert d.roster_freeze_at = '2027-03-31 20:00+00', 'Anmeldung März (Sommerzeit): ' || d.roster_freeze_at;
   select * into d from public.season_deadlines('2027-10-01');
   assert d.result_lock_at = '2027-10-31 21:00+00', 'Resultate Oktober (Winterzeit): ' || d.result_lock_at;
   v_ok := array_append(v_ok, 'Fristen in Schweizer Zeit, gleich wie in der App (inkl. Zeitumstellung)');
 
   insert into public.seasons (month, status) values ('2099-03-01', 'completed') returning id into v_text;
   select roster_freeze_at into d from public.seasons where id = v_text::uuid;
-  assert d.roster_freeze_at = '2099-03-30 18:00+00', 'Fristen automatisch: ' || d.roster_freeze_at;
+  assert d.roster_freeze_at = '2099-03-31 20:00+00', 'Fristen automatisch: ' || d.roster_freeze_at;
   v_ok := array_append(v_ok, 'Fristen werden beim Anlegen eines Monats automatisch gesetzt');
 
   begin
