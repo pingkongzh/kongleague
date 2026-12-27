@@ -204,27 +204,18 @@ function Tile({ value, label, small = false }) {
   );
 }
 
-function LanguageSwitch({ language, onChange }) {
+/** Zeigt nur die andere Sprache, im gleichen Stil wie der Schliessen-Knopf daneben. */
+function LanguageButton({ language, onChange }) {
+  const [other, name] = language === 'en' ? ['de', 'Deutsch'] : ['en', 'English'];
   return (
-    <div className="flex rounded-xl bg-[#202329] p-1" role="group" aria-label="Sprache / Language">
-      {[
-        ['de', 'DE', 'Deutsch'],
-        ['en', 'EN', 'English'],
-      ].map(([key, short, name]) => (
-        <button
-          key={key}
-          type="button"
-          onClick={() => onChange(key)}
-          aria-label={name}
-          aria-pressed={language === key}
-          className={`h-9 min-w-11 rounded-lg px-2 text-[13px] font-extrabold ${
-            language === key ? 'bg-[#F4ECC2] text-[#060708]' : 'text-[#9CA3AF] hover:text-[#F4ECC2]'
-          }`}
-        >
-          {short}
-        </button>
-      ))}
-    </div>
+    <button
+      type="button"
+      lang={other}
+      onClick={() => onChange(other)}
+      className="flex h-11 items-center rounded-xl bg-[#202329] px-3.5 text-[13px] font-bold text-[#D1D5DB] hover:text-[#F4ECC2]"
+    >
+      {name}
+    </button>
   );
 }
 
@@ -264,10 +255,12 @@ export function RulesModal({ onClose }) {
         <div className="sticky top-0 z-[2] flex items-center justify-between border-b border-[#1D2026] bg-[#060708] py-4 pr-4 pl-[18px]">
           <div className="flex items-center gap-2">
             <div className="h-2 w-2 rounded-full bg-[#DE754B]" />
-            <span className="text-xs font-extrabold tracking-[0.14em] text-[#F4ECC2]">PINGKONG LEAGUE</span>
+            <span className="text-xs font-extrabold tracking-[0.14em] whitespace-nowrap text-[#F4ECC2] max-[359px]:tracking-normal">
+              PINGKONG LEAGUE
+            </span>
           </div>
           <div className="flex items-center gap-2">
-            <LanguageSwitch language={language} onChange={changeLanguage} />
+            <LanguageButton language={language} onChange={changeLanguage} />
             <CloseButton onClick={onClose} label={t('Schliessen', 'Close')} />
           </div>
         </div>
