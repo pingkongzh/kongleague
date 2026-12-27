@@ -5,6 +5,7 @@
 
 import { useEffect, useState } from 'react';
 import { CloseButton } from '../components/CloseButton';
+import { RulesVideo } from './RulesVideo';
 import { readStorageJson, writeStorageJson } from '../lib/storage';
 
 const ACCENT = '#DE754B';
@@ -277,6 +278,8 @@ export function RulesModal({ onClose }) {
               )}
             </p>
           </div>
+
+          <RulesVideo language={language} t={t} />
 
           <div className="rounded-[20px] bg-[#DE754B] px-[18px] py-5 text-[#060708]">
             <p className="m-0 mb-2 text-[22px] leading-[1.2] font-black">
