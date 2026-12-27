@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { groupPreview } from './groupPreview';
-import { isQuiet, openRequiredGames, reminderText } from './requiredGames';
+import { bannedByAdmin, isQuiet, openRequiredGames, reminderText } from './requiredGames';
 
 const ids = ['a', 'b', 'c', 'd'];
 const player = (id, status = 'active') => ({ id, nickname: id.toUpperCase(), sttClass: 'D2', status });
@@ -51,6 +51,13 @@ describe('openRequiredGames', () => {
     };
     const preview = groupPreview({ players: mixed, activeSeason, running, now: new Date('2027-01-25T12:00:00Z') });
     expect(preview.missingGames.map((p) => p.id).sort()).toEqual([...found].sort());
+  });
+});
+
+describe('bannedByAdmin', () => {
+  it('nennt nur Gesperrte, die im laufenden Monat noch spielen', () => {
+    const players = [player('a'), player('c', 'blocked'), player('b', 'blocked'), player('x', 'blocked')];
+    expect(bannedByAdmin(players, new Set(['a', 'b', 'c'])).map((p) => p.id)).toEqual(['b', 'c']);
   });
 });
 

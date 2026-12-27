@@ -86,7 +86,7 @@ Sicherungen:
 
 Auslöser:
 - **Automatisch:** Ein Job der Datenbank (`pg_cron`, Name `month-rollover`) ruft die Funktion jede Stunde auf. Sie wechselt nur, wenn der 1. des Folgemonats 00:00 Schweizer Zeit erreicht ist, und tut sonst nichts. Ein fehlgeschlagener Lauf wird so eine Stunde später wiederholt.
-- **Admin in der App:** Startmonat anlegen; Monat abschliessen, falls der automatische Wechsel nicht gelaufen ist.
+- **Admin in der App:** Startmonat anlegen, der Knopf erscheint ab dem 1. Januar 2027. Danach läuft der Wechsel nur automatisch; Monat vorzeitig abschliessen und Wechsel rückgängig machen zeigt nur die Testversion.
 - **Testumgebung:** Mit dem Secret `ALLOW_EARLY_ROLLOVER=true` kann ein Admin den Monat auch vorzeitig abschliessen und so mehrere Monate hintereinander durchspielen. **Im Live-Projekt nie setzen.**
 
 **Rückgängig machen:** Ein Admin kann den letzten Monatswechsel rückgängig machen (`undo_last_rollover`, Knopf im Admin-Tab). Der laufende Monat wird mit allen dort eingetragenen Resultaten gelöscht, der vorherige wieder geöffnet, automatische Sperren dieses Wechsels werden aufgehoben, dabei abgelaufene Sperren gelten wieder. Das geht nur einen Schritt zurück. Ist der vorherige Monat schon vorbei, schliesst ihn der stündliche Job innerhalb einer Stunde wieder ab.

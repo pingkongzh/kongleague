@@ -21,6 +21,9 @@ export function previewMonth(activeSeason, now = new Date()) {
   return current > first ? current : first;
 }
 
+/** Hat der Startmonat begonnen? Vorher gäbe es sonst eine Runde für den falschen Monat. */
+export const startReached = (now = new Date()) => monthKey(leagueMonthOf(now)) >= monthKey(FIRST_MONTH);
+
 /** Letzte Liga (Stufe) je Mitglied aus den bisherigen Monaten. */
 export function lastTiers(history) {
   const latest = {};

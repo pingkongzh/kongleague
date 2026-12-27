@@ -132,7 +132,7 @@ function PreviewContent({ players, activeSeason, onSelectMember }) {
       )}
       {preview && (
         <>
-          {/* Vorher zeigt die Zeile „Pflichtspiele offen“, wem noch Spiele fehlen */}
+          {/* Vorher zeigt die Zeile „Im … gesperrt“, wem noch Spiele fehlen */}
           {preview.final && (
             <Names
               title="Pflichtspiele nicht erreicht, nicht eingeteilt"

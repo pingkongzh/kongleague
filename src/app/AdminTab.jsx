@@ -1,15 +1,13 @@
 import { useEffect, useState } from 'react';
 import { resetResult, triggerRollover, undoLastRollover } from '../backend/actions';
 import { backendConfig } from '../backend/config';
-import { previewMonth } from '../backend/groupPreview';
-import { monthLabel } from '../backend/mapping';
+import { previewMonth, startReached } from '../backend/groupPreview';
 import { loadLastOnline } from '../backend/memberActivity';
-import { zurichParts } from '../rules/deadlines';
 import { AdminMembers } from './AdminMembers';
 import { GroupPreview } from './GroupPreview';
 import { ListRow, RowList } from './ListRow';
 import { monthName } from './MonthTab';
-import { RequiredGames } from './RequiredGames';
+import { NextMonthBans } from './NextMonthBans';
 import { Button, Card, Notice } from './ui';
 
 /** Eine angefochtene Partie, über der ein Admin entscheidet. */
@@ -104,11 +102,6 @@ function UndoRollover({ activeSeason, onChanged, onMessage }) {
         Resultaten. Der vorherige Monat wird wieder geöffnet, automatische Pausen werden aufgehoben. Das lässt sich
         nicht rückgängig machen.
       </p>
-      {!backendConfig.isDevProject && (
-        <p className="text-xs text-[#9CA3AF]">
-          Ist der vorherige Monat schon vorbei, schliesst ihn der automatische Wechsel innerhalb einer Stunde wieder ab.
-        </p>
-      )}
       <div className="flex flex-wrap gap-2">
         <Button onClick={undo} disabled={busy}>
           {busy ? 'Läuft …' : `Ja, ${activeSeason.label} löschen`}
@@ -121,17 +114,16 @@ function UndoRollover({ activeSeason, onChanged, onMessage }) {
   );
 }
 
-/** Startmonat anlegen oder den laufenden Monat von Hand abschliessen. */
+/** Startmonat anlegen; in der Testversion auch den laufenden Monat vorzeitig abschliessen. */
 function useRollover({ activeSeason, onChanged, onMessage }) {
   const [busy, setBusy] = useState(false);
-  const early = backendConfig.isDevProject;
 
   const run = async () => {
     setBusy(true);
     onMessage({ tone: '', text: '' });
     try {
       const result = await triggerRollover({
-        force: Boolean(activeSeason) && early,
+        force: Boolean(activeSeason) && backendConfig.isDevProject,
       });
       if (result.status === 'done') {
         onMessage({
@@ -158,64 +150,74 @@ function useRollover({ activeSeason, onChanged, onMessage }) {
     }
   };
 
-  return { busy, early, run };
+  return { busy, run };
 }
 
+/** Vor der ersten Runde. Der Knopf erscheint erst, wenn der Startmonat begonnen hat (Testversion: immer). */
 function StartMonth({ activeCount, rollover: { busy, run }, children }) {
-  const { year, month } = zurichParts(new Date());
+  const month = previewMonth(null);
+  const ready = backendConfig.isDevProject || startReached();
   return (
     <Card>
-      <h2 className="text-xl font-black text-[#F4ECC2]">Startmonat</h2>
+      <h2 className="text-xl font-black text-[#F4ECC2]">Start im {monthName(month)}</h2>
       <p className="mt-1 mb-4 text-xs leading-relaxed text-[#9CA3AF]">
-        {activeCount} Leute sind angemeldet. «Startmonat anlegen» teilt sie in Ligen ein und erstellt den Spielplan für
-        den laufenden Monat, heute also für {monthLabel(`${year}-${month}`)}.
+        {activeCount} Leute sind angemeldet.{' '}
+        {ready
+          ? '«Startmonat anlegen» teilt sie in Ligen ein und erstellt den Spielplan.'
+          : `Ab dem 1. ${monthName(month)}, 00:00 legst du hier den Startmonat an.`}
       </p>
-      <Button className="mb-3 w-full" onClick={run} disabled={busy || activeCount < 3}>
-        {busy ? 'Läuft …' : 'Startmonat anlegen'}
-      </Button>
+      {ready && (
+        <Button className="mb-3 w-full" onClick={run} disabled={busy || activeCount < 3}>
+          {busy ? 'Läuft …' : 'Startmonat anlegen'}
+        </Button>
+      )}
       {activeCount < 3 && <p className="mb-3 text-xs text-[#8E95A2]">Dafür braucht es mindestens 3 Mitglieder.</p>}
       <RowList>{children}</RowList>
     </Card>
   );
 }
 
-function RunningMonth({ activeSeason, rollover: { busy, early, run }, onChanged, onMessage, children }) {
+/** Nur in der Testversion: Monat vorzeitig abschliessen oder den letzten Wechsel rückgängig machen. */
+function TestRollover({ activeSeason, rollover: { busy, run }, onChanged, onMessage }) {
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  return (
+    <>
+      <ListRow label="Monatswechsel" value="testen" aria-expanded={open} onClick={() => setOpen((v) => !v)} />
+      {open && (
+        <div className="space-y-3 p-4">
+          <p className="text-xs leading-relaxed text-[#9CA3AF]">
+            Nur in der Testversion: So kannst du mehrere Monate hintereinander durchspielen.
+          </p>
+          {confirming ? (
+            <div className="flex gap-2">
+              <Button variant="secondary" className="flex-1" onClick={() => setConfirming(false)} disabled={busy}>
+                Abbrechen
+              </Button>
+              <Button className="flex-1" onClick={() => run().then(() => setConfirming(false))} disabled={busy}>
+                {busy ? 'Läuft …' : 'Abschliessen'}
+              </Button>
+            </div>
+          ) : (
+            <Button variant="secondary" className="w-full" onClick={() => setConfirming(true)}>
+              {activeSeason.label} abschliessen
+            </Button>
+          )}
+          <UndoRollover activeSeason={activeSeason} onChanged={onChanged} onMessage={onMessage} />
+        </div>
+      )}
+    </>
+  );
+}
+
+function RunningMonth({ activeSeason, children }) {
   return (
     <Card>
       <h2 className="text-xl font-black text-[#F4ECC2]">{activeSeason.label}</h2>
       <p className="mt-1 mb-4 text-xs text-[#9CA3AF]">
         Der {monthName(previewMonth(activeSeason))} startet automatisch am 1. um 00:00.
       </p>
-      <RowList>
-        {children}
-        <ListRow label="Monatswechsel" value="von Hand" aria-expanded={open} onClick={() => setOpen((v) => !v)} />
-        {open && (
-          <div className="space-y-3 p-4">
-            <p className="text-xs leading-relaxed text-[#9CA3AF]">
-              {early
-                ? 'Testversion: Hier kannst du den Monat vorzeitig abschliessen und so mehrere Monate durchspielen.'
-                : 'Nur nötig, falls der automatische Wechsel nicht gelaufen ist.'}
-            </p>
-            {confirming ? (
-              <div className="flex gap-2">
-                <Button variant="secondary" className="flex-1" onClick={() => setConfirming(false)} disabled={busy}>
-                  Abbrechen
-                </Button>
-                <Button className="flex-1" onClick={() => run().then(() => setConfirming(false))} disabled={busy}>
-                  {busy ? 'Läuft …' : 'Abschliessen'}
-                </Button>
-              </div>
-            ) : (
-              <Button variant="secondary" className="w-full" onClick={() => setConfirming(true)}>
-                {activeSeason.label} abschliessen
-              </Button>
-            )}
-            <UndoRollover activeSeason={activeSeason} onChanged={onChanged} onMessage={onMessage} />
-          </div>
-        )}
-      </RowList>
+      <RowList>{children}</RowList>
     </Card>
   );
 }
@@ -273,7 +275,12 @@ export function AdminTab({
 
   const rows = (
     <>
-      <RequiredGames {...shared} activeSeason={activeSeason} lastOnline={lastOnline} />
+      <NextMonthBans
+        {...shared}
+        activeSeason={activeSeason}
+        activeMemberIds={activeMemberIds}
+        lastOnline={lastOnline}
+      />
       <GroupPreview {...shared} activeSeason={activeSeason} />
     </>
   );
@@ -304,8 +311,16 @@ export function AdminTab({
             />
           ))}
           {activeSeason ? (
-            <RunningMonth activeSeason={activeSeason} rollover={rollover} onChanged={onChanged} onMessage={setMessage}>
+            <RunningMonth activeSeason={activeSeason}>
               {rows}
+              {backendConfig.isDevProject && (
+                <TestRollover
+                  activeSeason={activeSeason}
+                  rollover={rollover}
+                  onChanged={onChanged}
+                  onMessage={setMessage}
+                />
+              )}
             </RunningMonth>
           ) : (
             <StartMonth activeCount={players.filter((p) => p.status === 'active').length} rollover={rollover}>
