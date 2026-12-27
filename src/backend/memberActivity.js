@@ -1,13 +1,17 @@
 // Registriert und zuletzt online: Anzeige und Sortierung der Mitgliederliste der Admins.
 import { monthPhase } from '../rules/deadlines';
 import { supabase } from './client';
-import { startedRecently } from './monthOverview';
 
 export const MEMBER_SORTS = [
   { key: 'name', label: 'Name' },
   { key: 'online', label: 'Online' },
   { key: 'registered', label: 'Registriert' },
 ];
+
+const zurichDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Zurich' });
+
+/** Kalendertag in Schweizer Zeit, fortlaufend gezählt */
+const dayNumber = (d) => Date.parse(zurichDate.format(new Date(d))) / 86400000;
 
 /** Zeitpunkt der letzten Aktivität je Mitglied. Der Server gibt sie nur Admins. */
 export async function loadLastOnline() {
@@ -32,9 +36,9 @@ export function sortMembers(players, { key, reversed = false }, lastOnline = {})
   });
 }
 
-/** Erst nach der ersten Woche, denn vorher ist es zu früh; ab dem 20. geht es um die Pflichtspiele. */
+/** Ab dem 4., also am dritten Tag nach dem Start, denn vorher ist es zu früh; ab dem 20. geht es um die Pflichtspiele. */
 export function showNotOnline(activeSeason, now = new Date()) {
-  return !startedRecently(activeSeason, now) && monthPhase(now, activeSeason.deadlines) === 'open';
+  return dayNumber(now) - dayNumber(activeSeason.createdAt) >= 3 && monthPhase(now, activeSeason.deadlines) === 'open';
 }
 
 /** Wer seit dem Zeitpunkt nie online war, am längsten Abwesende zuerst. */
@@ -53,8 +57,6 @@ export function welcomeText({ from, player, month }) {
   );
 }
 
-const zurichDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Zurich' });
-
 /** Datum in Schweizer Zeit, z. B. 10.12.2026 */
 export function formatDay(value) {
   const [year, month, day] = zurichDate.format(new Date(value)).split('-');
@@ -64,7 +66,6 @@ export function formatDay(value) {
 /** heute, gestern, vor 5 Tagen; nach einem Monat das Datum */
 export function lastOnlineText(value, now = new Date()) {
   if (!value) return 'unbekannt';
-  const dayNumber = (d) => Date.parse(zurichDate.format(new Date(d))) / 86400000;
   const days = dayNumber(now) - dayNumber(value);
   if (days <= 0) return 'heute';
   if (days === 1) return 'gestern';

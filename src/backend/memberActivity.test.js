@@ -40,11 +40,11 @@ describe('Noch nicht online', () => {
     expect(notOnlineSince(players, start, lastOnline).map((p) => p.id)).toEqual(['d', 'c', 'a']);
   });
 
-  it('steht von der zweiten Woche bis zum 20. da', () => {
+  it('steht vom 4. bis zum 20. da', () => {
     const season = { createdAt: start, deadlines: monthDeadlines(2027, 2) };
     const shown = (iso) => showNotOnline(season, new Date(iso));
-    expect(shown('2027-02-07T12:00:00+01:00')).toBe(false);
-    expect(shown('2027-02-08T12:00:00+01:00')).toBe(true);
+    expect(shown('2027-02-03T23:59:00+01:00')).toBe(false);
+    expect(shown('2027-02-04T00:00:00+01:00')).toBe(true);
     expect(shown('2027-02-19T12:00:00+01:00')).toBe(true);
     expect(shown('2027-02-20T12:00:00+01:00')).toBe(false);
   });

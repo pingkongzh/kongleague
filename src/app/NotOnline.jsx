@@ -9,8 +9,8 @@ import { nameLink } from './nameLink';
 const dayFormatter = new Intl.DateTimeFormat('de-CH', { timeZone: 'Europe/Zurich', day: 'numeric', month: 'long' });
 
 /**
- * Zeile im Admin-Tab: wer im laufenden Monat spielt, aber seit dem Start nie in der App war. Von der zweiten Woche bis
- * zum 20.; danach zeigt NextMonthBans, wem Spiele fehlen. Wer sich anmeldet, verschwindet aus der Liste.
+ * Zeile im Admin-Tab: wer im laufenden Monat spielt, aber seit dem Start nie in der App war. Vom 4. bis zum
+ * 20.; danach zeigt NextMonthBans, wem Spiele fehlen. Wer sich anmeldet, verschwindet aus der Liste.
  */
 export function NotOnline({ me, players, activeSeason, activeMemberIds, lastOnline, onSelectMember }) {
   const [open, setOpen] = useState(false);
