@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { CloseButton } from '../components/CloseButton';
 import { groupPreview, loadRunningMonth, previewMonth } from '../backend/groupPreview';
 import { monthPhase } from '../rules/deadlines';
+import { ListDialog } from './ListDialog';
 import { ListRow } from './ListRow';
 import { monthName } from './MonthTab';
 import { NameList, Notice } from './ui';
@@ -156,29 +156,9 @@ export function GroupPreview({ players, activeSeason, onSelectMember }) {
     <>
       <ListRow label="Gruppen-Vorschau" value={monthName(previewMonth(activeSeason))} onClick={() => setOpen(true)} />
       {open && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 p-3 sm:items-center"
-          onClick={close}
-          role="presentation"
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="group-preview-title"
-            onClick={(e) => e.stopPropagation()}
-            className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-[#24272D] bg-[#181A1E]"
-          >
-            <div className="sticky top-0 flex items-center justify-between bg-[#181A1E] p-4">
-              <h2 id="group-preview-title" className="text-xs font-black tracking-wide text-[#DE754B] uppercase">
-                Gruppen im {monthName(previewMonth(activeSeason))}
-              </h2>
-              <CloseButton onClick={close} />
-            </div>
-            <div className="px-4 pb-4">
-              <PreviewContent players={players} activeSeason={activeSeason} onSelectMember={onSelectMember} />
-            </div>
-          </div>
-        </div>
+        <ListDialog title={`Gruppen im ${monthName(previewMonth(activeSeason))}`} onClose={close}>
+          <PreviewContent players={players} activeSeason={activeSeason} onSelectMember={onSelectMember} />
+        </ListDialog>
       )}
     </>
   );

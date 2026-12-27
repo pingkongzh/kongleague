@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import { CloseButton } from '../components/CloseButton';
 import { WhatsAppActionButton } from '../components/WhatsApp';
 import { lastOnlineText } from '../backend/memberActivity';
 import { bannedByAdmin, isQuiet, nameList, openRequiredGames, reminderText } from '../backend/requiredGames';
-import { useRunningMonth } from '../backend/useRunningMonth';
 import { monthPhase, zurichParts } from '../rules/deadlines';
+import { ListDialog } from './ListDialog';
 import { ListRow } from './ListRow';
 import { monthName } from './MonthTab';
 import { NameList } from './ui';
@@ -56,11 +55,10 @@ function Row({ entry, lastOnline, message, onSelect }) {
  * Erinnerung per WhatsApp; vorher ist es dafür zu früh. Ab der Resultatsperre steht die Liste fest. Wen ein Admin
  * gesperrt hat, steht immer dabei.
  */
-export function NextMonthBans({ me, players, activeSeason, activeMemberIds, lastOnline, onSelectMember }) {
+export function NextMonthBans({ me, players, activeSeason, running, activeMemberIds, lastOnline, onSelectMember }) {
   const [open, setOpen] = useState(false);
   const phase = activeSeason ? monthPhase(new Date(), activeSeason.deadlines) : 'open';
   const counting = phase !== 'open';
-  const running = useRunningMonth(counting ? activeSeason.id : null, players);
   const byAdmin = bannedByAdmin(players, activeMemberIds);
   if (!activeSeason || (counting ? !running : byAdmin.length === 0)) return null;
 
@@ -88,70 +86,48 @@ export function NextMonthBans({ me, players, activeSeason, activeMemberIds, last
         onClick={() => setOpen(true)}
       />
       {open && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 p-3 sm:items-center"
-          onClick={close}
-          role="presentation"
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="next-month-bans-title"
-            onClick={(e) => e.stopPropagation()}
-            className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-[#24272D] bg-[#181A1E]"
-          >
-            <div className="sticky top-0 flex items-center justify-between bg-[#181A1E] p-4">
-              <h2 id="next-month-bans-title" className="text-xs font-black tracking-wide text-[#DE754B] uppercase">
-                Im {nextMonth} gesperrt
-              </h2>
-              <CloseButton onClick={close} />
+        <ListDialog title={`Im ${nextMonth} gesperrt`} onClose={close}>
+          <div>
+            <div className="flex items-baseline gap-2">
+              <span className="text-3xl leading-none font-black text-[#F4ECC2]">{total}</span>
+              <span className="text-sm font-bold text-[#8E95A2]">
+                {total === 1 ? 'Person' : 'Leute'}
+                {counting && !final && ', Stand heute'}
+              </span>
             </div>
-            <div className="space-y-4 px-4 pb-4">
-              <div>
-                <div className="flex items-baseline gap-2">
-                  <span className="text-3xl leading-none font-black text-[#F4ECC2]">{total}</span>
-                  <span className="text-sm font-bold text-[#8E95A2]">
-                    {total === 1 ? 'Person' : 'Leute'}
-                    {counting && !final && ', Stand heute'}
-                  </span>
-                </div>
-                {counting && !final && entries.length > 0 && (
-                  <p className="mt-2 text-xs text-[#9CA3AF]">
-                    Wer die Pflichtspiele bis {day}.{deadlineMonth}., 22:00 noch spielt, ist im {nextMonth} dabei.
-                  </p>
-                )}
-              </div>
-              {byAdmin.length > 0 && (
-                <div>
-                  <div className="text-xs font-bold text-[#F4ECC2]">Von einem Admin gesperrt ({byAdmin.length})</div>
-                  <NameList players={byAdmin} onSelect={onSelectMember} />
-                </div>
-              )}
-              {groups
-                .filter((g) => g.items.length > 0)
-                .map(({ title, items }) => (
-                  <div key={title}>
-                    <div className="text-xs font-bold text-[#F4ECC2]">
-                      {title} ({items.length})
-                    </div>
-                    <ul className="mt-1 divide-y divide-[#24272D]">
-                      {items.map((entry) => (
-                        <Row
-                          key={entry.player.id}
-                          entry={entry}
-                          lastOnline={lastOnline?.[entry.player.id]}
-                          message={
-                            final ? null : reminderText({ from: me.nickname, entry, month, nextMonth, deadline })
-                          }
-                          onSelect={onSelectMember}
-                        />
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-            </div>
+            {counting && !final && entries.length > 0 && (
+              <p className="mt-2 text-xs text-[#9CA3AF]">
+                Wer die Pflichtspiele bis {day}.{deadlineMonth}., 22:00 noch spielt, ist im {nextMonth} dabei.
+              </p>
+            )}
           </div>
-        </div>
+          {byAdmin.length > 0 && (
+            <div>
+              <div className="text-xs font-bold text-[#F4ECC2]">Von einem Admin gesperrt ({byAdmin.length})</div>
+              <NameList players={byAdmin} onSelect={onSelectMember} />
+            </div>
+          )}
+          {groups
+            .filter((g) => g.items.length > 0)
+            .map(({ title, items }) => (
+              <div key={title}>
+                <div className="text-xs font-bold text-[#F4ECC2]">
+                  {title} ({items.length})
+                </div>
+                <ul className="mt-1 divide-y divide-[#24272D]">
+                  {items.map((entry) => (
+                    <Row
+                      key={entry.player.id}
+                      entry={entry}
+                      lastOnline={lastOnline?.[entry.player.id]}
+                      message={final ? null : reminderText({ from: me.nickname, entry, month, nextMonth, deadline })}
+                      onSelect={onSelectMember}
+                    />
+                  ))}
+                </ul>
+              </div>
+            ))}
+        </ListDialog>
       )}
     </>
   );

@@ -3,9 +3,12 @@ import { resetResult, triggerRollover, undoLastRollover } from '../backend/actio
 import { backendConfig } from '../backend/config';
 import { previewMonth, startReached } from '../backend/groupPreview';
 import { loadLastOnline } from '../backend/memberActivity';
+import { monthSummary, rolloverDelay } from '../backend/monthOverview';
+import { useRunningMonth } from '../backend/useRunningMonth';
 import { AdminMembers } from './AdminMembers';
 import { GroupPreview } from './GroupPreview';
 import { ListRow, RowList } from './ListRow';
+import { MonthProgress } from './MonthProgress';
 import { monthName } from './MonthTab';
 import { NextMonthBans } from './NextMonthBans';
 import { Button, Card, Notice } from './ui';
@@ -210,12 +213,42 @@ function TestRollover({ activeSeason, rollover: { busy, run }, onChanged, onMess
   );
 }
 
-function RunningMonth({ activeSeason, children }) {
+const startFormatter = new Intl.DateTimeFormat('de-CH', {
+  timeZone: 'Europe/Zurich',
+  day: 'numeric',
+  month: 'long',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+/** Der Monat ist vorbei, aber der neue hat noch nicht begonnen. */
+function RolloverNotice({ delay, nextMonth }) {
+  if (delay === 'pending')
+    return <Notice>Der {nextMonth} startet gerade. Das dauert meist nur ein paar Minuten.</Notice>;
+  return (
+    <section role="alert" className="rounded-2xl border border-[#DE754B] bg-[#291711] p-4">
+      <h2 className="text-sm font-black text-[#F4ECC2]">Der {nextMonth} ist nicht gestartet</h2>
+      <p className="mt-1 text-xs leading-relaxed text-[#E5E7EB]">
+        Der Wechsel hätte am 1. um 00:00 laufen sollen. Bitte sag Zizou Bescheid. Es geht nichts verloren, die App
+        versucht es jede Stunde wieder.
+      </p>
+    </section>
+  );
+}
+
+function RunningMonth({ activeSeason, summary: { people, leagues, banned }, children }) {
+  const next = monthName(previewMonth(activeSeason));
+  const overdue = Boolean(rolloverDelay(activeSeason));
   return (
     <Card>
       <h2 className="text-xl font-black text-[#F4ECC2]">{activeSeason.label}</h2>
-      <p className="mt-1 mb-4 text-xs text-[#9CA3AF]">
-        Der {monthName(previewMonth(activeSeason))} startet automatisch am 1. um 00:00.
+      <p className="mt-1 text-sm font-bold text-[#F3F4F6]">
+        {people} Leute in {leagues} {leagues === 1 ? 'Liga' : 'Ligen'}
+        {banned > 0 && `, ${banned} gesperrt`}
+      </p>
+      <p className="mt-1 mb-4 text-xs leading-relaxed text-[#9CA3AF]">
+        Gestartet am {startFormatter.format(activeSeason.createdAt)}.
+        {!overdue && ` Der ${next} startet automatisch am 1. um 00:00.`}
       </p>
       <RowList>{children}</RowList>
     </Card>
@@ -252,6 +285,7 @@ export function AdminTab({
   playersById,
   activeSeason,
   activeMemberIds,
+  activeLeagues,
   disputedMatches = [],
   onDecide,
   onChanged,
@@ -271,13 +305,24 @@ export function AdminTab({
     };
   }, []);
   const rollover = useRollover({ activeSeason, onChanged, onMessage: setMessage });
+  const running = useRunningMonth(activeSeason?.id, players);
+  const delay = activeSeason && rolloverDelay(activeSeason);
   const shared = { me, players, onChanged, onSelectMember };
 
   const rows = (
     <>
+      {activeSeason && (
+        <MonthProgress
+          running={running}
+          month={monthName(activeSeason.month)}
+          playersById={playersById}
+          onSelectMember={onSelectMember}
+        />
+      )}
       <NextMonthBans
         {...shared}
         activeSeason={activeSeason}
+        running={running}
         activeMemberIds={activeMemberIds}
         lastOnline={lastOnline}
       />
@@ -300,6 +345,7 @@ export function AdminTab({
       {view === 'members' && <AdminMembers {...shared} activeMemberIds={activeMemberIds} lastOnline={lastOnline} />}
       {view === 'month' && (
         <>
+          {delay && <RolloverNotice delay={delay} nextMonth={monthName(previewMonth(activeSeason))} />}
           {disputedMatches.map((m) => (
             <DisputedMatch
               key={m.id}
@@ -311,7 +357,10 @@ export function AdminTab({
             />
           ))}
           {activeSeason ? (
-            <RunningMonth activeSeason={activeSeason}>
+            <RunningMonth
+              activeSeason={activeSeason}
+              summary={monthSummary({ players, activeMemberIds, leagueCount: activeLeagues.length })}
+            >
               {rows}
               {backendConfig.isDevProject && (
                 <TestRollover
