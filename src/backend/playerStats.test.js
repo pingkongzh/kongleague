@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { playerStats } from './playerStats.js';
+import { monthStanding, playerStats } from './playerStats.js';
 
 const seasons = new Map([
   ['dez', { month: '2026-12-01', label: 'Dezember 2026' }],
@@ -41,5 +41,19 @@ describe('Gesamtbilanz auf der Spielerkarte', () => {
 
   it('ohne Spiele: keine Siegquote', () => {
     expect(playerStats('x', 'me', matches, seasons)).toMatchObject({ total: 0, winRate: null });
+  });
+});
+
+describe('Stand im laufenden Monat', () => {
+  const league = { id: 'l1', playerIds: ['a', 'b', 'c', 'd'] };
+  const matches = [m('1', 'jan', 'a', 'b', 3, 1), m('2', 'jan', 'c', 'a', 0, 3), m('3', 'jan', 'c', 'd', null, null)];
+
+  it('Siege und Platz wie in der Tabelle', () => {
+    expect(monthStanding(league, matches, 'a')).toEqual({ wins: 2, rank: 1, size: 4 });
+    expect(monthStanding(league, matches, 'b')).toEqual({ wins: 0, rank: 2, size: 4 });
+  });
+
+  it('noch nichts, solange das Mitglied nicht gespielt hat', () => {
+    expect(monthStanding(league, matches, 'd')).toBeNull();
   });
 });

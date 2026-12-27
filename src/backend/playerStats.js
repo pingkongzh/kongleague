@@ -1,4 +1,5 @@
 // Gesamtbilanz eines Spielers über alle Monate (reine Funktion, getestet).
+import { rankLeague } from '../rules/ranking';
 
 /**
  * @param {string} playerId
@@ -50,4 +51,16 @@ export function playerStats(playerId, viewerId, matches, seasonsById, recentCoun
     duel: { viewerWins: duelWins, viewerLosses: duelLosses, total: duelWins + duelLosses },
     recent: games.slice(0, recentCount),
   };
+}
+
+/**
+ * Stand eines Mitglieds in seiner Liga, gerechnet wie die Tabelle.
+ * @param {{ id: string, playerIds: string[] }} league
+ * @param matches  Partien dieser Liga
+ * @returns { wins, rank, size } oder null, solange das Mitglied im Monat noch nicht gespielt hat
+ */
+export function monthStanding(league, matches, playerId) {
+  const rows = rankLeague(league.playerIds, matches, { seed: league.id });
+  const row = rows.find((r) => r.playerId === playerId);
+  return row?.played > 0 ? { wins: row.won, rank: row.rank, size: rows.length } : null;
 }

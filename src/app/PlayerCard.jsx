@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../backend/client';
-import { playerStats } from '../backend/playerStats';
+import { previewMonth } from '../backend/groupPreview';
+import { monthLabel, toMatch } from '../backend/mapping';
+import { startOutlook } from '../backend/monthStart';
+import { monthStanding, playerStats } from '../backend/playerStats';
 import { WhatsAppIcon } from '../components/WhatsApp';
 import { CloseButton } from '../components/CloseButton';
 import { RecentGames } from './RecentGames';
@@ -8,52 +11,43 @@ import { ZoomableAvatar } from './AvatarZoom';
 import { buildWhatsAppLink, getContextWhatsAppMessage } from '../lib/whatsapp';
 
 /**
- * Spielerkarte: Liga, Klassierung, Siegquote und Duell über alle Monate,
- * letzte Liga-Spiele, dazu die gemeinsame Partie im laufenden Monat.
+ * Spielerkarte im Stil von „Mein Profil“: grosses Bild, Liga und Klassierung, eine ruhige Liste und die
+ * letzten Liga-Spiele. Zeilen ohne Inhalt fehlen, vor dem ersten Monat steht dort die Prognose.
+ *
+ * @param activeLeagues  Ligen des laufenden Monats, siehe useLeagueData
  */
-export function PlayerCard({ player, me, playersById, seasons, activeSeasonId, onClose, onSelectPlayer }) {
+export function PlayerCard({
+  player,
+  me,
+  playersById,
+  seasons,
+  activeSeasonId,
+  activeLeagues,
+  onClose,
+  onSelectPlayer,
+}) {
   const [matches, setMatches] = useState(null);
-  const [leagueName, setLeagueName] = useState(null);
-  const [myLeagueName, setMyLeagueName] = useState(null);
+  const [leagueMatches, setLeagueMatches] = useState([]);
   const isMe = player.id === me.id;
+  const league = activeLeagues.find((l) => l.playerIds.includes(player.id)) || null;
+  const myLeague = activeLeagues.find((l) => l.playerIds.includes(me.id)) || null;
+  const leagueId = league?.id || null;
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const [games, membership] = await Promise.all([
-        supabase
-          .from('matches')
-          .select('id, season_id, player1_id, player2_id, score1, score2, status, entered_at')
-          .or(`player1_id.eq.${player.id},player2_id.eq.${player.id}`),
-        activeSeasonId
-          ? supabase
-              .from('league_members')
-              .select('profile_id, leagues(name)')
-              .eq('season_id', activeSeasonId)
-              .in('profile_id', [player.id, me.id])
-          : Promise.resolve({ data: [] }),
+      const [own, inLeague] = await Promise.all([
+        supabase.from('matches').select('*').or(`player1_id.eq.${player.id},player2_id.eq.${player.id}`),
+        leagueId ? supabase.from('matches').select('*').eq('league_id', leagueId) : { data: [] },
       ]);
       if (cancelled) return;
-      setMatches(
-        (games.data || []).map((m) => ({
-          id: m.id,
-          seasonId: m.season_id,
-          player1Id: m.player1_id,
-          player2Id: m.player2_id,
-          score1: m.score1,
-          score2: m.score2,
-          status: m.status,
-          enteredAt: m.entered_at,
-        })),
-      );
-      const leagueOf = (id) => (membership.data || []).find((m) => m.profile_id === id)?.leagues?.name || null;
-      setLeagueName(leagueOf(player.id));
-      setMyLeagueName(leagueOf(me.id));
+      setMatches((own.data || []).map((m) => ({ ...toMatch(m), seasonId: m.season_id })));
+      setLeagueMatches((inLeague.data || []).map(toMatch));
     })();
     return () => {
       cancelled = true;
     };
-  }, [player.id, me.id, activeSeasonId]);
+  }, [player.id, leagueId]);
 
   const stats = useMemo(() => {
     if (!matches) return null;
@@ -61,82 +55,81 @@ export function PlayerCard({ player, me, playersById, seasons, activeSeasonId, o
     return playerStats(player.id, me.id, matches, seasonsById);
   }, [matches, seasons, player.id, me.id]);
 
+  const thisMonth = league && monthStanding(league, leagueMatches, player.id);
+  // Vor dem ersten Monat: Liga nach heutigem Stand, gerechnet wie die Vorschau im Monats-Tab
+  const outlook = useMemo(() => {
+    if (activeSeasonId) return null;
+    const start = startOutlook({ players: Object.values(playersById), meId: player.id });
+    return start && { month: monthLabel(previewMonth(null)).split(' ')[0], tier: start.tier };
+  }, [activeSeasonId, playersById, player.id]);
+
   const ourMatch =
     !isMe && activeSeasonId
       ? matches?.find((m) => m.seasonId === activeSeasonId && [m.player1Id, m.player2Id].includes(me.id))
       : null;
   const ourMonth = seasons.find((s) => s.id === activeSeasonId)?.label.split(' ')[0];
-  // Das Duell erscheint erst, wenn beide schon gegeneinander gespielt haben
-  const showDuel = isMe || stats?.duel.total > 0;
   const paused = player.status === 'paused' || player.status === 'blocked';
+  // Vor dem Ligastart ist niemand in einer Liga, dann bleibt nur das Level stehen
+  const place = league?.name || (paused ? 'Pausiert' : activeSeasonId ? 'Keine Liga' : null);
 
   return (
     <div onClick={onClose} className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 p-3 sm:items-center">
       <div
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[88dvh] w-full max-w-md flex-col gap-3 rounded-2xl border border-[#DE754B]/45 bg-[#14161A] p-4 shadow-2xl"
+        className="flex max-h-[88dvh] w-full max-w-md flex-col gap-3 rounded-2xl border border-[#DE754B]/45 bg-[#181A1E] p-4 shadow-2xl"
       >
-        <div className="flex shrink-0 items-start justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <ZoomableAvatar player={player} ringClass="ring-[#14161A]" />
-            <div className="min-w-0">
-              <h3 className="truncate text-base font-black text-[#F3F4F6]">{player.nickname}</h3>
-              <div className="mt-1.5 flex flex-wrap gap-1">
-                <span
-                  className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
-                    leagueName ? 'bg-[#2C1912] text-[#F4ECC2] ring-1 ring-[#DE754B]/40' : 'bg-[#202329] text-[#9CA3AF]'
-                  }`}
-                >
-                  {leagueName || (paused ? 'Pausiert' : 'Keine Liga')}
-                </span>
-                <span className="rounded bg-[#202329] px-1.5 py-0.5 text-[10px] font-bold text-[#D1D5DB]">
-                  {player.sttClass}
-                </span>
-              </div>
-            </div>
-          </div>
+        <div className="flex shrink-0 items-center justify-between">
+          <h2 className="text-sm font-black text-[#F4ECC2]">{isMe ? 'Meine Player Card' : 'Player Card'}</h2>
           <CloseButton onClick={onClose} />
         </div>
 
         {/* Nur dieser Teil scrollt: Schliessen und WhatsApp bleiben auch auf kleinen Handys sichtbar */}
-        <div className="min-h-0 space-y-3 overflow-y-auto">
+        <div className="-mt-2.5 min-h-0 overflow-y-auto">
+          <div className="flex flex-col items-center pt-0.5 pb-5">
+            <ZoomableAvatar player={player} ringClass="ring-[#181A1E]" sizeClass="h-24 w-24 text-3xl" />
+            <h3 className="mt-4.5 max-w-full truncate text-xl font-black text-[#F3F4F6]">{player.nickname}</h3>
+            <div className="mt-3 flex flex-wrap justify-center gap-2">
+              {place && <Badge quiet={!league}>{place}</Badge>}
+              <Badge>{player.sttClass}</Badge>
+            </div>
+          </div>
+
           {!stats ? (
             <p className="py-4 text-center text-xs text-[#8E95A2]">Lädt …</p>
           ) : (
-            <>
-              {ourMatch && (
-                <div className="flex items-center justify-between gap-2 rounded-xl border border-[#24272E] bg-[#0F1114] px-3 py-2.5 text-xs">
-                  <span className="text-[#D1D5DB]">Euer {ourMonth}-Spiel</span>
-                  <strong className="text-[#F3F4F6]">{ourMatchText(ourMatch, me.id)}</strong>
-                </div>
+            <div className="space-y-4">
+              {(ourMatch || stats.total > 0 || outlook) && (
+                <dl className="divide-y divide-[#24272D] rounded-xl border border-[#24272D] bg-[#0C0D10]">
+                  {ourMatch && <Row label={`Euer ${ourMonth}-Spiel`}>{ourMatchText(ourMatch, me.id)}</Row>}
+                  {!isMe && stats.duel.total > 0 && (
+                    <Row label="Eure Duelle">{duelText(stats.duel, player.nickname)}</Row>
+                  )}
+                  {thisMonth && (
+                    <Row
+                      label={`${ourMonth} bisher`}
+                      detail={`${thisMonth.wins} ${thisMonth.wins === 1 ? 'Sieg' : 'Siege'}`}
+                    >
+                      Platz {thisMonth.rank} von {thisMonth.size}
+                    </Row>
+                  )}
+                  {outlook && (
+                    <Row label={`${outlook.month}-Prognose`} detail="Stand heute">
+                      Liga {outlook.tier}
+                    </Row>
+                  )}
+                  {stats.total > 0 && (
+                    <Row label="Siegquote" detail={`${stats.wins} von ${stats.total}`}>
+                      {stats.winRate}%
+                    </Row>
+                  )}
+                </dl>
               )}
-              <div className={`grid gap-2 ${showDuel ? 'grid-cols-2' : ''}`}>
-                <div className="rounded-xl border border-[#24272E] bg-[#0F1114] p-2.5 text-center">
-                  <div className="text-[9px] font-bold tracking-wider text-[#8E95A2] uppercase">Siegquote</div>
-                  <div className="mt-0.5 text-lg font-black text-[#F3F4F6]">
-                    {stats.winRate !== null ? `${stats.winRate}%` : '–'}
-                  </div>
-                  <div className="text-[10px] text-[#8E95A2]">
-                    {stats.wins} Siege · {stats.losses} Niederlagen
-                  </div>
-                </div>
-                {showDuel && (
-                  <div className="rounded-xl border border-[#24272E] bg-[#0F1114] p-2.5 text-center">
-                    <div className="text-[9px] font-bold tracking-wider text-[#8E95A2] uppercase">
-                      {isMe ? 'Liga-Spiele' : 'Duell vs. dich'}
-                    </div>
-                    <div className="mt-0.5 text-lg font-black text-[#6FB3A2]">
-                      {isMe ? stats.total : `${stats.duel.viewerWins} : ${stats.duel.viewerLosses}`}
-                    </div>
-                    <div className="text-[10px] text-[#8E95A2]">
-                      {isMe ? 'gesamt' : `${stats.duel.total}× gespielt, aus deiner Sicht`}
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <RecentGames games={stats.recent} playersById={playersById} onSelectPlayer={onSelectPlayer} />
-            </>
+              {stats.total > 0 ? (
+                <RecentGames games={stats.recent} playersById={playersById} onSelectPlayer={onSelectPlayer} />
+              ) : (
+                <p className="pb-2 text-center text-xs text-[#8E95A2]">Noch keine Liga-Spiele</p>
+              )}
+            </div>
           )}
         </div>
 
@@ -145,13 +138,13 @@ export function PlayerCard({ player, me, playersById, seasons, activeSeasonId, o
             href={buildWhatsAppLink(
               player.phone,
               getContextWhatsAppMessage(ourMatch?.status === 'open' ? 'card_match' : 'card_casual', me, player, {
-                leagueName: myLeagueName,
+                leagueName: myLeague?.name,
                 month: ourMonth,
               }),
             )}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#DE754B] py-2.5 text-xs font-bold text-[#060708] transition hover:bg-[#E8875F]"
+            className="flex shrink-0 items-center justify-center gap-1.5 h-11 rounded-xl bg-[#DE754B] text-sm font-bold text-[#060708] transition hover:bg-[#E8875F]"
           >
             <WhatsAppIcon className="h-4 w-4" />
             <span>WhatsApp</span>
@@ -160,6 +153,40 @@ export function PlayerCard({ player, me, playersById, seasons, activeSeasonId, o
       </div>
     </div>
   );
+}
+
+/** Liga und Klassierung gut sichtbar unter dem Namen; `quiet` für „Pausiert“ und „Keine Liga“. */
+function Badge({ quiet = false, children }) {
+  return (
+    <span
+      className={`flex h-9 min-w-16 items-center justify-center rounded-lg px-3.5 text-base font-black ${
+        quiet ? 'bg-[#202329] text-[#9CA3AF]' : 'bg-[#2C1912] text-[#F4ECC2] ring-1 ring-[#DE754B]/60'
+      }`}
+    >
+      {children}
+    </span>
+  );
+}
+
+/** Zeile der ruhigen Liste, wie in „Mein Profil“. */
+function Row({ label, detail, children }) {
+  return (
+    <div className="flex h-13 items-center gap-3 px-4 text-sm">
+      <dt className="font-bold whitespace-nowrap text-[#8E95A2]">{label}</dt>
+      <dd className="ml-auto flex min-w-0 items-baseline gap-2">
+        {detail && <span className="text-xs whitespace-nowrap text-[#8E95A2]">{detail}</span>}
+        <strong className="truncate text-[#F3F4F6]">{children}</strong>
+      </dd>
+    </div>
+  );
+}
+
+/** Stand aller Duelle, aus Sicht des Betrachters. */
+export function duelText({ viewerWins, viewerLosses }, name) {
+  if (viewerWins === viewerLosses) return `${viewerWins}:${viewerLosses}`;
+  return viewerWins > viewerLosses
+    ? `du führst ${viewerWins}:${viewerLosses}`
+    : `${name} führt ${viewerLosses}:${viewerWins}`;
 }
 
 /** Stand der gemeinsamen Partie, aus Sicht des Betrachters. */

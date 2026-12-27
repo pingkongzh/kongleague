@@ -76,7 +76,7 @@ function NicknameForm({ me, onDone, onCancel }) {
   );
 }
 
-export function ProfileModal({ me, onClose, onSaved, onOpenCard }) {
+export function ProfileModal({ me, leagueName, onClose, onSaved, onOpenCard }) {
   const [editing, setEditing] = useState(null); // 'name' | 'pin' | null
   const [saved, setSaved] = useState('');
 
@@ -111,10 +111,13 @@ export function ProfileModal({ me, onClose, onSaved, onOpenCard }) {
           <button
             type="button"
             onClick={onOpenCard}
-            className="flex h-11 items-center gap-1 px-3 text-sm font-bold text-[#DE754B] hover:text-[#E8875F]"
+            className="mt-4 flex h-14 w-full items-center gap-3 rounded-xl border border-[#DE754B]/60 bg-[#2C1912] px-4 text-left text-sm hover:border-[#DE754B]"
           >
-            Meine Player Card
-            <ChevronRight aria-hidden="true" className="h-4 w-4" strokeWidth={2.5} />
+            <span className="font-black whitespace-nowrap text-[#F4ECC2]">Meine Player Card</span>
+            <span className="ml-auto truncate font-bold text-[#DE754B]">
+              {[leagueName, me.sttClass].filter(Boolean).join(' · ')}
+            </span>
+            <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0 text-[#DE754B]" strokeWidth={2.5} />
           </button>
         </div>
 
