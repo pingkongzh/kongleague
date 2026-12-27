@@ -14,7 +14,7 @@ Geändert wird die Datenbank nur über neue Migrationsdateien, nie von Hand im D
 | `matches` | Paarung, Resultat, wer wann eingetragen hat, Korrekturfrist, Status open/entered/disputed/locked | Spieler nur über die Funktionen unten, Admins |
 | `match_events` | Verlauf jeder Änderung an einem Resultat | nur die Datenbank selbst |
 
-Gäste ohne Login sehen nichts. Eingeloggte Mitglieder sehen alles, auch Telefonnummern (für WhatsApp).
+Gäste ohne Login sehen nichts ausser den beiden Zahlen auf der Startseite (`league_numbers`). Eingeloggte Mitglieder sehen alles, auch Telefonnummern (für WhatsApp).
 
 ## Status eines Mitglieds
 
@@ -34,6 +34,7 @@ Selbst sperren kann sich niemand. Admins setzen den Status im Admin-Tab und kön
 - `dispute_result(match_id)`: Resultat anfechten, nur durch den Spieler, der es nicht zuletzt eingetragen hat, und erst nach der Korrekturfrist bis zur Resultatsperre. Endet die Korrekturfrist mit der Resultatsperre (Eintrag in den letzten 24 h), geht es sofort. Angefochtene Partien bleiben beim Monatswechsel offen; ein späterer Entscheid ändert nur die Tabelle des alten Monats, nicht die Einteilung.
 - `reset_result(match_id)`: Resultat zurücksetzen, nur Admins und nur im laufenden Monat.
 - `season_deadlines(month)`: Fristen eines Monats in Schweizer Zeit, gleich wie `src/rules/deadlines.js`.
+- `league_numbers()`: Monat, Anzahl Leute und Anzahl Ligen für die Startseite, als einzige Funktion auch ohne Login. Fehlt sie oder gibt es noch keine Liga, zeigt die Startseite dort «Flug PK2027».
 
 ## Profilbild
 
