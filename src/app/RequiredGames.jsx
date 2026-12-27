@@ -37,6 +37,7 @@ function Row({ entry, lastOnline, message, onSelect }) {
         phone={player.phone}
         message={message}
         label="Erinnern"
+        tone="outline"
         title={`${player.nickname} per WhatsApp erinnern`}
       />
     </li>
