@@ -279,9 +279,9 @@ function RunningMonth({ people, leagues, children }) {
   );
 }
 
-function ViewSwitch({ view, onChange, month, memberCount }) {
+function ViewSwitch({ view, onChange, month, playingCount, memberCount }) {
   const views = [
-    { id: 'month', label: month },
+    { id: 'month', label: `${month} (${playingCount})` },
     { id: 'members', label: `Mitglieder (${memberCount})` },
   ];
   return (
@@ -333,6 +333,8 @@ export function AdminTab({
   const rollover = useRollover({ activeSeason, onChanged, onMessage: setMessage });
   const running = useRunningMonth(activeSeason?.id, players);
   const delay = activeSeason && rolloverDelay(activeSeason);
+  // Vor dem ersten Monat, wer angemeldet ist
+  const playingCount = activeSeason ? activeMemberIds.size : players.filter((p) => p.status === 'active').length;
   const shared = { me, players, onChanged, onSelectMember };
 
   const rows = (
@@ -362,6 +364,7 @@ export function AdminTab({
       <ViewSwitch
         view={view}
         month={monthName(activeSeason?.month ?? previewMonth(null))}
+        playingCount={playingCount}
         memberCount={players.length}
         onChange={(next) => {
           setMessage({ tone: '', text: '' });
@@ -395,7 +398,7 @@ export function AdminTab({
             />
           ))}
           {activeSeason ? (
-            <RunningMonth people={activeMemberIds.size} leagues={activeLeagues.length}>
+            <RunningMonth people={playingCount} leagues={activeLeagues.length}>
               {rows}
               {backendConfig.isDevProject && (
                 <TestRollover
@@ -407,7 +410,7 @@ export function AdminTab({
               )}
             </RunningMonth>
           ) : (
-            <StartMonth activeCount={players.filter((p) => p.status === 'active').length} rollover={rollover}>
+            <StartMonth activeCount={playingCount} rollover={rollover}>
               {rows}
             </StartMonth>
           )}
