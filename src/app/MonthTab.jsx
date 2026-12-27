@@ -7,6 +7,7 @@ import { StartOutlook } from './StartOutlook';
 import { Card, Notice } from './ui';
 import { ParticipationConfirm } from './ParticipationConfirm';
 import { MonthPreview, formatLock } from './MonthPreview';
+import { inviteLink } from './invite';
 import { OutlookTeaser } from './OutlookTeaser';
 import { OwnOutlook } from './OwnOutlook';
 import { nextMonthPreview } from '../backend/nextMonthPreview';
@@ -189,19 +190,11 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
         me={me}
         preview={preview}
         nextMonth={nextMonth}
+        inviteHref={myStatus === 'excluded' ? null : inviteLink({ season, nextMonth })}
         totals={totals}
         registered={!paused}
         onSelectMember={onSelectMember}
       />
-
-      {!season && (
-        <Card>
-          <p className="text-sm text-[#E5E7EB]">
-            Die Liga hat noch nicht begonnen. Im Startmonat werden alle angemeldeten Mitglieder nach Klassierung auf die
-            Ligen verteilt.
-          </p>
-        </Card>
-      )}
     </div>
   );
 }

@@ -61,7 +61,7 @@ node scripts/auth-e2e.mjs                   # Login-E2E gegen die Testdatenbank
 
 ## Fachliche Regeln (Kurzfassung)
 
-- **Spielerstatus** (`profiles.status`): `active` (angemeldet; in der App „Dabei“ wenn in einer Liga, sonst „Offen“), `paused` („Pausiert“), `blocked` („Gesperrt“, Pflichtspiele nicht erreicht oder Admin), `excluded` („Ausgeschlossen“, nur über `admin-exclude`). Wer `active` ist, bleibt automatisch für jeden weiteren Monat angemeldet.
+- **Spielerstatus** (`profiles.status`): `active` (angemeldet; in der App „Neu“ wenn noch nie in einer Liga, sonst „Dabei“), `paused` („Pausiert“), `blocked` („Gesperrt“, Pflichtspiele nicht erreicht oder Admin), `excluded` („Ausgeschlossen“, nur über `admin-exclude`). Wer `active` ist, bleibt automatisch für jeden weiteren Monat angemeldet.
 - **Begriffe:** „gesperrt“ nur für die Sperre wegen Pflichtspielen, „pausiert“ für freiwillig, „ausgeschlossen“ für dauerhaft.
 - **Fristen:** Anmeldeschluss und Resultatsperre gleichzeitig am letzten Tag 22:00, Monatswechsel am 1. um 00:00 (stündlicher Job). Ein Resultat zählt sofort, das Gegenüber bestätigt es oder trägt ein anderes ein, dann antwortet die erste Person; sind sie nicht einig, entscheidet ein Admin. Ohne Antwort gilt es nach 24 h, am letzten Tag geht Antworten bis Mitternacht. Danach ändert es nur noch ein Admin, bei eigenen Partien ein anderer Admin.
 - **Forfait:** gibt man nur für sich selbst (Admins für andere). Das Gegenüber gewinnt 3:0; für die Person selbst zählt es nicht als Pflichtspiel, auf der Player Card zählt es für beide nicht. Zurücknehmen geht 24 h. Überall mit „Forfait“ kennzeichnen.

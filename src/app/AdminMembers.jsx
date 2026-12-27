@@ -95,14 +95,14 @@ function MemberRow({ player, status, showStatus, detail, onOpen }) {
 }
 
 /** Alle Mitglieder: suchen, filtern, sortieren; antippen öffnet das Fenster zum Bearbeiten. */
-export function AdminMembers({ me, players, activeMemberIds, lastOnline, onChanged, onSelectMember }) {
+export function AdminMembers({ me, players, activeMemberIds, newMemberIds, lastOnline, onChanged, onSelectMember }) {
   const [filter, setFilter] = useState('alle');
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState({ key: 'name', reversed: false });
   const [openId, setOpenId] = useState(null);
 
   const sorts = MEMBER_SORTS.filter((o) => lastOnline || o.key !== 'online');
-  const statusById = Object.fromEntries(players.map((p) => [p.id, memberStatus(p, activeMemberIds)]));
+  const statusById = Object.fromEntries(players.map((p) => [p.id, memberStatus(p, activeMemberIds, newMemberIds)]));
   // Die Zahlen an den Status-Knöpfen zählen nur die Treffer der Suche
   const found = players.filter((p) => matchesMember(p, query));
   const countOf = (status) => found.filter((p) => statusById[p.id] === status).length;
@@ -120,8 +120,8 @@ export function AdminMembers({ me, players, activeMemberIds, lastOnline, onChang
     if (!lastOnline || sort.key === 'registered') return `Registriert ${formatDay(p.createdAt)}`;
     return `Online ${lastOnlineText(onlineOf(p))}`;
   };
-  // Der Normalfall steht nur im Filter: „Dabei“, und vor dem ersten Monat „Offen“
-  const usual = activeMemberIds.size > 0 ? 'dabei' : 'offen';
+  // Der Normalfall steht nur im Filter: „Dabei“, und vor dem ersten Monat „Neu“
+  const usual = activeMemberIds.size > 0 ? 'dabei' : 'neu';
   const opened = players.find((p) => p.id === openId);
 
   return (

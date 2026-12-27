@@ -291,6 +291,7 @@ export function AdminTab({
   playersById,
   activeSeason,
   activeMemberIds,
+  newMemberIds,
   activeLeagues,
   disputedMatches = [],
   onDecide,
@@ -348,7 +349,14 @@ export function AdminTab({
       />
       {message.text && <Notice tone={message.tone}>{message.text}</Notice>}
 
-      {view === 'members' && <AdminMembers {...shared} activeMemberIds={activeMemberIds} lastOnline={lastOnline} />}
+      {view === 'members' && (
+        <AdminMembers
+          {...shared}
+          activeMemberIds={activeMemberIds}
+          newMemberIds={newMemberIds}
+          lastOnline={lastOnline}
+        />
+      )}
       {view === 'month' && (
         <>
           {delay && <RolloverNotice delay={delay} nextMonth={monthName(previewMonth(activeSeason))} />}
