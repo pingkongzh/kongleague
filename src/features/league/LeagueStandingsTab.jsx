@@ -20,7 +20,7 @@ export function LeagueStandingsTab({
   markersAfterFirstResult = false,
   // Optional (neue App): Klassierung neben dem Namen
   showLevel = false,
-  // Optional (neue App): nur die eigene Liga offen, die anderen auf eine Zeile zugeklappt
+  // Optional (neue App): eigene Liga zuoberst und offen, die anderen darunter auf eine Zeile zugeklappt
   collapsibleLeagues = false,
   // Optional (neue App): false, WhatsApp steht dort im Spielerprofil
   showWhatsApp = true,
@@ -50,25 +50,31 @@ export function LeagueStandingsTab({
 
   const Header = canCollapse ? 'button' : 'div';
 
+  const ownFirst = canCollapse && homeLeague.playerIds.includes(currentUser.id);
+  const controls = canCollapse && (
+    <div key="controls" className={`flex items-center justify-between ${ownFirst ? 'pt-2' : ''}`}>
+      <span className="text-xs text-[#8E95A2]">
+        {ownFirst ? `Andere Ligen (${sortedLeagues.length - 1})` : `${sortedLeagues.length} Ligen`}
+      </span>
+      <button
+        type="button"
+        onClick={toggleAll}
+        className="rounded-lg px-2 py-1.5 text-xs font-bold text-[#DE754B] transition hover:text-[#E78760]"
+      >
+        {!allExpanded ? 'Alle aufklappen' : ownFirst ? 'Nur meine zeigen' : 'Zuklappen'}
+      </button>
+    </div>
+  );
+  // Reihenfolge auf dem Bildschirm; null ist die Zeile mit „Alle aufklappen“
+  const items = ownFirst
+    ? [homeLeague, null, ...sortedLeagues.filter((l) => l.id !== homeLeague.id)]
+    : [null, ...sortedLeagues];
+
   return (
     <div className={canCollapse ? 'space-y-2' : 'space-y-4'}>
-      {canCollapse && (
-        <div className="flex items-center justify-between">
-          <span className="text-xs text-[#8E95A2]">{sortedLeagues.length} Ligen</span>
-          <button
-            type="button"
-            onClick={toggleAll}
-            className="rounded-lg px-2 py-1.5 text-xs font-bold text-[#DE754B] transition hover:text-[#E78760]"
-          >
-            {!allExpanded
-              ? 'Alle aufklappen'
-              : homeLeague.playerIds.includes(currentUser.id)
-                ? 'Nur meine zeigen'
-                : 'Zuklappen'}
-          </button>
-        </div>
-      )}
-      {sortedLeagues.map((league, idx) => {
+      {items.map((league) => {
+        if (!league) return controls;
+        const idx = sortedLeagues.indexOf(league); // Auf- und Abstieg richten sich nach dem Rang der Liga
         const rows = computeStandings(league, season.matches, playersById);
         const hasUpper = idx > 0;
         const hasLower = idx < sortedLeagues.length - 1;

@@ -33,6 +33,22 @@ describe('Tabelle: nur die eigene Liga offen', () => {
     expect(initiallyOpenLeague(leagues, 'x').id).toBe('l1');
     expect(initiallyOpenLeague([], 'x')).toBeNull();
   });
+  it('eigene Liga steht zuoberst, danach die anderen der Reihe nach', () => {
+    const three = [...leagues, { id: 'l3', name: 'Liga 3', tier: 3, playerIds: ['x'] }];
+    const order = (meId, props) =>
+      render(meId, { season: { id: 's', status: 'active', leagues: three, matches: [] }, ...props })
+        .match(/Liga \d|Andere Ligen|3 Ligen/g)
+        .join(', ');
+    expect(order('x')).toBe('Liga 3, Andere Ligen, Liga 1, Liga 2');
+    expect(order('d')).toBe('Liga 2, Andere Ligen, Liga 1, Liga 3');
+    expect(order('niemand', { currentUser: { id: 'niemand' } })).toBe('3 Ligen, Liga 1, Liga 2, Liga 3');
+    expect(order('x', { collapsibleLeagues: false })).toBe('Liga 1, Liga 2, Liga 3');
+  });
+  it('Auf- und Abstieg bleiben auch bei der eigenen Liga zuoberst richtig', () => {
+    const own = render('e').split('Andere Ligen')[0];
+    expect(own).toContain('↑ Aufstieg');
+    expect(own).not.toContain('↓ Abstieg');
+  });
   it('zugeklappte Liga zeigt vor dem ersten Resultat nur den Namen', () => {
     const html = render('e');
     expect(html).toContain('Liga 1');
