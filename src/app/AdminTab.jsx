@@ -3,7 +3,7 @@ import { resetResult, triggerRollover, undoLastRollover } from '../backend/actio
 import { backendConfig } from '../backend/config';
 import { previewMonth, startReached } from '../backend/groupPreview';
 import { loadLastOnline } from '../backend/memberActivity';
-import { monthSummary, rolloverDelay } from '../backend/monthOverview';
+import { rolloverDelay } from '../backend/monthOverview';
 import { useRunningMonth } from '../backend/useRunningMonth';
 import { AdminMembers } from './AdminMembers';
 import { GroupPreview } from './GroupPreview';
@@ -213,14 +213,6 @@ function TestRollover({ activeSeason, rollover: { busy, run }, onChanged, onMess
   );
 }
 
-const startFormatter = new Intl.DateTimeFormat('de-CH', {
-  timeZone: 'Europe/Zurich',
-  day: 'numeric',
-  month: 'long',
-  hour: '2-digit',
-  minute: '2-digit',
-});
-
 /** Der Monat ist vorbei, aber der neue hat noch nicht begonnen. */
 function RolloverNotice({ delay, nextMonth }) {
   if (delay === 'pending')
@@ -236,22 +228,25 @@ function RolloverNotice({ delay, nextMonth }) {
   );
 }
 
-function RunningMonth({ activeSeason, summary: { people, leagues, banned }, children }) {
-  const next = monthName(previewMonth(activeSeason));
-  const overdue = Boolean(rolloverDelay(activeSeason));
+function Count({ value, label }) {
   return (
-    <Card>
-      <h2 className="text-xl font-black text-[#F4ECC2]">{activeSeason.label}</h2>
-      <p className="mt-1 text-sm font-bold text-[#F3F4F6]">
-        {people} Leute in {leagues} {leagues === 1 ? 'Liga' : 'Ligen'}
-        {banned > 0 && `, ${banned} gesperrt`}
-      </p>
-      <p className="mt-1 mb-4 text-xs leading-relaxed text-[#9CA3AF]">
-        Gestartet am {startFormatter.format(activeSeason.createdAt)}.
-        {!overdue && ` Der ${next} startet automatisch am 1. um 00:00.`}
-      </p>
-      <RowList>{children}</RowList>
-    </Card>
+    <p className="flex items-baseline gap-2">
+      <b className="text-3xl leading-none font-black text-[#F4ECC2] tabular-nums">{value}</b>
+      <span className="text-sm font-bold text-[#8E95A2]">{label}</span>
+    </p>
+  );
+}
+
+/** Der laufende Monat: wie viele spielen, darunter der Stand und die Zeilen. */
+function RunningMonth({ people, leagues, children }) {
+  return (
+    <RowList>
+      <div className="grid grid-cols-2 px-3 py-4 min-[360px]:px-4">
+        <Count value={people} label="Leute" />
+        <Count value={leagues} label={leagues === 1 ? 'Liga' : 'Ligen'} />
+      </div>
+      {children}
+    </RowList>
   );
 }
 
@@ -365,10 +360,7 @@ export function AdminTab({
             />
           ))}
           {activeSeason ? (
-            <RunningMonth
-              activeSeason={activeSeason}
-              summary={monthSummary({ players, activeMemberIds, leagueCount: activeLeagues.length })}
-            >
+            <RunningMonth people={activeMemberIds.size} leagues={activeLeagues.length}>
               {rows}
               {backendConfig.isDevProject && (
                 <TestRollover

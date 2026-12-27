@@ -13,15 +13,6 @@ export function rolloverDelay(activeSeason, now = new Date()) {
   return overdue < LATE_MS ? 'pending' : 'late';
 }
 
-/** Wie viele im laufenden Monat spielen, in wie vielen Ligen, und wer ihn wegen einer Sperre aussetzt. */
-export function monthSummary({ players, activeMemberIds, leagueCount }) {
-  return {
-    people: activeMemberIds.size,
-    leagues: leagueCount,
-    banned: players.filter((p) => p.status === 'blocked' && !activeMemberIds.has(p.id)).length,
-  };
-}
-
 /**
  * Gespielte Partien pro Liga und wann zuletzt ein Resultat kam (lastAt, null ohne Spiel), nach Liga sortiert.
  * @param running  { leagues: [{ id, playerIds }], matches }, Ligen nach Stufe sortiert, siehe loadRunningMonth

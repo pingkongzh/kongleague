@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { leagueProgress, monthShares, monthSummary, quietestFirst, rolloverDelay } from './monthOverview';
+import { leagueProgress, monthShares, quietestFirst, rolloverDelay } from './monthOverview';
 
 describe('rolloverDelay', () => {
   const delay = (iso) => rolloverDelay({ month: '2027-02-01' }, new Date(iso));
@@ -12,22 +12,6 @@ describe('rolloverDelay', () => {
     expect(delay('2027-03-01T00:00:00+01:00')).toBe('pending');
     expect(delay('2027-03-01T01:59:00+01:00')).toBe('pending');
     expect(delay('2027-03-01T02:00:00+01:00')).toBe('late');
-  });
-});
-
-describe('monthSummary', () => {
-  it('zählt als gesperrt nur, wer diesen Monat aussetzt', () => {
-    const players = [
-      { id: 'a', status: 'active' },
-      { id: 'b', status: 'blocked' }, // von einem Admin für den nächsten Monat gesperrt, spielt noch
-      { id: 'c', status: 'blocked' },
-      { id: 'd', status: 'paused' },
-    ];
-    expect(monthSummary({ players, activeMemberIds: new Set(['a', 'b']), leagueCount: 1 })).toEqual({
-      people: 2,
-      leagues: 1,
-      banned: 1,
-    });
   });
 });
 

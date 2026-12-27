@@ -44,7 +44,7 @@ function ShareBar({ label, share: { done, total, percent } }) {
 function LeagueColumns({ leagues }) {
   return (
     <span className="block">
-      <span className="block text-sm font-bold text-[#F4ECC2]">Ligen</span>
+      <span className="block text-sm font-bold text-[#F4ECC2]">Pro Liga</span>
       <span className="mt-2 flex gap-1">
         {leagues.map(({ id, tier, played, total }) => (
           <span key={id} className="max-w-8 min-w-0 flex-1">
