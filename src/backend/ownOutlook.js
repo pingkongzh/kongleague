@@ -1,8 +1,8 @@
 // Eigene Aussicht im Monats-Tab: in welcher Liga ich nächsten Monat Stand jetzt spielen würde und mit wem.
 import { rankLeague } from '../rules/ranking';
 import { monthPhase } from '../rules/deadlines';
-import { groupPreview } from './groupPreview';
-import { timeUntil } from './monthStart';
+import { groupPreview, previewMonth } from './groupPreview';
+import { startOutlook, timeUntil } from './monthStart';
 
 /**
  * Wie viele Leute im kommenden Monat in wie vielen Ligen spielen, Stand jetzt. Nach der Resultatsperre ohne die,
@@ -57,4 +57,21 @@ export function ownOutlook({ players, meId, activeSeason, running, now = new Dat
     missing,
     ...timeUntil(preview.month, now),
   };
+}
+
+/**
+ * Prognose auf der Player Card: Liga einer Person im kommenden Monat nach heutigem Stand. Ob ihr Pflichtspiele
+ * fehlen, bleibt draussen, denn die Karte sehen alle.
+ * @returns { month, tier, change, final } oder null; change 'up' | 'down', sonst null
+ */
+export function cardOutlook({ players, playerId, activeSeason, running, now = new Date() }) {
+  const month = previewMonth(activeSeason, now);
+  if (!activeSeason) {
+    const start = startOutlook({ players, meId: playerId, now });
+    return start && { month, tier: start.tier, change: null, final: false };
+  }
+  const outlook = ownOutlook({ players, meId: playerId, activeSeason, running, now });
+  if (!outlook || outlook.banned) return null;
+  const { tier, change, final } = outlook;
+  return { month, tier, change: ['up', 'down'].includes(change) ? change : null, final };
 }

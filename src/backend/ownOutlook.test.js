@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { planNextMonth } from '../rules/rollover';
-import { leagueTotals, ownOutlook } from './ownOutlook';
+import { cardOutlook, leagueTotals, ownOutlook } from './ownOutlook';
 
 const at = (iso) => new Date(iso);
 const player = (id, status = 'active', sttClass = 'D2') => ({ id, nickname: id, sttClass, status });
@@ -98,5 +98,39 @@ describe('leagueTotals', () => {
   it('nennt keine Zahl vor dem 20. oder solange die Partien nicht geladen sind', () => {
     expect(totals({ now: at('2027-02-19T12:00:00Z') })).toBeNull();
     expect(totals({ running: null })).toBeNull();
+  });
+});
+
+describe('cardOutlook', () => {
+  const card = (playerId, extra = {}) =>
+    cardOutlook({ players, playerId, activeSeason, running, now: DURING, ...extra });
+
+  it('zeigt ab dem 20. die Liga im kommenden Monat, mit Auf- und Abstieg', () => {
+    expect(card('e')).toEqual({ month: '2027-03-01', tier: 1, change: 'up', final: false });
+    expect(card('d')).toMatchObject({ tier: 2, change: 'down' });
+    expect(card('a')).toMatchObject({ tier: 1, change: null });
+    expect(card('e', { now: at('2027-02-19T12:00:00Z') })).toBeNull();
+    expect(card('e', { running: null })).toBeNull();
+  });
+
+  it('verrät nie fehlende Pflichtspiele, weder vor noch nach der Resultatsperre', () => {
+    expect(Object.keys(card('h')).sort()).toEqual(['change', 'final', 'month', 'tier']);
+    expect(card('h', { now: LOCKED })).toBeNull();
+    expect(card('e', { now: LOCKED })).toMatchObject({ change: 'up', final: true });
+  });
+
+  it('fehlt bei Pause und Sperre', () => {
+    ['paused', 'blocked', 'excluded'].forEach((status) => {
+      expect(card('e', { players: players.map((p) => (p.id === 'e' ? { ...p, status } : p)) })).toBeNull();
+    });
+  });
+
+  it('nennt vor dem ersten Monat die Liga beim Start', () => {
+    const start = { activeSeason: null, running: null };
+    expect(card('a', { ...start, now: at('2026-12-27T12:00:00Z') })).toMatchObject({
+      month: '2027-01-01',
+      change: null,
+    });
+    expect(card('a', { ...start, now: at('2026-12-10T12:00:00Z') })).toBeNull();
   });
 });

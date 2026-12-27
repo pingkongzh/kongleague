@@ -447,7 +447,7 @@ export function MainScreen({ data }) {
           me={me}
           playersById={playersById}
           seasons={seasons}
-          activeSeasonId={activeSeason?.id || null}
+          activeSeason={activeSeason}
           activeLeagues={data.activeLeagues}
           onClose={() => setMemberId(null)}
           onSelectPlayer={setMemberId}
