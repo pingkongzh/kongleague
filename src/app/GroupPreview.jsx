@@ -131,12 +131,15 @@ function PreviewContent({ players, activeSeason, onSelectMember }) {
       )}
       {preview && (
         <>
-          <Names
-            title={preview.final ? 'Pflichtspiele nicht erreicht, nicht eingeteilt' : 'Pflichtspiele fehlen noch'}
-            className="text-[#F4ECC2]"
-            players={preview.missingGames}
-            onSelect={onSelectMember}
-          />
+          {/* Vorher zeigt der Knopf „Pflichtspiele offen“ daneben, wem noch Spiele fehlen */}
+          {preview.final && (
+            <Names
+              title="Pflichtspiele nicht erreicht, nicht eingeteilt"
+              className="text-[#F4ECC2]"
+              players={preview.missingGames}
+              onSelect={onSelectMember}
+            />
+          )}
           <Names title="Pausiert" className="text-[#BFD7F2]" players={preview.paused} onSelect={onSelectMember} />
         </>
       )}
@@ -150,15 +153,13 @@ export function GroupPreview({ players, activeSeason, onSelectMember }) {
   const close = () => setOpen(false);
   return (
     <>
-      <div className="flex justify-end">
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="rounded-full bg-[#14161A] px-3 py-2 text-xs font-bold text-[#9CA3AF] ring-1 ring-[#2B2F37] transition hover:text-[#F4ECC2]"
-        >
-          Gruppen-Vorschau <span aria-hidden="true">→</span>
-        </button>
-      </div>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="rounded-full bg-[#14161A] px-3 py-2 text-xs font-bold text-[#9CA3AF] ring-1 ring-[#2B2F37] transition hover:text-[#F4ECC2]"
+      >
+        Gruppen-Vorschau <span aria-hidden="true">→</span>
+      </button>
       {open && (
         <div
           className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 p-3 sm:items-center"

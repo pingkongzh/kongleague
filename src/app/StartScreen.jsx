@@ -1,14 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import { crowdText, departureMonth, useStartNumbers } from '../backend/startNumbers';
 import balloonImage from './assets/ballone.webp';
 import planeImage from './assets/flieger.webp';
 import startImage from './assets/startbild.webp';
 import { SCENE, drawScene } from './startScene';
-
-const TRIP = [
-  ['Von', 'Hobby'],
-  ['Nach', 'Liga 1'],
-  ['Abflug', 'Monatlich'],
-];
 
 const PICTURE = 'absolute inset-0 h-full w-full object-cover';
 /**
@@ -70,7 +65,7 @@ function FlyingKong() {
 
   return (
     <div
-      className={`absolute inset-0 [--card:350px] [container-type:size] short:[--card:295px] transition-opacity duration-300 ${ready ? 'opacity-100' : 'opacity-0'}`}
+      className={`absolute inset-0 [--card:350px] [container-type:size] short:[--card:320px] transition-opacity duration-300 ${ready ? 'opacity-100' : 'opacity-0'}`}
     >
       <img src={startImage} alt="" className={PICTURE} style={SKY_POSITION} />
       <canvas
@@ -121,10 +116,18 @@ function useNoScroll() {
 /**
  * Erste Seite vor dem Login: Kong im Doppeldecker und die Bordkarte mit den beiden Knöpfen.
  * Füllt genau den Bildschirm; auf niedrigen Bildschirmen (`medium`, `short`) ist die Bordkarte kompakter.
+ * Oben rechts stehen Leute und Ligen, sobald sie geladen sind; sind sie nicht zu haben, steht dort die Flugnummer.
  */
 export function StartScreen({ onLogin, onRegister, onShowInfo }) {
   useNoScroll();
   useSkyStatusBar();
+  const { loading, numbers } = useStartNumbers();
+  const month = departureMonth(numbers);
+  const trip = [
+    ['Von', 'Hobby'],
+    ['Nach', 'Liga 1'],
+    ['Abflug', month],
+  ];
 
   return (
     <div className="fixed inset-0 mx-auto flex max-w-md touch-pinch-zoom flex-col justify-end overflow-hidden bg-[#1B1B27]">
@@ -136,15 +139,18 @@ export function StartScreen({ onLogin, onRegister, onShowInfo }) {
       <div className="relative px-6 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">
         <div className="-rotate-2 rounded-[20px] bg-[#F4ECC2] text-[#060708] shadow-[6px_6px_0_#060708]">
           <div className="px-4.5 pt-3.5 pb-2.5">
-            <div className="flex justify-between text-xs font-extrabold tracking-[0.14em] text-[#B4502A]">
-              <span>BOARDING PASS</span>
-              <span>FLUG PK2027</span>
+            <div className="flex justify-between text-xs font-extrabold tracking-[0.08em] whitespace-nowrap text-[#B4502A] uppercase max-[350px]:text-[10px]">
+              <span>Boarding Pass</span>
+              {!loading && <span>{crowdText(numbers) ?? 'Flug PK2027'}</span>}
             </div>
             <h1 className="mt-2 font-kong text-[40px] leading-none whitespace-nowrap">
               KONG <span className="text-[#DE754B]">LEAGUE</span>
             </h1>
+            <div className="mt-1.5 hidden text-sm font-bold text-[#5A4E40] short:block">
+              Abflug: <span className="text-[#060708]">{month}</span>
+            </div>
             <div className="mt-3 grid grid-cols-3 gap-2 short:hidden">
-              {TRIP.map(([label, value]) => (
+              {trip.map(([label, value]) => (
                 <div key={label}>
                   <div className="text-xs font-bold text-[#5A4E40] uppercase">{label}</div>
                   <div className="font-bold">{value}</div>

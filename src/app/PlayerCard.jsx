@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../backend/client';
-import { previewMonth } from '../backend/groupPreview';
 import { monthLabel, toMatch } from '../backend/mapping';
-import { startOutlook } from '../backend/monthStart';
+import { cardOutlook } from '../backend/ownOutlook';
 import { monthStanding, playerStats } from '../backend/playerStats';
+import { useRunningMonth } from '../backend/useRunningMonth';
+import { monthPhase } from '../rules/deadlines';
 import { WhatsAppIcon } from '../components/WhatsApp';
 import { CloseButton } from '../components/CloseButton';
 import { RecentGames } from './RecentGames';
@@ -12,22 +13,16 @@ import { buildWhatsAppLink, getContextWhatsAppMessage } from '../lib/whatsapp';
 
 /**
  * Spielerkarte im Stil von „Mein Profil“: grosses Bild, Liga und Klassierung, eine ruhige Liste und die
- * letzten Liga-Spiele. Zeilen ohne Inhalt fehlen, vor dem ersten Monat steht dort die Prognose.
+ * letzten Liga-Spiele. Zeilen ohne Inhalt fehlen. Die Prognose für den
+ * kommenden Monat erscheint ab dem 20. und vor dem ersten Monat.
  *
+ * @param activeSeason   laufender Monat oder null
  * @param activeLeagues  Ligen des laufenden Monats, siehe useLeagueData
  */
-export function PlayerCard({
-  player,
-  me,
-  playersById,
-  seasons,
-  activeSeasonId,
-  activeLeagues,
-  onClose,
-  onSelectPlayer,
-}) {
+export function PlayerCard({ player, me, playersById, seasons, activeSeason, activeLeagues, onClose, onSelectPlayer }) {
   const [matches, setMatches] = useState(null);
   const [leagueMatches, setLeagueMatches] = useState([]);
+  const activeSeasonId = activeSeason?.id || null;
   const isMe = player.id === me.id;
   const league = activeLeagues.find((l) => l.playerIds.includes(player.id)) || null;
   const myLeague = activeLeagues.find((l) => l.playerIds.includes(me.id)) || null;
@@ -56,12 +51,11 @@ export function PlayerCard({
   }, [matches, seasons, player.id, me.id]);
 
   const thisMonth = league && monthStanding(league, leagueMatches, player.id);
-  // Vor dem ersten Monat: Liga nach heutigem Stand, gerechnet wie die Vorschau im Monats-Tab
-  const outlook = useMemo(() => {
-    if (activeSeasonId) return null;
-    const start = startOutlook({ players: Object.values(playersById), meId: player.id });
-    return start && { month: monthLabel(previewMonth(null)).split(' ')[0], tier: start.tier };
-  }, [activeSeasonId, playersById, player.id]);
+  // Gerechnet wie die Vorschau im Monats-Tab
+  const players = useMemo(() => Object.values(playersById), [playersById]);
+  const early = activeSeason && monthPhase(new Date(), activeSeason.deadlines) === 'open';
+  const running = useRunningMonth(early ? null : activeSeasonId, players);
+  const outlook = cardOutlook({ players, playerId: player.id, activeSeason, running });
 
   const ourMatch =
     !isMe && activeSeasonId
@@ -113,7 +107,20 @@ export function PlayerCard({
                     </Row>
                   )}
                   {outlook && (
-                    <Row label={`${outlook.month}-Prognose`} detail="Stand heute">
+                    <Row
+                      label={`${monthLabel(outlook.month).split(' ')[0]}-Prognose`}
+                      detail={!outlook.final && 'Stand heute'}
+                    >
+                      {outlook.change === 'up' && (
+                        <span role="img" aria-label="Aufstieg in" className="text-[#DE754B]">
+                          ↑{' '}
+                        </span>
+                      )}
+                      {outlook.change === 'down' && (
+                        <span role="img" aria-label="Abstieg in">
+                          ↓{' '}
+                        </span>
+                      )}
                       Liga {outlook.tier}
                     </Row>
                   )}
