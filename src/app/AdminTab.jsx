@@ -282,7 +282,7 @@ function RunningMonth({ people, leagues, children }) {
 function ViewSwitch({ view, onChange, month, memberCount }) {
   const views = [
     { id: 'month', label: month },
-    { id: 'members', label: `Mitglieder ${memberCount}` },
+    { id: 'members', label: `Mitglieder (${memberCount})` },
   ];
   return (
     <div className="flex gap-1 rounded-xl border border-[#24272D] bg-[#0C0D10] p-1">
