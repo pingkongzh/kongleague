@@ -1,4 +1,4 @@
-import { MatchPlayer } from '../features/league/MatchPlayer';
+import { MatchPlayer } from './MatchPlayer';
 import { timeAgo } from './RecentResults';
 
 const deadline = new Intl.DateTimeFormat('de-CH', {

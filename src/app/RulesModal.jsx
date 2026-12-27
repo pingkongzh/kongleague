@@ -437,8 +437,8 @@ export function RulesModal({ onClose }) {
               <Hint iconName="info">
                 <b className="text-[#F4ECC2]">{t('Forfait:', 'Forfeit:')}</b>{' '}
                 {t(
-                  'Kannst du ein Spiel nicht spielen, gib Forfait. Die andere Person gewinnt 3:0, und für sie zählt es als Pflichtspiel, für dich nicht. In der Statistik der Player Card zählt es für beide nicht. Zurücknehmen geht 24 Stunden lang.',
-                  "If you can't play a match, tap «Forfait». The other person wins 3:0 and it counts as a mandatory match for them, but not for you. It doesn't count in the Player Card statistics for either of you. You can take it back for 24 hours.",
+                  'Kannst du ein Spiel nicht spielen, tippe dort auf «Resultat» und dann auf «Forfait geben». Die andere Person gewinnt 3:0, und für sie zählt es als Pflichtspiel, für dich nicht. In der Statistik der Player Card zählt es für beide nicht. Zurücknehmen geht 24 Stunden lang.',
+                  "If you can't play a match, tap «Resultat» there and then «Forfait geben». The other person wins 3:0 and it counts as a mandatory match for them, but not for you. It doesn't count in the Player Card statistics for either of you. You can take it back for 24 hours.",
                 )}
               </Hint>
             </div>

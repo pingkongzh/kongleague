@@ -8,10 +8,10 @@ import { PingkongLogo } from '../components/Logo';
 import { SupportButton } from '../components/SupportButton';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { PlayerCard } from './PlayerCard';
+import { OpenGames } from './OpenGames';
 import { OwnResults, RecentResults } from './RecentResults';
 import { RulesModal } from './RulesModal';
-import { LeagueMatchesTab } from '../features/league/LeagueMatchesTab';
-import { LeagueStandingsTab } from '../features/league/LeagueStandingsTab';
+import { StandingsTab } from './StandingsTab';
 import { RecordLeagueMatchModal } from '../features/league/RecordLeagueMatchModal';
 import { AdminTab } from './AdminTab';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -22,7 +22,7 @@ import { InstallHint } from './InstallHint';
 import { NewLeague } from './NewLeague';
 import { newLeagueTier } from '../backend/monthStart';
 import { MonthTab, monthName } from './MonthTab';
-import { NextMonthCard, formatLock } from './MonthPreview';
+import { NextMonthCard } from './MonthPreview';
 import { nextMonthPreview } from '../backend/nextMonthPreview';
 import { FIRST_MONTH } from '../backend/groupPreview';
 import { ProfileModal } from './ProfileModal';
@@ -245,6 +245,11 @@ export function MainScreen({ data }) {
     else setRecording({ ...m, score1: null, score2: null });
   };
 
+  const askForfeit = (m) => {
+    setRecording(null);
+    setAsking({ type: 'forfeit', match: m });
+  };
+
   const saveResult = (matchId, score1, score2, forfeitBy = null) => {
     const text = (saved) => {
       if (!isMyMatch(recording)) return 'Resultat gespeichert';
@@ -256,6 +261,23 @@ export function MainScreen({ data }) {
     const save = () => (forfeitBy ? giveForfeit(matchId, forfeitBy) : submitResult(matchId, score1, score2));
     return run(recording, save, text);
   };
+
+  const greeting = greetingFor({ me, season, activeSeason, nextMonth, phase });
+  // Bis zum 20. zuerst die eigenen offenen Spiele, danach sind Pflichtspiele und Frist wichtiger
+  const gamesFirst =
+    phase === 'open' && Boolean(season) && season.id === activeSeason?.id && isInLeague(season, me.id) && !greeting;
+  const nextMonthCard = (
+    <NextMonthCard
+      greeting={greeting}
+      me={me}
+      preview={nextMonthPreview(players, me)}
+      phase={phase}
+      nextMonth={nextMonth}
+      games={openGames({ me, activeSeason: season?.id === activeSeason?.id ? season : null, phase })}
+      resultLock={activeSeason?.deadlines.resultLock}
+      onOpen={() => setTab('month')}
+    />
+  );
 
   return (
     <div className="pb-16">
@@ -305,18 +327,7 @@ export function MainScreen({ data }) {
 
         {tab === 'matches' && <InstallHint />}
         {tab === 'matches' && newTier && <NewLeague tier={newTier} month={monthName(season.month)} />}
-        {tab === 'matches' && (
-          <NextMonthCard
-            greeting={greetingFor({ me, season, activeSeason, nextMonth, phase })}
-            me={me}
-            preview={nextMonthPreview(players, me)}
-            phase={phase}
-            nextMonth={nextMonth}
-            games={openGames({ me, activeSeason: season?.id === activeSeason?.id ? season : null, phase })}
-            resultLock={activeSeason?.deadlines.resultLock}
-            onOpen={() => setTab('month')}
-          />
-        )}
+        {tab === 'matches' && !gamesFirst && nextMonthCard}
 
         {(tab === 'matches' || tab === 'standings') && (
           <SeasonPicker seasons={seasons} season={season} onSelect={selectSeason} />
@@ -332,47 +343,42 @@ export function MainScreen({ data }) {
         )}
 
         {tab === 'matches' && season && isInLeague(season, me.id) && (
-          <div className="space-y-2.5">
-            <LeagueMatchesTab
-              key={season.id}
+          <div className="space-y-3">
+            <ResultConfirm
+              matches={toConfirm}
               season={season}
-              currentUser={me}
               playersById={playersById}
-              canArrange={season.status === 'active' && phase !== 'resultsLocked'}
-              onSelectMatchToRecord={openRecord}
-              describeMatch={describeMatch}
-              onForfeit={(m) => setAsking({ type: 'forfeit', match: m })}
-              compactPlayers
+              busyId={busyId}
+              onConfirm={confirm}
+              onReject={reject}
               onSelectMember={setMemberId}
-              title={`Deine Spiele im ${monthName(season.month)}`}
-              // Ab dem 20. steht die Frist in der Box oben (openGames)
-              titleNote={
-                phase === 'open' && season.id === activeSeason?.id && !allMyGamesEntered(season, me.id)
-                  ? `bis ${formatLock(season.deadlines.resultLock)}`
-                  : ''
-              }
-            >
-              <ResultConfirm
-                matches={toConfirm}
-                season={season}
-                playersById={playersById}
-                busyId={busyId}
-                onConfirm={confirm}
-                onReject={reject}
-                onSelectMember={setMemberId}
-              />
-            </LeagueMatchesTab>
-            <OwnResults
+            />
+            <OpenGames
               season={season}
               me={me}
               playersById={playersById}
               describeMatch={describeMatch}
+              canArrange={season.status === 'active' && phase !== 'resultsLocked'}
+              // Ab dem 20. steht die Frist in der Box oben (openGames)
+              showDeadline={gamesFirst}
               onRecord={openRecord}
-              onRevoke={(m) => run(m, () => revokeForfeit(m.id), 'Forfait zurückgenommen, das Spiel ist wieder offen')}
               onSelectMember={setMemberId}
-            />
+            >
+              <OwnResults
+                season={season}
+                me={me}
+                playersById={playersById}
+                describeMatch={describeMatch}
+                onRecord={openRecord}
+                onRevoke={(m) =>
+                  run(m, () => revokeForfeit(m.id), 'Forfait zurückgenommen, das Spiel ist wieder offen')
+                }
+                onSelectMember={setMemberId}
+              />
+            </OpenGames>
           </div>
         )}
+        {tab === 'matches' && gamesFirst && nextMonthCard}
         {tab === 'matches' && season && season.leagues.length > 0 && (
           <RecentResults
             key={`results-${season.id}`}
@@ -385,20 +391,15 @@ export function MainScreen({ data }) {
         {tab === 'standings' &&
           (season ? (
             season.leagues.length > 0 && (
-              <LeagueStandingsTab
+              <StandingsTab
                 key={season.id}
                 season={season}
                 playersById={playersById}
-                currentUser={me}
-                onSelectMatchToRecord={openRecord}
-                canRecordMatch={(m) => describeMatch(m).canRecord}
-                canEditPlayed={isAdmin}
+                me={me}
+                isAdmin={isAdmin}
+                canRecord={(m) => describeMatch(m).canRecord}
+                onRecord={openRecord}
                 onSelectMember={setMemberId}
-                collapsibleMatches
-                markersAfterFirstResult
-                showLevel
-                collapsibleLeagues
-                showWhatsApp={false}
               />
             )
           ) : (
@@ -466,6 +467,7 @@ export function MainScreen({ data }) {
           onSave={saveResult}
           requireChoice
           allowForfeit={isAdmin && !isMyMatch(recording)}
+          onForfeit={describeMatch(recording).canForfeit ? () => askForfeit(recording) : undefined}
           onClose={() => setRecording(null)}
         />
       )}

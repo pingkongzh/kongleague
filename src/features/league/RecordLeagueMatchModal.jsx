@@ -13,6 +13,8 @@ export function RecordLeagueMatchModal({
   requireChoice = false,
   // Optional (neue App, Admins): „Forfait“ als vierte Möglichkeit, dann hat die andere Person 3:0 gewonnen
   allowForfeit = false,
+  // Optional (neue App): selbst Forfait geben, klein unter dem Speichern
+  onForfeit,
 }) {
   const startEmpty = requireChoice && match.score1 === null;
   const initialWinner = match.score1 !== null && match.score2 !== null && match.score2 > match.score1 ? 'p2' : 'p1';
@@ -137,6 +139,18 @@ export function RecordLeagueMatchModal({
         >
           {texts.save}
         </button>
+        {onForfeit && (
+          <p className="text-center text-xs text-[#8E95A2]">
+            Kannst du nicht spielen?{' '}
+            <button
+              type="button"
+              onClick={onForfeit}
+              className="py-1.5 font-bold text-[#D1D5DB] underline underline-offset-2"
+            >
+              Forfait geben
+            </button>
+          </p>
+        )}
       </form>
     </div>
   );

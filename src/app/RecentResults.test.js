@@ -68,18 +68,30 @@ describe('Zeitangabe', () => {
 });
 
 describe('Eigene Partien mit Resultat', () => {
-  const own = (matches, state = {}, me = { id: 'a' }) =>
+  const own = (matches, state = {}, me = { id: 'a' }, playersById = {}) =>
     renderToStaticMarkup(
       createElement(OwnResults, {
         season: season(matches),
         me,
-        playersById: {},
+        playersById,
         describeMatch: () => ({ label: 'Eingetragen', note: '', canRecord: false, ...state }),
       }),
     );
   it('nur eigene und nur mit Resultat', () => {
     expect(own([match('x', '05'), match('offen', null, null, null)]).match(/3 : 1/g)).toHaveLength(1);
     expect(own([match('x', '05')], {}, { id: 'z' })).toBe('');
+  });
+  it('aus eigener Sicht: nur das Gegenüber, eigene Sätze zuerst', () => {
+    const playersById = { a: { id: 'a', nickname: 'Mika' }, b: { id: 'b', nickname: 'Noa' } };
+    const asA = own([match('x', '05')], {}, { id: 'a' }, playersById);
+    expect(asA).toContain('Noa');
+    expect(asA).not.toContain('Mika');
+    expect(asA).toContain('Gewonnen');
+    expect(asA).toContain('3 : 1');
+    const asB = own([match('x', '05')], {}, { id: 'b' }, playersById);
+    expect(asB).toContain('Mika');
+    expect(asB).toContain('Verloren');
+    expect(asB).toContain('1 : 3');
   });
   it('Ändern und Zurücknehmen sind erreichbar', () => {
     const html = own([match('x', '05')], {
