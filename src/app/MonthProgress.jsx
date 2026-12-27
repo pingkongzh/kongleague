@@ -1,17 +1,18 @@
 import { useState } from 'react';
 import { ChevronRight } from 'lucide-react';
-import { leagueProgress, monthShares } from '../backend/monthOverview';
+import { leagueProgress, monthShares, quietestFirst } from '../backend/monthOverview';
 import { ListDialog } from './ListDialog';
+import { timeAgo } from './RecentResults';
 import { NameList } from './ui';
 
 function LeagueBar({ league, playersById, onSelectMember }) {
-  const { tier, playerIds, played, total } = league;
+  const { tier, playerIds, played, total, lastAt } = league;
   return (
     <li className="py-3">
       <div className="flex items-baseline justify-between gap-2 text-sm">
         <b className="text-[#F4ECC2]">Liga {tier}</b>
         <span className={played === 0 ? 'text-xs font-bold text-[#DE754B]' : 'text-xs text-[#8E95A2]'}>
-          {played === 0 ? 'Noch kein Spiel' : `${played} von ${total}`}
+          {played === 0 ? 'Noch kein Spiel' : [`${played} von ${total}`, timeAgo(lastAt)].filter(Boolean).join(' · ')}
         </span>
       </div>
       <div className="my-2 h-1.5 overflow-hidden rounded-full bg-[#2B2F37]" aria-hidden="true">
@@ -27,10 +28,10 @@ function ShareBar({ label, share: { done, total, percent } }) {
     <span className="block">
       <span className="flex items-baseline gap-2 text-sm">
         <span className="font-bold text-[#F4ECC2]">{label}</span>
-        <span className="ml-auto text-xs text-[#8E95A2]">
+        <span className="ml-auto text-xs whitespace-nowrap text-[#8E95A2]">
           {done} von {total}
         </span>
-        <b className="w-12 text-right text-[#F3F4F6]">{percent} %</b>
+        <b className="w-11 text-right whitespace-nowrap text-[#F3F4F6]">{percent} %</b>
       </span>
       <span aria-hidden="true" className="mt-2 block h-1.5 overflow-hidden rounded-full bg-[#2B2F37]">
         <span className="block h-full rounded-full bg-[#DE754B]" style={{ width: `${percent}%` }} />
@@ -39,7 +40,34 @@ function ShareBar({ label, share: { done, total, percent } }) {
   );
 }
 
-/** Im Admin-Tab: wie viele Partien und Pflichtspiele des laufenden Monats gespielt sind, beim Antippen pro Liga. */
+/** Alle Ligen nebeneinander: je höher gefüllt, desto mehr ihrer Partien sind gespielt. Ohne Spiel ist die Nummer orange. */
+function LeagueColumns({ leagues }) {
+  return (
+    <span className="block">
+      <span className="block text-sm font-bold text-[#F4ECC2]">Ligen</span>
+      <span className="mt-2 flex gap-1">
+        {leagues.map(({ id, tier, played, total }) => (
+          <span key={id} className="max-w-8 min-w-0 flex-1">
+            <span className="sr-only">
+              Liga {tier}: {played} von {total}
+            </span>
+            <span aria-hidden="true" className="flex h-12 items-end overflow-hidden rounded bg-[#2B2F37]">
+              <span className="block w-full rounded-t bg-[#DE754B]" style={{ height: `${(played / total) * 100}%` }} />
+            </span>
+            <span
+              aria-hidden="true"
+              className={`mt-1 block text-center text-[11px] tabular-nums ${played === 0 ? 'font-bold text-[#DE754B]' : 'text-[#8E95A2]'}`}
+            >
+              {tier}
+            </span>
+          </span>
+        ))}
+      </span>
+    </span>
+  );
+}
+
+/** Im Admin-Tab: wie viele Partien und Pflichtspiele des laufenden Monats gespielt sind und wie weit jede Liga ist, beim Antippen genauer. */
 export function MonthProgress({ running, month, playersById, onSelectMember }) {
   const [open, setOpen] = useState(false);
   if (!running) return null;
@@ -55,6 +83,7 @@ export function MonthProgress({ running, month, playersById, onSelectMember }) {
         <span className="min-w-0 flex-1 space-y-4">
           <ShareBar label="Alle Spiele" share={games} />
           <ShareBar label="Pflichtspiele" share={required} />
+          <LeagueColumns leagues={leagues} />
         </span>
         <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-[#DE754B]" strokeWidth={2.5} />
       </button>
@@ -68,7 +97,7 @@ export function MonthProgress({ running, month, playersById, onSelectMember }) {
             <p className="mt-2 text-xs text-[#9CA3AF]">Zuerst die Ligen, in denen noch am wenigsten läuft.</p>
           </div>
           <ul className="divide-y divide-[#24272D] border-t border-[#24272D]">
-            {leagues.map((league) => (
+            {quietestFirst(leagues).map((league) => (
               <LeagueBar key={league.id} league={league} playersById={playersById} onSelectMember={onSelectMember} />
             ))}
           </ul>

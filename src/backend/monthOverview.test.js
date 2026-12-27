@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { leagueProgress, monthShares, monthSummary, rolloverDelay } from './monthOverview';
+import { leagueProgress, monthShares, monthSummary, quietestFirst, rolloverDelay } from './monthOverview';
 
 describe('rolloverDelay', () => {
   const delay = (iso) => rolloverDelay({ month: '2027-02-01' }, new Date(iso));
@@ -42,10 +42,29 @@ describe('leagueProgress', () => {
       ],
       matches: [match('x', 3), match('x', null), match('y', null), match('z', 0), match('z', 3)],
     };
-    expect(leagueProgress(running).map((l) => [l.tier, l.played, l.total])).toEqual([
+    expect(quietestFirst(leagueProgress(running)).map((l) => [l.tier, l.played, l.total])).toEqual([
       [2, 0, 1],
       [1, 1, 2],
       [3, 2, 2],
+    ]);
+  });
+  it('bleibt nach Liga sortiert und nennt das letzte Resultat', () => {
+    const match = (leagueId, score1, enteredAt = null) => ({ leagueId, score1, enteredAt });
+    const running = {
+      leagues: [
+        { id: 'x', playerIds: ['a'] },
+        { id: 'y', playerIds: ['b'] },
+      ],
+      matches: [
+        match('x', 3, '2027-02-09T10:00:00Z'),
+        match('x', 1, '2027-02-11T10:00:00Z'),
+        match('x', 2, '2027-02-10T10:00:00Z'),
+        match('y', null),
+      ],
+    };
+    expect(leagueProgress(running).map((l) => [l.tier, l.lastAt])).toEqual([
+      [1, '2027-02-11T10:00:00Z'],
+      [2, null],
     ]);
   });
 });

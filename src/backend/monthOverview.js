@@ -23,16 +23,24 @@ export function monthSummary({ players, activeMemberIds, leagueCount }) {
 }
 
 /**
- * Gespielte Partien pro Liga; wo anteilig am wenigsten läuft, zuerst.
+ * Gespielte Partien pro Liga und wann zuletzt ein Resultat kam (lastAt, null ohne Spiel), nach Liga sortiert.
  * @param running  { leagues: [{ id, playerIds }], matches }, Ligen nach Stufe sortiert, siehe loadRunningMonth
  */
 export function leagueProgress({ leagues, matches }) {
-  return leagues
-    .map(({ id, playerIds }, i) => {
-      const own = matches.filter((m) => m.leagueId === id);
-      return { id, tier: i + 1, playerIds, played: own.filter((m) => m.score1 !== null).length, total: own.length };
-    })
-    .sort((a, b) => a.played / a.total - b.played / b.total || a.tier - b.tier);
+  return leagues.map(({ id, playerIds }, i) => {
+    const own = matches.filter((m) => m.leagueId === id);
+    const played = own.filter((m) => m.score1 !== null);
+    const lastAt = played.reduce(
+      (last, m) => (m.enteredAt && (!last || new Date(m.enteredAt) > new Date(last)) ? m.enteredAt : last),
+      null,
+    );
+    return { id, tier: i + 1, playerIds, played: played.length, total: own.length, lastAt };
+  });
+}
+
+/** Wo anteilig am wenigsten läuft, zuerst. */
+export function quietestFirst(leagues) {
+  return [...leagues].sort((a, b) => a.played / a.total - b.played / b.total || a.tier - b.tier);
 }
 
 /** 100 % erst, wenn wirklich alles gespielt ist, und ab dem ersten Spiel mindestens 1 %. */
