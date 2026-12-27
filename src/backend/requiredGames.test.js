@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { groupPreview } from './groupPreview';
-import { isQuiet, openRequiredGames, outOfReach, reminderText } from './requiredGames';
+import { bannedByAdmin, isQuiet, openRequiredGames, outOfReach, reminderText } from './requiredGames';
 
 const ids = ['a', 'b', 'c', 'd'];
 const player = (id, status = 'active') => ({ id, nickname: id.toUpperCase(), sttClass: 'D2', status });
@@ -64,6 +64,13 @@ describe('outOfReach', () => {
     expect([one.played, one.missing, outOfReach(one)]).toEqual([0, 2, false]);
     const two = find(withForfeits(forfeit('a', 'b', 'a'), forfeit('a', 'c', 'a')));
     expect([two.played, two.missing, outOfReach(two)]).toEqual([0, 2, true]);
+  });
+});
+
+describe('bannedByAdmin', () => {
+  it('nennt nur Gesperrte, die im laufenden Monat noch spielen', () => {
+    const players = [player('a'), player('c', 'blocked'), player('b', 'blocked'), player('x', 'blocked')];
+    expect(bannedByAdmin(players, new Set(['a', 'b', 'c'])).map((p) => p.id)).toEqual(['b', 'c']);
   });
 });
 

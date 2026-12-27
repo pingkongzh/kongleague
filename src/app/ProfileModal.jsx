@@ -6,20 +6,8 @@ import { formatPhone } from '../lib/phone';
 import { CloseButton } from '../components/CloseButton';
 import { AvatarPicker } from './AvatarPicker';
 import { ChangePinForm } from './ChangePinForm';
+import { ListRow, rowClass } from './ListRow';
 import { Button, Notice, TextInput } from './ui';
-
-const rowClass = 'flex h-13 w-full items-center gap-2 px-3 text-left text-sm min-[360px]:gap-3 min-[360px]:px-4';
-
-/** Zeile zum Antippen: öffnet das Bearbeiten an derselben Stelle. */
-function EditRow({ label, value, onClick }) {
-  return (
-    <button type="button" onClick={onClick} className={rowClass}>
-      <span className="font-bold text-[#F4ECC2]">{label}</span>
-      <span className="ml-auto truncate text-[#F3F4F6]">{value}</span>
-      <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-[#DE754B]" strokeWidth={2.5} />
-    </button>
-  );
-}
 
 /** Zeile, die nur ein Club-Admin ändern kann. */
 function LockedRow({ label, value }) {
@@ -138,7 +126,7 @@ export function ProfileModal({ me, leagueName, onClose, onSaved, onOpenCard }) {
               }}
             />
           ) : (
-            <EditRow label="Nickname" value={me.nickname} onClick={() => edit('name')} />
+            <ListRow label="Nickname" value={me.nickname} onClick={() => edit('name')} />
           )}
           {editing === 'pin' ? (
             <div className="p-4">
@@ -150,7 +138,7 @@ export function ProfileModal({ me, leagueName, onClose, onSaved, onOpenCard }) {
               />
             </div>
           ) : (
-            <EditRow label="PIN" value="ändern" onClick={() => edit('pin')} />
+            <ListRow label="PIN" value="ändern" onClick={() => edit('pin')} />
           )}
           <LockedRow label="WhatsApp" value={formatPhone(me.phone)} />
           <LockedRow label="Level" value={me.sttClass} />

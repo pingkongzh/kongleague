@@ -34,6 +34,16 @@ export function openRequiredGames({ players, running }) {
 /** Reichen die offenen Spiele nicht mehr für die Pflichtspiele? */
 export const outOfReach = ({ missing, opponents }) => missing > opponents.length;
 
+/**
+ * Von einem Admin für den kommenden Monat gesperrt: spielt den laufenden noch fertig. Wer gesperrt und in keiner Liga
+ * ist, sitzt die Sperre schon im laufenden Monat ab und fehlt hier.
+ */
+export function bannedByAdmin(players, activeMemberIds) {
+  return players
+    .filter((p) => p.status === 'blocked' && activeMemberIds.has(p.id))
+    .sort((a, b) => a.nickname.localeCompare(b.nickname, 'de'));
+}
+
 const list = new Intl.ListFormat('de-CH', { type: 'conjunction' });
 
 /** „Finn, Milo und Maxi“ */
