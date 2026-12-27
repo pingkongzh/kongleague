@@ -40,8 +40,9 @@ function ShareBar({ label, share: { done, total, percent } }) {
   );
 }
 
-/** Alle Ligen nebeneinander: je höher gefüllt, desto mehr ihrer Partien sind gespielt. Ohne Spiel ist die Nummer orange. */
+/** Alle Ligen nebeneinander: je höher gefüllt, desto mehr ihrer Partien sind gespielt. Läuft es anderswo schon, ist die Nummer ohne Spiel orange. */
 function LeagueColumns({ leagues }) {
+  const begun = leagues.some((l) => l.played > 0);
   return (
     <span className="block">
       <span className="block text-sm font-bold text-[#F4ECC2]">Pro Liga</span>
@@ -56,7 +57,7 @@ function LeagueColumns({ leagues }) {
             </span>
             <span
               aria-hidden="true"
-              className={`mt-1 block text-center text-[11px] tabular-nums ${played === 0 ? 'font-bold text-[#DE754B]' : 'text-[#8E95A2]'}`}
+              className={`mt-1 block text-center text-[11px] tabular-nums ${begun && played === 0 ? 'font-bold text-[#DE754B]' : 'text-[#8E95A2]'}`}
             >
               {tier}
             </span>

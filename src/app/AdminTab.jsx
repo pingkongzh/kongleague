@@ -130,21 +130,20 @@ function useRollover({ activeSeason, onChanged, onMessage }) {
       const result = await triggerRollover({
         force: Boolean(activeSeason) && backendConfig.isDevProject,
       });
-      if (result.status === 'done') {
+      // Beim Startmonat sagt schon RolloverDone, dass es geklappt hat
+      if (result.status === 'done' && result.kind !== 'start') {
         onMessage({
           tone: 'info',
           text:
-            result.kind === 'start'
-              ? `Startmonat angelegt: ${result.players} Spieler in ${result.leagues} Ligen`
-              : `Neuer Monat gestartet: ${result.players} Spieler in ${result.leagues} Ligen · ` +
-                `${result.promoted} Auf-, ${result.relegated} Absteiger, ${result.autoPaused} gesperrt (Pflichtspiele nicht erreicht)`,
+            `Neuer Monat gestartet: ${result.players} Spieler in ${result.leagues} Ligen · ` +
+            `${result.promoted} Auf-, ${result.relegated} Absteiger, ${result.autoPaused} gesperrt (Pflichtspiele nicht erreicht)`,
         });
       } else if (result.status === 'not_due') {
         onMessage({
           tone: 'info',
           text: 'Der Monat ist noch nicht vorbei. Der Wechsel läuft automatisch am 1. um 00:00.',
         });
-      } else {
+      } else if (result.status !== 'done') {
         onMessage({ tone: 'info', text: result.reason || 'Nichts zu tun' });
       }
       onChanged();
