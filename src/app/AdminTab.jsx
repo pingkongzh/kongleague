@@ -12,6 +12,7 @@ import { ListRow, RowList } from './ListRow';
 import { MonthProgress } from './MonthProgress';
 import { monthName } from './MonthTab';
 import { NextMonthBans } from './NextMonthBans';
+import { NotOnline } from './NotOnline';
 import { Button, Card, Notice } from './ui';
 
 /** Eine angefochtene Partie, über der ein Admin entscheidet. */
@@ -345,6 +346,7 @@ export function AdminTab({
           onSelectMember={onSelectMember}
         />
       )}
+      <NotOnline {...shared} activeSeason={activeSeason} activeMemberIds={activeMemberIds} lastOnline={lastOnline} />
       <NextMonthBans
         {...shared}
         activeSeason={activeSeason}
