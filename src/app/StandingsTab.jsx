@@ -8,7 +8,7 @@ function Chevron({ open }) {
   return (
     <ChevronDown
       aria-hidden="true"
-      className={`h-4 w-4 shrink-0 text-[#6B7280] ${open ? 'rotate-180' : ''}`}
+      className={`h-4 w-4 shrink-0 text-[#DE754B] ${open ? 'rotate-180' : ''}`}
       strokeWidth={2}
     />
   );
@@ -204,7 +204,7 @@ export function StandingsTab({ season, playersById, me, isAdmin, canRecord, onRe
         >
           <span className={`font-bold text-[#F3F4F6] ${large ? 'text-lg' : 'text-[13px]'}`}>
             {league.name}
-            {large && <span className="ml-2 text-xs font-medium text-[#8E95A2]">Deine Liga</span>}
+            {large && <span className="ml-2 text-xs font-bold text-[#DE754B]">Deine Liga</span>}
           </span>
           <Chevron open />
         </button>
@@ -269,7 +269,7 @@ export function StandingsTab({ season, playersById, me, isAdmin, canRecord, onRe
           <button
             type="button"
             onClick={() => setOpenIds(new Set(allOpen ? [home.id] : leagues.map((l) => l.id)))}
-            className="py-2 transition hover:text-[#F4ECC2]"
+            className="py-2 font-bold text-[#DE754B] transition hover:text-[#E78760]"
           >
             {!allOpen ? 'Alle aufklappen' : isOwn ? 'Nur meine zeigen' : 'Zuklappen'}
           </button>
