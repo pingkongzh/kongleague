@@ -26,54 +26,79 @@ export function timeAgo(date, now = new Date()) {
   return days === 1 ? 'gestern' : `vor ${days} Tagen`;
 }
 
-/** Name, unterstrichen wie überall, wo ein Tipp die Spielerkarte öffnet. */
-function Name({ player, won, alignRight, onSelect }) {
+function Name({ player, lost, onSelect }) {
   return (
     <button
       type="button"
-      onClick={() => player && onSelect?.(player.id)}
-      className={`min-w-0 truncate py-2.5 underline decoration-[#DE754B]/45 underline-offset-2 ${alignRight ? 'text-right' : 'text-left'} ${
-        won ? 'font-extrabold text-[#F3F4F6]' : 'font-medium text-[#9CA3AF]'
-      }`}
+      disabled={!player}
+      onClick={() => onSelect(player.id)}
+      className={`min-w-0 truncate pt-2.5 pb-0.5 text-left ${lost ? 'text-[#9CA3AF]' : 'font-semibold text-[#E5E7EB]'}`}
     >
       {player?.nickname || 'Ehemaliges Mitglied'}
     </button>
   );
 }
 
-/** Eine Zeile „Mika 3 : 1 Noa“, links klein, was dazu gehört (Liga, Zeitpunkt). Gewonnen ist hell. */
+/** Eine Partie wie in der Tabelle: „Mika – Noa“, rechts das Resultat, darunter klein Liga und Zeitpunkt. Gewonnen ist hell. */
 function ResultRow({ match: m, playersById, onSelectMember, children }) {
   return (
-    <div className="grid grid-cols-[4.875rem_1fr_auto_1fr] items-center gap-2">
-      <span className="text-[10px] leading-4 whitespace-nowrap text-[#8E95A2]">{children}</span>
-      <Name player={playersById[m.player1Id]} won={m.score1 > m.score2} alignRight onSelect={onSelectMember} />
-      <span className="font-black whitespace-nowrap text-[#F4ECC2] tabular-nums">
+    <div className="flex items-center gap-3">
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-1.5 text-sm">
+          <Name player={playersById[m.player1Id]} lost={m.score1 < m.score2} onSelect={onSelectMember} />
+          <span className="pt-2 text-[#6B7280]">–</span>
+          <Name player={playersById[m.player2Id]} lost={m.score2 < m.score1} onSelect={onSelectMember} />
+        </div>
+        <div className="pb-2.5 text-[11px] leading-4 text-[#8E95A2]">{children}</div>
+      </div>
+      <span className="shrink-0 text-sm font-bold whitespace-nowrap text-[#D1D5DB] tabular-nums">
         {m.score1} : {m.score2}
       </span>
-      <Name player={playersById[m.player2Id]} won={m.score2 > m.score1} onSelect={onSelectMember} />
     </div>
   );
 }
 
-const boxClass = 'divide-y divide-[#24272D] rounded-2xl border border-[#24272D] bg-[#181A1E] px-3.5 text-[13px]';
+/** Eigene Partie aus eigener Sicht: nur das Gegenüber, „Gewonnen“ oder „Verloren“ und die eigenen Sätze zuerst. */
+function OwnRow({ match: m, me, playersById, onSelectMember }) {
+  const isFirst = m.player1Id === me.id;
+  const [mine, theirs] = isFirst ? [m.score1, m.score2] : [m.score2, m.score1];
+  const won = mine > theirs;
+  return (
+    <div className="flex items-center gap-3">
+      <div className="min-w-0 flex-1">
+        <div className="flex text-sm">
+          <Name player={playersById[isFirst ? m.player2Id : m.player1Id]} onSelect={onSelectMember} />
+        </div>
+        <div className="pb-2.5 text-[11px] leading-4 text-[#8E95A2]">
+          {[won ? 'Gewonnen' : 'Verloren', timeAgo(m.enteredAt)].filter(Boolean).join(' · ')}
+        </div>
+      </div>
+      <span
+        className={`shrink-0 text-sm font-bold whitespace-nowrap tabular-nums ${won ? 'text-[#F4ECC2]' : 'text-[#9CA3AF]'}`}
+      >
+        {mine} : {theirs}
+      </span>
+    </div>
+  );
+}
+
+const boxClass = 'divide-y divide-[#22252B] rounded-2xl border border-[#24272D] bg-[#181A1E] px-3.5 text-[13px]';
 
 /**
- * Eigene Partien mit Resultat, kompakt unter den offenen. Korrigieren, Anfechten und der
+ * Eigene Partien mit Resultat, kompakt unter den offenen in derselben Box (OpenGames). Korrigieren, Anfechten und der
  * Stand eines Einspruchs stehen in einer zweiten Zeile, solange es dazu etwas gibt.
  */
 export function OwnResults({ season, me, playersById, describeMatch, onRecord, onDispute, onSelectMember }) {
   const mine = recentResults(season).filter((m) => m.player1Id === me.id || m.player2Id === me.id);
   if (mine.length === 0) return null;
   return (
-    <div className={boxClass}>
+    <div className="divide-y divide-[#22252B] border-t border-[#22252B] text-[13px]">
       {mine.map((m) => {
         const st = describeMatch(m);
         const label = ['disputed', 'decided'].includes(m.status) ? st.label : '';
         return (
           <div key={m.id}>
-            <ResultRow match={m} playersById={playersById} onSelectMember={onSelectMember}>
-              {timeAgo(m.enteredAt)}
-            </ResultRow>
+            <OwnRow match={m} me={me} playersById={playersById} onSelectMember={onSelectMember} />
             {(label || st.note || st.canRecord || st.canDispute) && (
               <div className="flex items-center justify-between gap-3 pb-2.5">
                 <span className="text-[10px] leading-4 text-[#8E95A2]">
@@ -155,8 +180,7 @@ export function RecentResults({ season, playersById, onSelectMember }) {
         <ProgressBar season={season} />
         {results.slice(0, count).map((m) => (
           <ResultRow key={m.id} match={m} playersById={playersById} onSelectMember={onSelectMember}>
-            <span className="block text-[11px]">{leagueNames[m.leagueId]}</span>
-            <span className="text-[#6B7280]">{timeAgo(m.enteredAt)}</span>
+            {[leagueNames[m.leagueId], timeAgo(m.enteredAt)].filter(Boolean).join(' · ')}
           </ResultRow>
         ))}
         {results.length > count && (
