@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { leagueProgress, monthShares, quietestFirst, rolloverDelay, startedRecently } from './monthOverview';
+import { leagueProgress, monthShares, quietestFirst, rolloverDelay, startedToday } from './monthOverview';
 
 describe('rolloverDelay', () => {
   const delay = (iso) => rolloverDelay({ month: '2027-02-01' }, new Date(iso));
@@ -15,12 +15,12 @@ describe('rolloverDelay', () => {
   });
 });
 
-describe('startedRecently', () => {
-  it('gilt eine Woche lang nach dem Start', () => {
+describe('startedToday', () => {
+  it('gilt nur am Tag des Starts', () => {
     const season = { createdAt: new Date('2027-02-01T00:05:00+01:00') };
-    expect(startedRecently(season, new Date('2027-02-01T00:06:00+01:00'))).toBe(true);
-    expect(startedRecently(season, new Date('2027-02-07T23:00:00+01:00'))).toBe(true);
-    expect(startedRecently(season, new Date('2027-02-08T00:05:00+01:00'))).toBe(false);
+    expect(startedToday(season, new Date('2027-02-01T00:06:00+01:00'))).toBe(true);
+    expect(startedToday(season, new Date('2027-02-01T23:59:00+01:00'))).toBe(true);
+    expect(startedToday(season, new Date('2027-02-02T00:00:00+01:00'))).toBe(false);
   });
 });
 

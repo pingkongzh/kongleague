@@ -1,5 +1,5 @@
 // Übersicht im Admin-Tab: Hat der Monatswechsel geklappt, und wie weit ist der laufende Monat?
-import { monthDeadlines } from '../rules/deadlines';
+import { monthDeadlines, zurichParts } from '../rules/deadlines';
 import { rankLeague } from '../rules/ranking';
 
 // Der Wechsel läuft jede Stunde kurz nach der vollen Stunde. Fehlt er nach zwei Versuchen, stimmt etwas nicht.
@@ -13,11 +13,11 @@ export function rolloverDelay(activeSeason, now = new Date()) {
   return overdue < LATE_MS ? 'pending' : 'late';
 }
 
-const FRESH_MS = 7 * 24 * 60 * 60 * 1000;
-
-/** Hat der laufende Monat in den letzten sieben Tagen begonnen? So lange steht im Admin-Tab, dass es geklappt hat. */
-export function startedRecently(activeSeason, now = new Date()) {
-  return now - activeSeason.createdAt < FRESH_MS;
+/** Hat der laufende Monat heute begonnen (Schweizer Zeit)? Nur dann steht im Admin-Tab, dass es geklappt hat. */
+export function startedToday(activeSeason, now = new Date()) {
+  const start = zurichParts(activeSeason.createdAt);
+  const today = zurichParts(now);
+  return start.year === today.year && start.month === today.month && start.day === today.day;
 }
 
 /**

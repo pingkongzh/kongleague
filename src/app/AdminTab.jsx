@@ -4,7 +4,7 @@ import { resetResult, triggerRollover, undoLastRollover } from '../backend/actio
 import { backendConfig } from '../backend/config';
 import { previewMonth, startReached } from '../backend/groupPreview';
 import { loadLastOnline } from '../backend/memberActivity';
-import { rolloverDelay, startedRecently } from '../backend/monthOverview';
+import { rolloverDelay, startedToday } from '../backend/monthOverview';
 import { useRunningMonth } from '../backend/useRunningMonth';
 import { AdminMembers } from './AdminMembers';
 import { GroupPreview } from './GroupPreview';
@@ -382,7 +382,7 @@ export function AdminTab({
       {view === 'month' && (
         <>
           {delay && <RolloverNotice delay={delay} nextMonth={monthName(previewMonth(activeSeason))} />}
-          {activeSeason && !delay && startedRecently(activeSeason) && (
+          {activeSeason && !delay && startedToday(activeSeason) && (
             <RolloverDone activeSeason={activeSeason} isFirstMonth={isFirstMonth} />
           )}
           {disputedMatches.map((m) => (
