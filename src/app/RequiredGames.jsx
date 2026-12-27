@@ -5,6 +5,7 @@ import { lastOnlineText } from '../backend/memberActivity';
 import { isQuiet, nameList, openRequiredGames, reminderText } from '../backend/requiredGames';
 import { useRunningMonth } from '../backend/useRunningMonth';
 import { monthPhase, zurichParts } from '../rules/deadlines';
+import { ListRow } from './ListRow';
 import { monthName } from './MonthTab';
 
 function Row({ entry, lastOnline, message, onSelect }) {
@@ -45,7 +46,7 @@ function Row({ entry, lastOnline, message, onSelect }) {
 }
 
 /**
- * Kleiner Knopf im Admin-Tab: wem noch Pflichtspiele fehlen. Nur ab dem 20. bis zur Resultatsperre, vorher ist es zu
+ * Zeile im Admin-Tab: wem noch Pflichtspiele fehlen. Nur ab dem 20. bis zur Resultatsperre, vorher ist es zu
  * früh und danach zeigt die Gruppen-Vorschau, wer sie nicht erreicht hat.
  */
 export function RequiredGames({ me, players, activeSeason, lastOnline, onSelectMember }) {
@@ -67,13 +68,7 @@ export function RequiredGames({ me, players, activeSeason, lastOnline, onSelectM
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="rounded-full bg-[#14161A] px-3 py-2 text-xs font-bold text-[#9CA3AF] ring-1 ring-[#2B2F37] transition hover:text-[#F4ECC2]"
-      >
-        Pflichtspiele offen <span className="text-[#DE754B]">({entries.length})</span> <span aria-hidden="true">→</span>
-      </button>
+      <ListRow label="Pflichtspiele offen" value={entries.length} highlight onClick={() => setOpen(true)} />
       {open && (
         <div
           className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 p-3 sm:items-center"
