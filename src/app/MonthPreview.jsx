@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { PlayerAvatar } from '../components/PlayerAvatar';
+import { InviteButton, InviteSeat } from './InviteButton';
 import { LEVEL_BANDS } from '../backend/nextMonthPreview';
 
 const lastDay = new Intl.DateTimeFormat('de-CH', { timeZone: 'Europe/Zurich', day: 'numeric', month: 'long' });
@@ -76,12 +77,13 @@ function FaceStack({ players }) {
   );
 }
 
-/** Zeile zum Auf- und Zuklappen: Titel, Gesichter und Anzahl, offen mit allen Namen. note: Satz unter den Leuten. Das eigene Niveau (mine) ist zuerst offen und hat zugeklappt wegen des langen Titels keine Gesichter. */
-function Group({ title, titleClass = 'text-[#F3F4F6]', players, meId, note, mine = false, onSelect }) {
+/** Zeile zum Auf- und Zuklappen: Titel, Gesichter und Anzahl, offen mit allen Namen. note: Satz unter den Leuten. Das eigene Niveau (mine) ist zuerst offen und hat zugeklappt wegen des langen Titels keine Gesichter. inviteHref: dann ist der letzte Platz frei, zum Einladen. */
+function Group({ title, titleClass = 'text-[#F3F4F6]', players, meId, note, mine = false, inviteHref, onSelect }) {
   const [open, setOpen] = useState(mine);
   const [showAll, setShowAll] = useState(false);
+  const first = inviteHref ? FIRST_FACES - 1 : FIRST_FACES;
   // Für eine einzige weitere Person lohnt sich der Knopf nicht
-  const shown = showAll || players.length <= FIRST_FACES + 1 ? players : players.slice(0, FIRST_FACES);
+  const shown = showAll || players.length <= first + 1 ? players : players.slice(0, first);
   return (
     <div className="border-t border-[#24272D]">
       <button
@@ -101,11 +103,12 @@ function Group({ title, titleClass = 'text-[#F3F4F6]', players, meId, note, mine
       </button>
       {open && (
         <div className="space-y-3 pt-1 pb-4">
-          {shown.length > 0 && (
+          {(shown.length > 0 || inviteHref) && (
             <div className="grid grid-cols-4 gap-x-2 gap-y-3.5">
               {shown.map((p) => (
                 <Face key={p.id} player={p} isMe={p.id === meId} onSelect={onSelect} />
               ))}
+              {inviteHref && <InviteSeat href={inviteHref} />}
             </div>
           )}
           {note && <p className="text-xs text-[#C9CDD3]">{note}</p>}
@@ -156,8 +159,9 @@ const levelTitle = (band) => (band.id === 'Hobby' ? band.label : `Niveau ${band.
  * „Wer spielt im …?“ – je Niveau eine Zeile zum Aufklappen, das eigene zuerst und offen. Darunter in eigenen Boxen
  * alle, die zum ersten Mal mitspielen, und die Pausierten, die ja nicht mitspielen.
  * totals: Leute und Ligen (siehe leagueTotals), null solange die Zahl der Ligen noch nicht feststeht.
+ * inviteHref: Link zu WhatsApp mit der Einladung, null blendet das Einladen aus.
  */
-export function MonthPreview({ me, preview, nextMonth, totals, registered, onSelectMember }) {
+export function MonthPreview({ me, preview, nextMonth, totals, registered, inviteHref, onSelectMember }) {
   // Ganz allein braucht es keinen Hinweis, dass man neu ist
   const newcomers = preview.total > 1 ? preview.newcomers : [];
   const myLevel = registered ? [me, ...preview.sameLevel] : preview.sameLevel;
@@ -187,6 +191,7 @@ export function MonthPreview({ me, preview, nextMonth, totals, registered, onSel
               'Leute sind dabei'
             )}
           </span>
+          {inviteHref && <InviteButton href={inviteHref} />}
         </div>
 
         <Group
@@ -196,6 +201,7 @@ export function MonthPreview({ me, preview, nextMonth, totals, registered, onSel
           players={myLevel}
           note={note}
           mine
+          inviteHref={inviteHref}
           {...common}
         />
         {preview.others.map(({ band, players }) => (
