@@ -13,6 +13,13 @@ export function rolloverDelay(activeSeason, now = new Date()) {
   return overdue < LATE_MS ? 'pending' : 'late';
 }
 
+const FRESH_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** Hat der laufende Monat in den letzten sieben Tagen begonnen? So lange steht im Admin-Tab, dass es geklappt hat. */
+export function startedRecently(activeSeason, now = new Date()) {
+  return now - activeSeason.createdAt < FRESH_MS;
+}
+
 /**
  * Gespielte Partien pro Liga und wann zuletzt ein Resultat kam (lastAt, null ohne Spiel), nach Liga sortiert.
  * @param running  { leagues: [{ id, playerIds }], matches }, Ligen nach Stufe sortiert, siehe loadRunningMonth

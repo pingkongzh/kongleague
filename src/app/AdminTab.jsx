@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
+import { Check } from 'lucide-react';
 import { resetResult, triggerRollover, undoLastRollover } from '../backend/actions';
 import { backendConfig } from '../backend/config';
 import { previewMonth, startReached } from '../backend/groupPreview';
 import { loadLastOnline } from '../backend/memberActivity';
-import { rolloverDelay } from '../backend/monthOverview';
+import { rolloverDelay, startedRecently } from '../backend/monthOverview';
 import { useRunningMonth } from '../backend/useRunningMonth';
 import { AdminMembers } from './AdminMembers';
 import { GroupPreview } from './GroupPreview';
@@ -228,6 +229,34 @@ function RolloverNotice({ delay, nextMonth }) {
   );
 }
 
+const startFormatter = new Intl.DateTimeFormat('de-CH', {
+  timeZone: 'Europe/Zurich',
+  day: 'numeric',
+  month: 'long',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+/** Der Wechsel hat geklappt. Den ersten Monat startet ein Admin von Hand, darum heisst es dort anders. */
+function RolloverDone({ activeSeason, isFirstMonth }) {
+  return (
+    <section className="flex items-center gap-3 rounded-xl border border-[#24272D] bg-[#181A1E] px-4 py-3.5">
+      <span
+        aria-hidden="true"
+        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#DE754B] text-[#060708]"
+      >
+        <Check className="h-4 w-4" strokeWidth={3.5} />
+      </span>
+      <div>
+        <h2 className="text-sm font-bold text-[#F3F4F6]">
+          {isFirstMonth ? `Der ${monthName(activeSeason.month)} ist gestartet` : 'Der Monatswechsel hat geklappt'}
+        </h2>
+        <p className="mt-0.5 text-xs text-[#9CA3AF]">{startFormatter.format(activeSeason.createdAt)}</p>
+      </div>
+    </section>
+  );
+}
+
 function Count({ value, label }) {
   return (
     <p className="flex items-baseline gap-2">
@@ -279,6 +308,7 @@ export function AdminTab({
   players,
   playersById,
   activeSeason,
+  isFirstMonth,
   activeMemberIds,
   newMemberIds,
   activeLeagues,
@@ -350,6 +380,9 @@ export function AdminTab({
       {view === 'month' && (
         <>
           {delay && <RolloverNotice delay={delay} nextMonth={monthName(previewMonth(activeSeason))} />}
+          {activeSeason && !delay && startedRecently(activeSeason) && (
+            <RolloverDone activeSeason={activeSeason} isFirstMonth={isFirstMonth} />
+          )}
           {disputedMatches.map((m) => (
             <DisputedMatch
               key={m.id}
