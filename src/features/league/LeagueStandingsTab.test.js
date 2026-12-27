@@ -49,6 +49,33 @@ describe('Tabelle: nur die eigene Liga offen', () => {
     expect(own).toContain('↑ Aufstieg');
     expect(own).not.toContain('↓ Abstieg');
   });
+  it('Auf-/Abstieg nur an der Zahl und in der Legende, kein Pfeil beim Namen', () => {
+    const own = render('b', { matches: [match, { ...match, id: 'm2', player1Id: 'c' }] }).split('Andere Ligen')[0];
+    expect(own.match(/↓/g)).toHaveLength(1);
+    expect(own).toContain('sr-only"> Abstieg');
+  });
+  it('eigene offene Partien stehen zuerst', () => {
+    const open = (id, player1Id, player2Id) => ({
+      id,
+      leagueId: 'l1',
+      player1Id,
+      player2Id,
+      score1: null,
+      score2: null,
+    });
+    const matches = [open('m1', 'a', 'b'), open('m2', 'a', 'c'), open('m3', 'b', 'c')];
+    const pairs = (props) =>
+      [
+        ...render('c', { matches, collapsibleMatches: false, ...props })
+          .split('Offene Partien')[1]
+          .matchAll(/Nick-(\w)/g),
+      ]
+        .slice(0, 6)
+        .map((x) => x[1])
+        .join('');
+    expect(pairs()).toBe('acbcab');
+    expect(pairs({ collapsibleLeagues: false })).toBe('abacbc');
+  });
   it('zugeklappte Liga zeigt vor dem ersten Resultat nur den Namen', () => {
     const html = render('e');
     expect(html).toContain('Liga 1');
