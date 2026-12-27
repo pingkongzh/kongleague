@@ -14,7 +14,7 @@ Geändert wird die Datenbank nur über neue Migrationsdateien, nie von Hand im D
 | `matches` | Paarung, Resultat, wer wann eingetragen hat, Korrekturfrist, Status open/entered/disputed/locked | Spieler nur über die Funktionen unten, Admins |
 | `match_events` | Verlauf jeder Änderung an einem Resultat | nur die Datenbank selbst |
 
-Gäste ohne Login sehen nichts. Eingeloggte Mitglieder sehen alles, auch Telefonnummern (für WhatsApp).
+Gäste ohne Login sehen nichts ausser den beiden Zahlen auf der Startseite (`league_numbers`). Eingeloggte Mitglieder sehen alles, auch Telefonnummern (für WhatsApp).
 
 ## Status eines Mitglieds
 
@@ -30,9 +30,11 @@ Selbst sperren kann sich niemand. Admins setzen den Status im Admin-Tab und kön
 
 ## Funktionen für die App
 
+- `league_numbers()`: Monat, Anzahl Leute und Anzahl Ligen für die Startseite, als einzige Funktion auch ohne Login. Fehlt sie oder gibt es noch keine Liga, zeigt die Startseite dort «Flug PK2027».
 - `submit_result(match_id, score1, score2)`: Resultat eintragen oder innerhalb der Korrekturfrist (24 h, höchstens bis zur Resultatsperre) korrigieren. Was ein Admin einträgt oder entscheidet, ist abgeschlossen (Status `decided`): Spieler können es nicht mehr korrigieren oder anfechten. Nach dem Monatswechsel kann ein Admin nur noch offene Anfechtungen entscheiden.
 - `dispute_result(match_id)`: Resultat anfechten, nur durch den Spieler, der es nicht zuletzt eingetragen hat, und erst nach der Korrekturfrist bis zur Resultatsperre. Endet die Korrekturfrist mit der Resultatsperre (Eintrag in den letzten 24 h), geht es sofort. Die App zeigt «Anfechten» nur in diesem letzten Fall. Angefochtene Partien bleiben beim Monatswechsel offen; ein späterer Entscheid ändert nur die Tabelle des alten Monats, nicht die Einteilung.
 - `reset_result(match_id)`: Resultat zurücksetzen, nur Admins und nur im laufenden Monat.
+- `member_activity()`: wann jedes Mitglied zuletzt online war (aus den Anmeldungen in `auth.sessions`, auf etwa eine Stunde genau), nur Admins.
 - `season_deadlines(month)`: Fristen eines Monats in Schweizer Zeit, gleich wie `src/rules/deadlines.js`. Anmeldeschluss (`roster_freeze_at`) und Resultatsperre (`result_lock_at`) fallen beide auf den letzten Tag um 22:00.
 
 ## Profilbild
