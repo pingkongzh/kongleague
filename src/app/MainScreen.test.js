@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { allEnteredText, allMyGamesEntered, beforeStartText, nextMonthName, notInLeagueText } from './MainScreen.jsx';
-import { nextMonthStatus } from './MonthPreview.jsx';
+import {
+  allEnteredText,
+  allMyGamesEntered,
+  beforeStartText,
+  nextMonthName,
+  notInLeagueText,
+  openGames,
+} from './MainScreen.jsx';
+import { nextMonthStatus, openGamesText } from './MonthPreview.jsx';
 
 describe('„Meine Spiele“ ohne Liga (#9)', () => {
   const season = { month: '2027-01-01', leagues: [{ playerIds: [] }] };
@@ -102,4 +109,46 @@ describe('Stand für den nächsten Monat in „Meine Spiele“', () => {
     expect(st({ status: 'paused', total: 0, sameLevel: 0 }).detail).toBe('Noch niemand dabei');
   });
   it('ausgeschlossen: keine Zeile', () => expect(st({ status: 'excluded' })).toBeNull());
+});
+
+describe('Hinweis auf offene Spiele ab dem 20.', () => {
+  // Liga mit 4 Leuten: 3 Spiele, davon 2 Pflichtspiele
+  const seasonWith = (played) => ({
+    status: 'active',
+    leagues: [{ playerIds: ['a', 'b', 'c', 'd'] }],
+    matches: ['b', 'c', 'd'].map((p, i) => ({
+      player1Id: 'a',
+      player2Id: p,
+      score1: i < played ? 3 : null,
+      score2: i < played ? 1 : null,
+    })),
+  });
+  const games = (played, o = {}) =>
+    openGames({ me: { id: 'a', status: 'active' }, activeSeason: seasonWith(played), phase: 'planning', ...o });
+  const text = (played) =>
+    openGamesText(games(played), { resultLock: new Date('2027-01-31T21:00:00Z'), nextMonth: 'Februar' });
+
+  it('Pflichtspiele fehlen', () => {
+    expect(text(0)).toMatchObject({ title: 'Noch 2 Pflichtspiele im Januar' });
+    expect(text(1)).toEqual({
+      icon: 1,
+      title: 'Noch 1 Pflichtspiel im Januar',
+      detail: 'Bis 31. Januar, 22:00, sonst im Februar gesperrt',
+    });
+  });
+  it('Pflichtspiele geschafft, aber noch ein Spiel offen', () =>
+    expect(text(2)).toMatchObject({
+      title: 'Pflichtspiele geschafft',
+      detail: 'Noch 1 Spiel offen, bis 31. Januar, 22:00',
+    }));
+  it('nie zusammen mit dem Dank, wenn alles gespielt ist', () => {
+    for (const played of [0, 1, 2, 3]) {
+      expect(games(played) === null).toBe(allMyGamesEntered(seasonWith(played), 'a'));
+    }
+  });
+  it('vor dem 20., nach der Resultatsperre und für Pausierte kein Hinweis', () => {
+    expect(games(1, { phase: 'open' })).toBeNull();
+    expect(games(1, { phase: 'resultsLocked' })).toBeNull();
+    expect(games(1, { me: { id: 'a', status: 'paused' } })).toBeNull();
+  });
 });

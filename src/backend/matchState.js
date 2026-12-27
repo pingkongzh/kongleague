@@ -63,28 +63,23 @@ export function matchState(match, { me, season, now = new Date() }) {
     };
   }
 
-  // Eingetragen: zuerst 24 h korrigieren, danach bis zur Resultatsperre anfechten.
-  // Reicht die Korrekturfrist bis zur Resultatsperre, geht beides sofort.
+  // Eingetragen: 24 h korrigieren, danach ändert es nur noch ein Admin. Anfechten geht nur, wenn die
+  // Korrekturfrist mit der Resultatsperre endet: Nach dem Monatswechsel kann ein Admin nur noch
+  // angefochtene Partien ändern. Die Datenbank liesse Anfechten auch später im Monat zu.
   const correctionUntil = match.correctionUntil ? new Date(match.correctionUntil) : null;
   const inWindow = Boolean(correctionUntil) && now < correctionUntil && beforeLock;
   const windowReachesLock = Boolean(correctionUntil) && correctionUntil >= resultLock;
-  const disputeOpen = beforeLock && (!inWindow || windowReachesLock);
-  const canDispute = isPlayer && match.enteredBy !== me.id && disputeOpen;
+  const canDispute = isPlayer && match.enteredBy !== me.id && inWindow && windowReachesLock;
 
-  if (isPlayer && (inWindow || canDispute)) {
+  if (isPlayer && inWindow) {
     return {
       ...none,
       label: 'Eingetragen',
       tone: 'done',
-      canRecord: inWindow,
-      recordLabel: inWindow ? 'Korrigieren' : '',
+      canRecord: true,
+      recordLabel: 'Korrigieren',
       canDispute,
-      note: inWindow
-        ? `Korrektur möglich bis ${timeFormatter.format(correctionUntil)}` +
-          (canDispute && windowReachesLock ? ' · anfechten ebenfalls' : '')
-        : canDispute
-          ? `Anfechten möglich bis ${timeFormatter.format(resultLock)}`
-          : '',
+      note: `${canDispute ? 'Möglich' : 'Korrektur möglich'} bis ${timeFormatter.format(correctionUntil)}`,
     };
   }
   return { ...none, ...adminEdit, label: 'Gespielt', tone: 'done' };
