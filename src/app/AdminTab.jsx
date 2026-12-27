@@ -1,16 +1,19 @@
 import { useEffect, useState } from 'react';
+import { Check } from 'lucide-react';
 import { resetResult, triggerRollover, undoLastRollover } from '../backend/actions';
 import { backendConfig } from '../backend/config';
 import { previewMonth, startReached } from '../backend/groupPreview';
 import { loadLastOnline } from '../backend/memberActivity';
-import { monthSummary, rolloverDelay } from '../backend/monthOverview';
+import { rolloverDelay, startedToday } from '../backend/monthOverview';
 import { useRunningMonth } from '../backend/useRunningMonth';
 import { AdminMembers } from './AdminMembers';
+import { GroupMessage } from './GroupMessage';
 import { GroupPreview } from './GroupPreview';
 import { ListRow, RowList } from './ListRow';
 import { MonthProgress } from './MonthProgress';
 import { monthName } from './MonthTab';
 import { NextMonthBans } from './NextMonthBans';
+import { NotOnline } from './NotOnline';
 import { Button, Card, Notice } from './ui';
 
 /** Eine angefochtene Partie, über der ein Admin entscheidet. */
@@ -128,21 +131,20 @@ function useRollover({ activeSeason, onChanged, onMessage }) {
       const result = await triggerRollover({
         force: Boolean(activeSeason) && backendConfig.isDevProject,
       });
-      if (result.status === 'done') {
+      // Beim Startmonat sagt schon RolloverDone, dass es geklappt hat
+      if (result.status === 'done' && result.kind !== 'start') {
         onMessage({
           tone: 'info',
           text:
-            result.kind === 'start'
-              ? `Startmonat angelegt: ${result.players} Spieler in ${result.leagues} Ligen`
-              : `Neuer Monat gestartet: ${result.players} Spieler in ${result.leagues} Ligen · ` +
-                `${result.promoted} Auf-, ${result.relegated} Absteiger, ${result.autoPaused} gesperrt (Pflichtspiele nicht erreicht)`,
+            `Neuer Monat gestartet: ${result.players} Spieler in ${result.leagues} Ligen · ` +
+            `${result.promoted} Auf-, ${result.relegated} Absteiger, ${result.autoPaused} gesperrt (Pflichtspiele nicht erreicht)`,
         });
       } else if (result.status === 'not_due') {
         onMessage({
           tone: 'info',
           text: 'Der Monat ist noch nicht vorbei. Der Wechsel läuft automatisch am 1. um 00:00.',
         });
-      } else {
+      } else if (result.status !== 'done') {
         onMessage({ tone: 'info', text: result.reason || 'Nichts zu tun' });
       }
       onChanged();
@@ -213,14 +215,6 @@ function TestRollover({ activeSeason, rollover: { busy, run }, onChanged, onMess
   );
 }
 
-const startFormatter = new Intl.DateTimeFormat('de-CH', {
-  timeZone: 'Europe/Zurich',
-  day: 'numeric',
-  month: 'long',
-  hour: '2-digit',
-  minute: '2-digit',
-});
-
 /** Der Monat ist vorbei, aber der neue hat noch nicht begonnen. */
 function RolloverNotice({ delay, nextMonth }) {
   if (delay === 'pending')
@@ -236,29 +230,60 @@ function RolloverNotice({ delay, nextMonth }) {
   );
 }
 
-function RunningMonth({ activeSeason, summary: { people, leagues, banned }, children }) {
-  const next = monthName(previewMonth(activeSeason));
-  const overdue = Boolean(rolloverDelay(activeSeason));
+const startFormatter = new Intl.DateTimeFormat('de-CH', {
+  timeZone: 'Europe/Zurich',
+  day: 'numeric',
+  month: 'long',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+/** Der Wechsel hat geklappt. Den ersten Monat startet ein Admin von Hand, darum heisst es dort anders. */
+function RolloverDone({ activeSeason, isFirstMonth }) {
   return (
-    <Card>
-      <h2 className="text-xl font-black text-[#F4ECC2]">{activeSeason.label}</h2>
-      <p className="mt-1 text-sm font-bold text-[#F3F4F6]">
-        {people} Leute in {leagues} {leagues === 1 ? 'Liga' : 'Ligen'}
-        {banned > 0 && `, ${banned} gesperrt`}
-      </p>
-      <p className="mt-1 mb-4 text-xs leading-relaxed text-[#9CA3AF]">
-        Gestartet am {startFormatter.format(activeSeason.createdAt)}.
-        {!overdue && ` Der ${next} startet automatisch am 1. um 00:00.`}
-      </p>
-      <RowList>{children}</RowList>
-    </Card>
+    <section className="flex items-center gap-3 rounded-xl border border-[#24272D] bg-[#181A1E] px-4 py-3.5">
+      <span
+        aria-hidden="true"
+        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#DE754B] text-[#060708]"
+      >
+        <Check className="h-4 w-4" strokeWidth={3.5} />
+      </span>
+      <div>
+        <h2 className="text-sm font-bold text-[#F3F4F6]">
+          {isFirstMonth ? `Der ${monthName(activeSeason.month)} ist gestartet` : 'Der Monatswechsel hat geklappt'}
+        </h2>
+        <p className="mt-0.5 text-xs text-[#9CA3AF]">{startFormatter.format(activeSeason.createdAt)}</p>
+      </div>
+    </section>
   );
 }
 
-function ViewSwitch({ view, onChange, memberCount }) {
+function Count({ value, label }) {
+  return (
+    <p className="flex items-baseline gap-2">
+      <b className="text-3xl leading-none font-black text-[#F4ECC2] tabular-nums">{value}</b>
+      <span className="text-sm font-bold text-[#8E95A2]">{label}</span>
+    </p>
+  );
+}
+
+/** Der laufende Monat: wie viele spielen, darunter der Stand und die Zeilen. */
+function RunningMonth({ people, leagues, children }) {
+  return (
+    <RowList>
+      <div className="grid grid-cols-2 px-3 py-4 min-[360px]:px-4">
+        <Count value={people} label="Leute" />
+        <Count value={leagues} label={leagues === 1 ? 'Liga' : 'Ligen'} />
+      </div>
+      {children}
+    </RowList>
+  );
+}
+
+function ViewSwitch({ view, onChange, month, playingCount, memberCount }) {
   const views = [
-    { id: 'month', label: 'Monat' },
-    { id: 'members', label: `Mitglieder ${memberCount}` },
+    { id: 'month', label: `${month} (${playingCount})` },
+    { id: 'members', label: `Mitglieder (${memberCount})` },
   ];
   return (
     <div className="flex gap-1 rounded-xl border border-[#24272D] bg-[#0C0D10] p-1">
@@ -284,6 +309,7 @@ export function AdminTab({
   players,
   playersById,
   activeSeason,
+  isFirstMonth,
   activeMemberIds,
   newMemberIds,
   activeLeagues,
@@ -308,6 +334,8 @@ export function AdminTab({
   const rollover = useRollover({ activeSeason, onChanged, onMessage: setMessage });
   const running = useRunningMonth(activeSeason?.id, players);
   const delay = activeSeason && rolloverDelay(activeSeason);
+  // Vor dem ersten Monat, wer angemeldet ist
+  const playingCount = activeSeason ? activeMemberIds.size : players.filter((p) => p.status === 'active').length;
   const shared = { me, players, onChanged, onSelectMember };
 
   const rows = (
@@ -320,6 +348,7 @@ export function AdminTab({
           onSelectMember={onSelectMember}
         />
       )}
+      <NotOnline {...shared} activeSeason={activeSeason} activeMemberIds={activeMemberIds} lastOnline={lastOnline} />
       <NextMonthBans
         {...shared}
         activeSeason={activeSeason}
@@ -335,6 +364,8 @@ export function AdminTab({
     <div className="space-y-4">
       <ViewSwitch
         view={view}
+        month={monthName(activeSeason?.month ?? previewMonth(null))}
+        playingCount={playingCount}
         memberCount={players.length}
         onChange={(next) => {
           setMessage({ tone: '', text: '' });
@@ -354,6 +385,10 @@ export function AdminTab({
       {view === 'month' && (
         <>
           {delay && <RolloverNotice delay={delay} nextMonth={monthName(previewMonth(activeSeason))} />}
+          {activeSeason && !delay && startedToday(activeSeason) && (
+            <RolloverDone activeSeason={activeSeason} isFirstMonth={isFirstMonth} />
+          )}
+          {!delay && <GroupMessage activeSeason={activeSeason} />}
           {disputedMatches.map((m) => (
             <DisputedMatch
               key={m.id}
@@ -365,10 +400,7 @@ export function AdminTab({
             />
           ))}
           {activeSeason ? (
-            <RunningMonth
-              activeSeason={activeSeason}
-              summary={monthSummary({ players, activeMemberIds, leagueCount: activeLeagues.length })}
-            >
+            <RunningMonth people={playingCount} leagues={activeLeagues.length}>
               {rows}
               {backendConfig.isDevProject && (
                 <TestRollover
@@ -380,7 +412,7 @@ export function AdminTab({
               )}
             </RunningMonth>
           ) : (
-            <StartMonth activeCount={players.filter((p) => p.status === 'active').length} rollover={rollover}>
+            <StartMonth activeCount={playingCount} rollover={rollover}>
               {rows}
             </StartMonth>
           )}

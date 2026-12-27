@@ -382,6 +382,7 @@ export function MainScreen({ data }) {
             playersById={playersById}
             season={season}
             activeSeason={activeSeason}
+            isFirstMonth={seasons.length === 1}
             activeMemberIds={data.activeMemberIds}
             newMemberIds={data.newMemberIds}
             activeLeagues={data.activeLeagues}

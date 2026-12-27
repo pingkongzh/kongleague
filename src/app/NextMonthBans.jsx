@@ -51,19 +51,18 @@ function Row({ entry, lastOnline, message, onSelect }) {
 }
 
 /**
- * Zeile im Admin-Tab: wer im kommenden Monat gesperrt ist. Ab dem 20. alle, denen Stand heute Pflichtspiele fehlen, mit
- * Erinnerung per WhatsApp; vorher ist es dafür zu früh. Ab der Resultatsperre steht die Liste fest. Wen ein Admin
- * gesperrt hat, steht immer dabei.
+ * Zeile im Admin-Tab: wer im kommenden Monat gesperrt ist. Erst ab dem 20., vorher ist es zu früh: alle, denen Stand
+ * heute Pflichtspiele fehlen, mit Erinnerung per WhatsApp, und wen ein Admin gesperrt hat. Ab der Resultatsperre steht
+ * die Liste fest.
  */
 export function NextMonthBans({ me, players, activeSeason, running, activeMemberIds, lastOnline, onSelectMember }) {
   const [open, setOpen] = useState(false);
   const phase = activeSeason ? monthPhase(new Date(), activeSeason.deadlines) : 'open';
-  const counting = phase !== 'open';
-  const byAdmin = bannedByAdmin(players, activeMemberIds);
-  if (!activeSeason || (counting ? !running : byAdmin.length === 0)) return null;
+  if (phase === 'open' || !running) return null;
 
   const final = phase === 'resultsLocked';
-  const entries = counting ? openRequiredGames({ players, running }) : [];
+  const byAdmin = bannedByAdmin(players, activeMemberIds);
+  const entries = openRequiredGames({ players, running });
   const total = entries.length + byAdmin.length;
   const month = monthName(activeSeason.month);
   const nextMonth = monthName(activeSeason.month, 1);
@@ -81,7 +80,7 @@ export function NextMonthBans({ me, players, activeSeason, running, activeMember
     <>
       <ListRow
         label={`Im ${nextMonth} gesperrt`}
-        value={final || !counting ? total : `${total}, Stand heute`}
+        value={final ? total : `${total}, Stand heute`}
         highlight
         onClick={() => setOpen(true)}
       />
@@ -92,10 +91,10 @@ export function NextMonthBans({ me, players, activeSeason, running, activeMember
               <span className="text-3xl leading-none font-black text-[#F4ECC2]">{total}</span>
               <span className="text-sm font-bold text-[#8E95A2]">
                 {total === 1 ? 'Person' : 'Leute'}
-                {counting && !final && ', Stand heute'}
+                {!final && ', Stand heute'}
               </span>
             </div>
-            {counting && !final && entries.length > 0 && (
+            {!final && entries.length > 0 && (
               <p className="mt-2 text-xs text-[#9CA3AF]">
                 Wer die Pflichtspiele bis {day}.{deadlineMonth}., 22:00 noch spielt, ist im {nextMonth} dabei.
               </p>

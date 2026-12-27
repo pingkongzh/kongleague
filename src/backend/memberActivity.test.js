@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { formatDay, lastOnlineText, sortMembers } from './memberActivity';
+import { monthDeadlines } from '../rules/deadlines';
+import { formatDay, lastOnlineText, notOnlineSince, showNotOnline, sortMembers } from './memberActivity';
 
 describe('sortMembers', () => {
   const players = [
@@ -27,6 +28,25 @@ describe('sortMembers', () => {
   it('lässt die Liste selbst unverändert', () => {
     sortMembers(players, { key: 'name' });
     expect(players[0].id).toBe('c');
+  });
+});
+
+describe('Noch nicht online', () => {
+  const start = new Date('2027-02-01T00:05:00+01:00');
+
+  it('zeigt, wer seit dem Start nie online war, am längsten Abwesende zuerst', () => {
+    const players = ['a', 'b', 'c', 'd'].map((id) => ({ id, nickname: id }));
+    const lastOnline = { a: '2027-01-31T20:00:00Z', b: '2027-02-01T08:00:00Z', c: '2027-01-10T08:00:00Z', d: null };
+    expect(notOnlineSince(players, start, lastOnline).map((p) => p.id)).toEqual(['d', 'c', 'a']);
+  });
+
+  it('steht vom 4. bis zum 20. da', () => {
+    const season = { createdAt: start, deadlines: monthDeadlines(2027, 2) };
+    const shown = (iso) => showNotOnline(season, new Date(iso));
+    expect(shown('2027-02-03T23:59:00+01:00')).toBe(false);
+    expect(shown('2027-02-04T00:00:00+01:00')).toBe(true);
+    expect(shown('2027-02-19T12:00:00+01:00')).toBe(true);
+    expect(shown('2027-02-20T12:00:00+01:00')).toBe(false);
   });
 });
 
