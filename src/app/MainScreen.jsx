@@ -11,7 +11,7 @@ import { PlayerCard } from './PlayerCard';
 import { OpenGames } from './OpenGames';
 import { OwnResults, RecentResults } from './RecentResults';
 import { RulesModal } from './RulesModal';
-import { LeagueStandingsTab } from '../features/league/LeagueStandingsTab';
+import { StandingsTab } from './StandingsTab';
 import { RecordLeagueMatchModal } from '../features/league/RecordLeagueMatchModal';
 import { AdminTab } from './AdminTab';
 import { useHoldUpdate } from './appUpdate';
@@ -347,20 +347,15 @@ export function MainScreen({ data }) {
         {tab === 'standings' &&
           (season ? (
             season.leagues.length > 0 && (
-              <LeagueStandingsTab
+              <StandingsTab
                 key={season.id}
                 season={season}
                 playersById={playersById}
-                currentUser={me}
-                onSelectMatchToRecord={openRecord}
-                canRecordMatch={(m) => describeMatch(m).canRecord}
-                canEditPlayed={isAdmin}
+                me={me}
+                isAdmin={isAdmin}
+                canRecord={(m) => describeMatch(m).canRecord}
+                onRecord={openRecord}
                 onSelectMember={setMemberId}
-                collapsibleMatches
-                markersAfterFirstResult
-                showLevel
-                collapsibleLeagues
-                showWhatsApp={false}
               />
             )
           ) : (
