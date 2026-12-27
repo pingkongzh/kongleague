@@ -7,6 +7,7 @@ import { loadLastOnline } from '../backend/memberActivity';
 import { rolloverDelay, startedToday } from '../backend/monthOverview';
 import { useRunningMonth } from '../backend/useRunningMonth';
 import { AdminMembers } from './AdminMembers';
+import { GroupMessage } from './GroupMessage';
 import { GroupPreview } from './GroupPreview';
 import { ListRow, RowList } from './ListRow';
 import { MonthProgress } from './MonthProgress';
@@ -387,6 +388,7 @@ export function AdminTab({
           {activeSeason && !delay && startedToday(activeSeason) && (
             <RolloverDone activeSeason={activeSeason} isFirstMonth={isFirstMonth} />
           )}
+          {!delay && <GroupMessage activeSeason={activeSeason} />}
           {disputedMatches.map((m) => (
             <DisputedMatch
               key={m.id}
