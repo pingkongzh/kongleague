@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getContextWhatsAppMessage } from '../lib/whatsapp';
-import { ourMatchText } from './PlayerCard';
+import { duelText, ourMatchText } from './PlayerCard';
 
 describe('ourMatchText', () => {
   const match = { player1Id: 'a', player2Id: 'me', score1: 1, score2: 3, status: 'entered' };
@@ -15,6 +15,14 @@ describe('ourMatchText', () => {
     expect(ourMatchText({ ...empty, status: 'open' }, 'me')).toBe('noch offen');
     expect(ourMatchText({ ...empty, status: 'locked' }, 'me')).toBe('nicht gespielt');
     expect(ourMatchText({ ...match, status: 'disputed' }, 'me')).toBe('3:1, angefochten');
+  });
+});
+
+describe('duelText', () => {
+  it('nennt, wer führt, das Resultat aus Sicht der führenden Person', () => {
+    expect(duelText({ viewerWins: 2, viewerLosses: 1 }, 'Mika')).toBe('du führst 2:1');
+    expect(duelText({ viewerWins: 1, viewerLosses: 2 }, 'Mika')).toBe('Mika führt 2:1');
+    expect(duelText({ viewerWins: 1, viewerLosses: 1 }, 'Mika')).toBe('1:1');
   });
 });
 
