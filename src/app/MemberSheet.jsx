@@ -62,7 +62,7 @@ function Confirm({ title, text, yes, busy, onYes, onCancel }) {
 
 function StatusSwitch({ player, status, busy, onSelect }) {
   const options = [
-    { value: 'active', label: status === 'offen' ? 'Offen' : 'Dabei' },
+    { value: 'active', label: 'Dabei' },
     { value: 'paused', label: 'Pausiert' },
     { value: 'blocked', label: 'Gesperrt' },
   ];
@@ -87,8 +87,10 @@ function StatusSwitch({ player, status, busy, onSelect }) {
           );
         })}
       </div>
-      {status === 'offen' && (
-        <p className="mt-1.5 px-1 text-xs text-[#8E95A2]">Offen heisst: angemeldet, aber noch in keiner Liga.</p>
+      {status === 'neu' && (
+        <p className="mt-1.5 px-1 text-xs text-[#8E95A2]">
+          Neu: noch in keiner Liga, beim nächsten Monatsstart nach Level eingeteilt.
+        </p>
       )}
     </div>
   );
