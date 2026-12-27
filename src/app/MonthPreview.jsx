@@ -1,11 +1,25 @@
+import { useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { LEVEL_BANDS } from '../backend/nextMonthPreview';
 
 const lastDay = new Intl.DateTimeFormat('de-CH', { timeZone: 'Europe/Zurich', day: 'numeric', month: 'long' });
 const monthOnly = new Intl.DateTimeFormat('de-CH', { timeZone: 'Europe/Zurich', month: 'long' });
 
+/** Tag und Monat, z. B. „20. Januar“ */
+export const formatDay = (date) => lastDay.format(date);
+
 /** Letzter Tag und Uhrzeit, z. B. „31. Januar, 22:00“ */
 export const formatLock = (resultLock) => `${lastDay.format(resultLock)}, 22:00`;
+
+/** Wie viele im nächsten Monat mitspielen, in einer Zeile, mich mitgezählt. sameLevel ist die Zahl ohne mich. */
+function countText({ registered, total, sameLevel }) {
+  if (total === 0) return 'Noch niemand dabei';
+  if (registered && total === 1) return 'Bisher bist nur du dabei';
+  const all = `${total} ${total === 1 ? 'Person' : 'Leute'} dabei`;
+  if (sameLevel > 0) return `${all}, ${sameLevel + (registered ? 1 : 0)} auf deinem Niveau`;
+  return registered ? `${all}, auf deinem Niveau nur du` : `${all}, niemand auf deinem Niveau`;
+}
 
 /** Zeile mit rundem Symbol, einer fetten und einer grauen Zeile. */
 function InfoRow({ icon, title, detail, className = '' }) {
@@ -25,17 +39,23 @@ function InfoRow({ icon, title, detail, className = '' }) {
   );
 }
 
-function Person({ player, onSelect }) {
+/** So viele Gesichter zeigt ein offenes Niveau zuerst (zwei Reihen), der Rest kommt auf Wunsch dazu. */
+const FIRST_FACES = 8;
+
+/** Gesicht mit Name und Klassierung; ich selbst heisse „Du“ und habe einen orangen Ring. */
+function Face({ player, isMe, large = false, onSelect }) {
   return (
-    <button
-      type="button"
-      onClick={() => onSelect?.(player.id)}
-      className="flex min-w-0 items-center gap-1.5 text-left text-[13px] font-bold text-[#F3F4F6]"
-    >
-      <PlayerAvatar player={player} sizeClass="h-7 w-7 text-[11px]" />
-      <span className="truncate">{player.nickname}</span>
+    <button type="button" onClick={() => onSelect?.(player.id)} className="flex min-w-0 flex-col items-center">
+      <span className={`rounded-full ${isMe ? 'ring-2 ring-[#DE754B] ring-offset-2 ring-offset-[#181A1E]' : ''}`}>
+        <PlayerAvatar player={player} sizeClass={large ? 'h-16 w-16 text-xl' : 'h-[52px] w-[52px] text-base'} />
+      </span>
+      <span
+        className={`mt-1.5 max-w-full truncate leading-tight font-bold text-[#F3F4F6] ${large ? 'text-[13px]' : 'text-xs'}`}
+      >
+        {isMe ? 'Du' : player.nickname}
+      </span>
       {player.sttClass && (
-        <span className="shrink-0 rounded bg-[#131417] px-1.5 py-0.5 text-[9px] font-semibold text-[#9CA3AF]">
+        <span className="max-w-full truncate text-[11px] leading-tight font-semibold text-[#9CA3AF]">
           {player.sttClass}
         </span>
       )}
@@ -43,58 +63,132 @@ function Person({ player, onSelect }) {
   );
 }
 
-function People({ players, onSelect }) {
+/** Überlappende kleine Gesichter in einer zugeklappten Zeile; auf ganz schmalen Handys nur drei. */
+function FaceStack({ players }) {
   return (
-    <div className="flex flex-wrap gap-x-3 gap-y-2">
-      {players.map((p) => (
-        <Person key={p.id} player={p} onSelect={onSelect} />
+    <span aria-hidden="true" className="flex -space-x-2">
+      {players.slice(0, 5).map((p, i) => (
+        <span key={p.id} className={`rounded-full ring-2 ring-[#181A1E] ${i >= 3 ? 'max-[359px]:hidden' : ''}`}>
+          <PlayerAvatar player={p} sizeClass="h-8 w-8 text-xs" />
+        </span>
       ))}
+    </span>
+  );
+}
+
+/** Zeile zum Auf- und Zuklappen: Titel, Gesichter und Anzahl, offen mit allen Namen. note: Satz unter den Leuten. Das eigene Niveau (mine) ist zuerst offen und hat zugeklappt wegen des langen Titels keine Gesichter. */
+function Group({ title, titleClass = 'text-[#F3F4F6]', players, meId, note, mine = false, onSelect }) {
+  const [open, setOpen] = useState(mine);
+  const [showAll, setShowAll] = useState(false);
+  // Für eine einzige weitere Person lohnt sich der Knopf nicht
+  const shown = showAll || players.length <= FIRST_FACES + 1 ? players : players.slice(0, FIRST_FACES);
+  return (
+    <div className="border-t border-[#24272D]">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className="flex min-h-14 w-full items-center gap-3 text-left"
+      >
+        <span className={`shrink-0 text-sm font-extrabold ${mine ? '' : 'w-[86px]'} ${titleClass}`}>{title}</span>
+        <span className="min-w-0 flex-1">{!open && !mine && <FaceStack players={players} />}</span>
+        <span className="text-sm font-bold text-[#8E95A2]">{players.length}</span>
+        <ChevronDown
+          aria-hidden="true"
+          className={`h-4 w-4 shrink-0 text-[#8E95A2] ${open ? 'rotate-180' : ''}`}
+          strokeWidth={2.5}
+        />
+      </button>
+      {open && (
+        <div className="space-y-3 pt-1 pb-4">
+          {shown.length > 0 && (
+            <div className="grid grid-cols-4 gap-x-2 gap-y-3.5">
+              {shown.map((p) => (
+                <Face key={p.id} player={p} isMe={p.id === meId} onSelect={onSelect} />
+              ))}
+            </div>
+          )}
+          {note && <p className="text-xs text-[#C9CDD3]">{note}</p>}
+          {shown.length < players.length && (
+            <button
+              type="button"
+              onClick={() => setShowAll(true)}
+              className="-mb-3 h-11 w-full text-[13px] font-bold text-[#DE754B]"
+            >
+              {players.length - shown.length} weitere zeigen
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
 
-/** „Wer spielt im …?“ – Angemeldete nach Niveau, das eigene Niveau zuerst und hervorgehoben, am Schluss die Pausierten. */
-export function MonthPreview({ preview, nextMonth, onSelectMember }) {
-  const myBandLabel = LEVEL_BANDS.find((b) => b.id === preview.myBand)?.label;
+const levelTitle = (band) => (band.id === 'Hobby' ? band.label : `Niveau ${band.label}`);
+
+/**
+ * „Wer spielt im …?“ – je Niveau eine Zeile zum Aufklappen, das eigene zuerst und offen, dann die Pausierten und
+ * zuunterst alle, die zum ersten Mal mitspielen, mit grösserem Profilbild.
+ * totals: Leute und Ligen (siehe leagueTotals), null solange die Zahl der Ligen noch nicht feststeht.
+ */
+export function MonthPreview({ me, preview, nextMonth, totals, registered, onSelectMember }) {
+  // Ganz allein braucht es keinen Hinweis, dass man neu ist
+  const newcomers = preview.total > 1 ? preview.newcomers : [];
+  const myLevel = registered ? [me, ...preview.sameLevel] : preview.sameLevel;
+  let note = null;
+  if (preview.sameLevel.length === 0) {
+    if (!registered) note = 'Noch niemand dabei.';
+    else note = preview.total === 1 ? 'Bisher bist nur du dabei.' : 'Hier bist bisher nur du.';
+  }
+  const common = { meId: me.id, onSelect: onSelectMember };
   return (
-    <section className="space-y-3 rounded-2xl border border-[#24272D] bg-[#181A1E] p-4">
+    <section className="rounded-2xl border border-[#24272D] bg-[#181A1E] p-4">
       <div className="text-xs font-black tracking-wide text-[#DE754B] uppercase">Wer spielt im {nextMonth}?</div>
-      <div className="flex items-baseline gap-2">
-        <span className="text-3xl leading-none font-black text-[#F4ECC2]">{preview.total}</span>
+      <div className="mt-3 mb-4 flex items-baseline gap-2">
+        <span className="text-3xl leading-none font-black text-[#F4ECC2]">{totals?.people ?? preview.total}</span>
         <span className="text-sm font-bold text-[#8E95A2]">
-          {preview.total === 1 ? 'Person ist dabei' : 'Leute sind dabei'}
+          {totals ? (
+            <>
+              Leute in{' '}
+              <span className="text-[#F4ECC2]">
+                {totals.leagues} {totals.leagues === 1 ? 'Liga' : 'Ligen'}
+              </span>
+            </>
+          ) : preview.total === 1 ? (
+            'Person ist dabei'
+          ) : (
+            'Leute sind dabei'
+          )}
         </span>
       </div>
 
-      <div className="space-y-2 rounded-xl border border-[#DE754B]/45 bg-[#291711] p-3">
-        <div className="flex justify-between text-[11px] font-extrabold tracking-wide text-[#F4ECC2] uppercase">
-          <span>Auf deinem Niveau ({myBandLabel})</span>
-          <span>{preview.sameLevel.length}</span>
-        </div>
-        {preview.sameLevel.length > 0 ? (
-          <People players={preview.sameLevel} onSelect={onSelectMember} />
-        ) : (
-          <p className="text-xs text-[#C9CDD3]">Noch niemand. Vielleicht bist du der Erste?</p>
-        )}
-      </div>
-
+      <Group
+        key={preview.myBand}
+        title={`Auf deinem Niveau (${LEVEL_BANDS.find((b) => b.id === preview.myBand).label})`}
+        titleClass="text-[#DE754B]"
+        players={myLevel}
+        note={note}
+        mine
+        {...common}
+      />
       {preview.others.map(({ band, players }) => (
-        <div key={band.id} className="space-y-2">
-          <div className="flex justify-between text-[11px] font-extrabold tracking-wide text-[#9CA3AF] uppercase">
-            <span>{band.label}</span>
-            <span>{players.length}</span>
-          </div>
-          <People players={players} onSelect={onSelectMember} />
-        </div>
+        <Group key={band.id} title={levelTitle(band)} players={players} {...common} />
       ))}
-
       {preview.paused.length > 0 && (
-        <div className="space-y-2 border-t border-[#24272D] pt-3">
-          <div className="flex justify-between text-[11px] font-extrabold tracking-wide text-[#BFD7F2] uppercase">
-            <span>Pausiert</span>
-            <span>{preview.paused.length}</span>
+        <Group title="Pausiert" titleClass="text-[#BFD7F2]" players={preview.paused} {...common} />
+      )}
+
+      {newcomers.length > 0 && (
+        <div className="space-y-3 border-t border-[#24272D] pt-4">
+          <div className="flex justify-between text-sm font-extrabold text-[#F4ECC2]">
+            <span>Neu mit dabei</span>
+            <span>{newcomers.length}</span>
           </div>
-          <People players={preview.paused} onSelect={onSelectMember} />
+          <div className="grid grid-cols-3 gap-x-2 gap-y-4">
+            {newcomers.map((p) => (
+              <Face key={p.id} player={p} isMe={p.id === me.id} large onSelect={onSelectMember} />
+            ))}
+          </div>
         </div>
       )}
     </section>
@@ -113,10 +207,7 @@ export function nextMonthStatus({ status, phase, nextMonth, total, sameLevel }) 
   return {
     registered,
     title: registered ? `Du bist im ${nextMonth} angemeldet` : `Du pausierst im ${nextMonth}`,
-    detail:
-      total > 0
-        ? `${total} ${total === 1 ? 'Person' : 'Leute'} dabei, ${sameLevel} auf deinem Niveau`
-        : 'Noch niemand dabei',
+    detail: countText({ registered, total, sameLevel }),
     note: frozen ? 'Anmeldung geschlossen' : null,
     action: registered || frozen ? 'Ansehen' : 'Mitspielen',
   };
