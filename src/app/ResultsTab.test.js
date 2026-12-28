@@ -26,10 +26,10 @@ const season = (matches) => ({
   matches,
 });
 const now = new Date('2027-01-15T18:00:00Z');
-const render = (matches) => {
+const render = (matches, playersById = players) => {
   vi.useFakeTimers({ now });
   try {
-    return renderToStaticMarkup(createElement(ResultsTab, { season: season(matches), me, playersById: players }));
+    return renderToStaticMarkup(createElement(ResultsTab, { season: season(matches), me, playersById }));
   } finally {
     vi.useRealTimers();
   }
@@ -82,9 +82,11 @@ describe('Höhepunkte', () => {
   it('sagt immer, wer gewonnen hat, die Sätze aus dieser Sicht', () => {
     const text = (html) => html.replace(/<[^>]*>/g, '');
     expect(text(render([match('x', '14', ['c', 'a'], 1, 3)]))).toContain(
-      'Überraschung in Liga 3Mika (D1) gewinnt gegen Jona (C9)3 : 1',
+      'Überraschung in Liga 3Mika D1 gewinnt gegen Jona C93 : 1',
     );
-    expect(text(render([match('x', '14', ['a', 'b'], 2, 3)]))).toContain('Krimi in Liga 3Noa gewinnt gegen Mika3 : 2');
+    expect(text(render([match('x', '14', ['a', 'b'], 2, 3)]))).toContain(
+      'Krimi in Liga 3Noa D2 gewinnt gegen Mika D13 : 2',
+    );
   });
 });
 
@@ -99,6 +101,12 @@ describe('Ansicht „Resultate“', () => {
     expect(render(many).match(/3 : 0/g)).toHaveLength(8);
     expect(render(many)).toContain('Mehr anzeigen');
     expect(render(many.slice(1))).not.toContain('Mehr anzeigen');
+  });
+  it('Klassierung bei beiden Namen', () => {
+    const row = render([match('x', '14', ['a', 'b'])]).replace(/<[^>]*>/g, '');
+    expect(row).toContain('MikaD1–NoaD2');
+    const estimated = { ...players, a: { ...players.a, sttClass: '≈ D-Niveau' } };
+    expect(render([match('x', '14', ['a', 'b'])], estimated)).toContain('>≈ D<');
   });
   it('unbekanntes Mitglied', () => expect(render([match('x', '14', ['a', 'weg'])])).toContain('Ehemaliges Mitglied'));
 });

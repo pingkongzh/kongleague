@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { sttRank } from '../rules/placement';
-import { ProgressBar, ResultRow, RowsBox, recentResults, timeAgo } from './RecentResults';
+import { Level, ProgressBar, ResultRow, RowsBox, recentResults, timeAgo } from './RecentResults';
 import { nameLink } from './nameLink';
 
 const FIRST = 8;
@@ -63,15 +63,14 @@ function Name({ player, onSelect }) {
   );
 }
 
-/** Ein Höhepunkt: „Mika gewinnt gegen Noa“, rechts die Sätze; bei einer Überraschung mit Klassierung. */
+/** Ein Höhepunkt: „Mika gewinnt gegen Noa“, rechts die Sätze, bei den Namen die Klassierung. */
 function Highlight({ kind, match: m, leagueName, playersById, onSelectMember }) {
   const firstWon = m.score1 > m.score2;
   const [winner, loser] = firstWon ? [m.player1Id, m.player2Id] : [m.player2Id, m.player1Id];
   const person = (id) => (
-    <>
-      <Name player={playersById[id]} onSelect={onSelectMember} />
-      {kind === 'Überraschung' && ` (${playersById[id].sttClass})`}
-    </>
+    <span className="whitespace-nowrap">
+      <Name player={playersById[id]} onSelect={onSelectMember} /> <Level player={playersById[id]} />
+    </span>
   );
   return (
     <div className="flex items-center gap-3 py-3">

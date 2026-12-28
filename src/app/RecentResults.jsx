@@ -36,15 +36,28 @@ function Name({ player, lost, onSelect }) {
   );
 }
 
-/** Eine Partie wie in der Tabelle: „Mika – Noa“, rechts das Resultat, darunter klein Liga und Zeitpunkt. Gewonnen ist hell. */
+/** Klassierung, klein und grau beim Namen; „≈ D-Niveau“ gekürzt auf „≈ D“, damit die Namen Platz haben. */
+export function Level({ player }) {
+  return player ? (
+    <span className="shrink-0 text-[11px] font-normal text-[#8E95A2]">{player.sttClass?.replace('-Niveau', '')}</span>
+  ) : null;
+}
+
+/** Eine Partie wie in der Tabelle: „Mika D1 – Noa D3“, rechts das Resultat, darunter klein Liga und Zeitpunkt. Gewonnen ist hell. */
 export function ResultRow({ match: m, playersById, onSelectMember, children }) {
   return (
     <div className="flex items-center gap-3">
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5 text-sm">
           <Name player={playersById[m.player1Id]} lost={m.score1 < m.score2} onSelect={onSelectMember} />
+          <span className="flex shrink-0 pt-2">
+            <Level player={playersById[m.player1Id]} />
+          </span>
           <span className="pt-2 text-[#6B7280]">–</span>
           <Name player={playersById[m.player2Id]} lost={m.score2 < m.score1} onSelect={onSelectMember} />
+          <span className="flex shrink-0 pt-2">
+            <Level player={playersById[m.player2Id]} />
+          </span>
         </div>
         <div className="pb-2.5 text-[11px] leading-4 text-[#8E95A2]">{children}</div>
       </div>
