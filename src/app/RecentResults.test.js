@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { OwnResults, RecentResults, monthProgress, recentResults, timeAgo } from './RecentResults.jsx';
+import { OwnResults, ProgressBar, monthProgress, recentResults, timeAgo } from './RecentResults.jsx';
 
 const match = (id, day, score1 = 3, score2 = 1) => ({
   id,
@@ -13,25 +13,14 @@ const match = (id, day, score1 = 3, score2 = 1) => ({
   enteredAt: day && `2027-01-${day}T12:00:00Z`,
 });
 const season = (matches) => ({ month: '2027-01-01', leagues: [{ id: 'l1', name: 'Liga 1' }], matches });
-const render = (matches, me = { id: 'ich' }) =>
-  renderToStaticMarkup(
-    createElement(RecentResults, { season: season(matches), me, playersById: { a: { id: 'a', nickname: 'Mika' } } }),
-  );
-
-describe('Spiele aus allen Ligen', () => {
-  it('Titel mit dem Monat', () => expect(render([])).toContain('Januar-Spiele aus allen Ligen'));
+describe('Resultate des Monats', () => {
   it('nur Partien mit Resultat, die neuste zuerst', () =>
     expect(
       recentResults(season([match('alt', '05'), match('offen', null, null, null), match('neu', '15')])).map(
         (m) => m.id,
       ),
     ).toEqual(['neu', 'alt']));
-  it('zuerst fünf, der Rest über „Mehr anzeigen“', () => {
-    const many = ['01', '02', '03', '04', '05', '06'].map((d) => match(d, d));
-    expect(render(many).match(/3 : 1/g)).toHaveLength(5);
-    expect(render(many)).toContain('Mehr anzeigen');
-    expect(render(many.slice(1))).not.toContain('Mehr anzeigen');
-  });
+  const bar = (matches) => renderToStaticMarkup(createElement(ProgressBar, { season: season(matches) }));
   it('Fortschritt: zählt nur Partien mit Resultat, 100 % erst wenn alle gespielt sind', () => {
     const list = (played, total) =>
       Array.from({ length: total }, (_, i) => (i < played ? match(`m${i}`, '05') : match(`m${i}`, null, null, null)));
@@ -42,16 +31,9 @@ describe('Spiele aus allen Ligen', () => {
     expect(percent(199, 200)).toBe(99);
     expect(percent(40, 40)).toBe(100);
     expect(percent(0, 0)).toBe(0);
-    expect(render(list(27, 64))).toContain('42 % gespielt');
-    expect(render(list(27, 64))).toContain('27 von 64 Spielen');
+    expect(bar(list(27, 64))).toContain('42 % gespielt');
+    expect(bar(list(27, 64))).toContain('27 von 64 Spielen');
   });
-  it('ohne die eigenen Partien, der Balken zählt sie mit', () => {
-    const html = render([match('x', '05'), { ...match('y', '06', 3, 0), player1Id: 'c' }], { id: 'a' });
-    expect(html).toContain('2 von 2 Spielen');
-    expect(html).toContain('3 : 0');
-    expect(html).not.toContain('3 : 1');
-  });
-  it('unbekanntes Mitglied', () => expect(render([match('x', '05')])).toContain('Ehemaliges Mitglied'));
 });
 
 describe('Zeitangabe', () => {
@@ -84,7 +66,8 @@ describe('Eigene Partien mit Resultat', () => {
       }),
     );
   it('nur eigene und nur mit Resultat', () => {
-    expect(own([match('x', '05'), match('offen', null, null, null)]).match(/3 : 1/g)).toHaveLength(1);
+    expect(own([match('x', '05')]).match(/3 : 1/g)).toHaveLength(1);
+    expect(own([match('offen', null, null, null)])).toBe('');
     expect(own([match('x', '05')], {}, { id: 'z' })).toBe('');
   });
   it('aus eigener Sicht: nur das Gegenüber, eigene Sätze zuerst', () => {
@@ -110,11 +93,29 @@ describe('Eigene Partien mit Resultat', () => {
   });
   it('was man noch bestätigen soll, steht nicht hier, sondern zuoberst', () =>
     expect(own([match('x', '05')], { needsAnswer: true })).toBe(''));
-  it('Forfait ist gekennzeichnet, auch in der Liste aller Ligen', () => {
+  it('Forfait ist gekennzeichnet', () => {
     const forfeit = { ...match('x', '05', 3, 0), forfeitBy: 'b' };
     expect(own([forfeit])).toContain('Forfait');
-    expect(render([forfeit])).toContain('Forfait');
-    expect(render([match('x', '05')])).not.toContain('Forfait');
+    expect(own([match('x', '05')])).not.toContain('Forfait');
+  });
+  it('abgeschlossene sind eingeklappt, solange noch ein Spiel offen ist', () => {
+    const open = match('offen', null, null, null);
+    const html = own([match('x', '05'), open]);
+    expect(html).toContain('1 gespielt');
+    expect(html).not.toContain('3 : 1');
+    expect(own([match('x', '05')])).toContain('3 : 1');
+  });
+  it('was man noch ändern kann oder ein Admin entscheidet, bleibt sichtbar', () => {
+    const open = match('offen', null, null, null);
+    expect(own([match('x', '05'), open], { canRecord: true, recordLabel: 'Ändern' })).toContain('3 : 1');
+    expect(own([{ ...match('x', '05'), status: 'disputed' }, open])).toContain('3 : 1');
+    expect(own([match('x', '05'), open], { canRecord: true, recordLabel: 'Als Admin ändern' })).not.toContain('3 : 1');
+  });
+  it('ein frisches Forfait bleibt sichtbar, auch beim Gegenüber', () => {
+    const open = match('offen', null, null, null);
+    const forfeit = (correctionUntil) => ({ ...match('x', '05', 3, 0), forfeitBy: 'b', correctionUntil });
+    expect(own([forfeit('2999-01-01T00:00:00Z'), open])).toContain('3 : 0');
+    expect(own([forfeit('2020-01-01T00:00:00Z'), open])).not.toContain('3 : 0');
   });
   it('nicht einig: Stand ist sichtbar', () =>
     expect(own([{ ...match('x', '05'), status: 'disputed' }], { label: 'Ein Admin entscheidet' })).toContain(

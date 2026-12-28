@@ -18,10 +18,10 @@ export function confirmTitle(match, playersById) {
 /** Resultate, auf die man noch antworten soll, zuoberst in „Meine Spiele“. */
 export function ResultConfirm({ matches, season, playersById, busyId, onConfirm, onReject, onSelectMember }) {
   return matches.map((m) => (
-    <section key={m.id} className="rounded-2xl border border-[#DE754B]/60 bg-[#181A1E] p-3.5">
+    <section key={m.id} className="rounded-3xl border border-[#DE754B]/60 bg-[#181A1E] p-4">
       <div className="flex items-baseline justify-between gap-2">
-        <h3 className="min-w-0 text-[13px] font-extrabold text-[#F3F4F6]">{confirmTitle(m, playersById)}</h3>
-        <span className="shrink-0 text-[11px] text-[#8E95A2]">{timeAgo(m.enteredAt)}</span>
+        <h3 className="min-w-0 text-[17px] leading-6 font-bold text-[#F3F4F6]">{confirmTitle(m, playersById)}</h3>
+        <span className="shrink-0 text-xs text-[#8E95A2]">{timeAgo(m.enteredAt)}</span>
       </div>
       <div className="mt-3 flex items-center justify-between gap-2">
         <div className="min-w-0 flex-1">
@@ -39,7 +39,7 @@ export function ResultConfirm({ matches, season, playersById, busyId, onConfirm,
           type="button"
           disabled={busyId === m.id}
           onClick={() => onReject(m)}
-          className="h-10 rounded-lg bg-[#252830] text-xs font-black text-[#D1D5DB] transition hover:bg-[#30343E] disabled:opacity-60"
+          className="h-12 rounded-xl bg-[#252830] text-sm font-black text-[#D1D5DB] transition hover:bg-[#30343E] disabled:opacity-60"
         >
           Stimmt nicht
         </button>
@@ -47,12 +47,12 @@ export function ResultConfirm({ matches, season, playersById, busyId, onConfirm,
           type="button"
           disabled={busyId === m.id}
           onClick={() => onConfirm(m)}
-          className="h-10 rounded-lg bg-[#DE754B] text-xs font-black text-[#060708] transition hover:bg-[#E78760] disabled:opacity-60"
+          className="h-12 rounded-xl bg-[#DE754B] text-sm font-black text-[#060708] transition hover:bg-[#E78760] disabled:opacity-60"
         >
           Stimmt
         </button>
       </div>
-      <p className="mt-2.5 text-center text-[11px] text-[#8E95A2]">
+      <p className="mt-2.5 text-center text-xs text-[#8E95A2]">
         Ohne Antwort gilt es ab {deadline.format(new Date(m.correctionUntil))}
       </p>
     </section>
