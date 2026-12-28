@@ -37,18 +37,40 @@ function InfoRow({ icon, title, detail, className = '' }) {
   );
 }
 
+/** Pause-Symbol im blauen Kreis. */
+function PauseBadge() {
+  return (
+    <span
+      aria-hidden="true"
+      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#1E2A3A] text-[#BFD7F2]"
+    >
+      <svg width="10" height="12" viewBox="0 0 10 12">
+        <path d="M2 0v12M8 0v12" stroke="currentColor" strokeWidth="2.5" />
+      </svg>
+    </span>
+  );
+}
+
+/** Gedämpfte Gesichter der Pausierten. */
+const MUTED = 'brightness-80 grayscale-[85%]';
+
 /** So viele Gesichter zeigt ein offenes Niveau zuerst (zwei Reihen), der Rest kommt auf Wunsch dazu. */
 const FIRST_FACES = 8;
 
-/** Gesicht mit Name und Klassierung; ich selbst heisse „Du“ und habe einen orangen Ring. */
-function Face({ player, isMe, large = false, onSelect }) {
+/** Gesicht mit Name und Klassierung; ich selbst heisse „Du“ und habe einen orangen Ring. muted: gedämpft, für Pausierte. */
+function Face({ player, isMe, large = false, muted = false, onSelect }) {
   return (
     <button type="button" onClick={() => onSelect?.(player.id)} className="flex min-w-0 flex-col items-center">
-      <span className={`rounded-full ${isMe ? 'ring-2 ring-[#DE754B] ring-offset-2 ring-offset-[#181A1E]' : ''}`}>
-        <PlayerAvatar player={player} sizeClass={large ? 'h-16 w-16 text-xl' : 'h-[52px] w-[52px] text-base'} />
+      <span
+        className={`rounded-full ${isMe ? `ring-2 ring-[#DE754B] ring-offset-2 ${muted ? 'ring-offset-[#060708]' : 'ring-offset-[#181A1E]'}` : ''}`}
+      >
+        <PlayerAvatar
+          player={player}
+          sizeClass={`${large ? 'h-16 w-16 text-xl' : 'h-[52px] w-[52px] text-base'} ${muted ? MUTED : ''}`}
+        />
       </span>
       <span
-        className={`mt-1.5 max-w-full truncate leading-tight font-bold text-[#F3F4F6] ${large ? 'text-[13px]' : 'text-xs'}`}
+        className={`mt-1.5 max-w-full truncate leading-tight font-bold ${muted ? 'text-[#C9CDD3]' : 'text-[#F3F4F6]'} ${large ? 'text-[13px]' : 'text-xs'}`}
       >
         {isMe ? 'Du' : player.nickname}
       </span>
@@ -62,20 +84,23 @@ function Face({ player, isMe, large = false, onSelect }) {
 }
 
 /** Überlappende kleine Gesichter in einer zugeklappten Zeile; auf ganz schmalen Handys nur drei. */
-function FaceStack({ players }) {
+function FaceStack({ players, muted }) {
   return (
     <span aria-hidden="true" className="flex -space-x-2">
       {players.slice(0, 5).map((p, i) => (
-        <span key={p.id} className={`rounded-full ring-2 ring-[#181A1E] ${i >= 3 ? 'max-[359px]:hidden' : ''}`}>
-          <PlayerAvatar player={p} sizeClass="h-8 w-8 text-xs" />
+        <span
+          key={p.id}
+          className={`rounded-full ring-2 ${muted ? 'ring-[#060708]' : 'ring-[#181A1E]'} ${i >= 3 ? 'max-[359px]:hidden' : ''}`}
+        >
+          <PlayerAvatar player={p} sizeClass={`h-8 w-8 text-xs ${muted ? MUTED : ''}`} />
         </span>
       ))}
     </span>
   );
 }
 
-/** Zeile zum Auf- und Zuklappen: Titel, Gesichter und Anzahl, offen mit allen Namen. note: Satz unter den Leuten. Das eigene Niveau (mine) ist zuerst offen und hat zugeklappt wegen des langen Titels keine Gesichter. */
-function Group({ title, titleClass = 'text-[#F3F4F6]', players, meId, note, mine = false, onSelect }) {
+/** Zeile zum Auf- und Zuklappen: Titel, Gesichter und Anzahl, offen mit allen Namen. note: Satz unter den Leuten. Das eigene Niveau (mine) ist zuerst offen und hat zugeklappt wegen des langen Titels keine Gesichter. paused: mit Pause-Symbol und gedämpften Gesichtern. */
+function Group({ title, titleClass = 'text-[#F3F4F6]', players, meId, note, mine = false, paused = false, onSelect }) {
   const [open, setOpen] = useState(mine);
   const [showAll, setShowAll] = useState(false);
   // Für eine einzige weitere Person lohnt sich der Knopf nicht
@@ -88,8 +113,11 @@ function Group({ title, titleClass = 'text-[#F3F4F6]', players, meId, note, mine
         onClick={() => setOpen(!open)}
         className="flex min-h-14 w-full items-center gap-3 text-left"
       >
-        <span className={`shrink-0 text-sm font-extrabold ${mine ? '' : 'w-[86px]'} ${titleClass}`}>{title}</span>
-        <span className="min-w-0 flex-1">{!open && !mine && <FaceStack players={players} />}</span>
+        {paused && <PauseBadge />}
+        <span className={`shrink-0 text-sm font-extrabold ${mine || paused ? '' : 'w-[86px]'} ${titleClass}`}>
+          {title}
+        </span>
+        <span className="min-w-0 flex-1">{!open && !mine && <FaceStack players={players} muted={paused} />}</span>
         <span className="text-sm font-bold text-[#8E95A2]">{players.length}</span>
         <ChevronDown
           aria-hidden="true"
@@ -102,7 +130,7 @@ function Group({ title, titleClass = 'text-[#F3F4F6]', players, meId, note, mine
           {shown.length > 0 && (
             <div className="grid grid-cols-4 gap-x-2 gap-y-3.5">
               {shown.map((p) => (
-                <Face key={p.id} player={p} isMe={p.id === meId} onSelect={onSelect} />
+                <Face key={p.id} player={p} isMe={p.id === meId} muted={paused} onSelect={onSelect} />
               ))}
             </div>
           )}
@@ -207,8 +235,8 @@ export function MonthPreview({ me, preview, nextMonth, totals, registered, invit
         <Newcomers players={newcomers} month={nextMonth} meId={me.id} onSelect={onSelectMember} />
       )}
       {preview.paused.length > 0 && (
-        <section className="rounded-2xl border border-[#24272D] bg-[#181A1E] px-4 [&>div]:border-t-0">
-          <Group title="Pausiert" titleClass="text-[#BFD7F2]" players={preview.paused} {...common} />
+        <section className="rounded-2xl border border-[#24272D] px-4 [&>div]:border-t-0">
+          <Group title="Pausiert" titleClass="text-[#BFD7F2]" players={preview.paused} paused {...common} />
         </section>
       )}
     </>
@@ -280,20 +308,16 @@ export function NextMonthCard({ greeting, me, preview, phase, nextMonth, games, 
           onClick={onOpen}
           className={`flex w-full items-center gap-3 py-4 text-left ${greeting || games ? 'border-t border-[#24272D]' : ''}`}
         >
-          <span
-            aria-hidden="true"
-            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-black ${
-              st.registered ? 'bg-[#DE754B] text-[#060708]' : 'bg-[#1E2A3A] text-[#BFD7F2]'
-            }`}
-          >
-            {st.registered ? (
-              '✓'
-            ) : (
-              <svg width="10" height="12" viewBox="0 0 10 12">
-                <path d="M2 0v12M8 0v12" stroke="currentColor" strokeWidth="2.5" />
-              </svg>
-            )}
-          </span>
+          {st.registered ? (
+            <span
+              aria-hidden="true"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#DE754B] text-sm font-black text-[#060708]"
+            >
+              ✓
+            </span>
+          ) : (
+            <PauseBadge />
+          )}
           <span className="min-w-0 flex-1">
             <span className="flex items-baseline justify-between gap-2">
               <b className="text-base text-[#F3F4F6]">{st.title}</b>
