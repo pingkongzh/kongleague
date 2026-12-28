@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { planNextMonth } from '../rules/rollover';
-import { countdownText, daysUntil, newLeagueTier, startOutlook, timeUntil } from './monthStart';
+import { monthDeadlines } from '../rules/deadlines';
+import {
+  countdownText,
+  daysUntil,
+  deadlineCountdown,
+  newLeagueTier,
+  signUpDeadline,
+  signUpPhase,
+  startOutlook,
+  timeUntil,
+} from './monthStart';
 
 const at = (iso) => new Date(iso);
 const LEVELS = ['Hobby', 'D2', 'C8', 'B12', 'D4', 'C6'];
@@ -87,4 +97,30 @@ it('daysUntil zählt Kalendertage in Schweizer Zeit', () => {
   const from = at('2027-02-20T00:00:00+01:00');
   expect(daysUntil(from, at('2027-02-12T09:00:00+01:00'))).toBe(8);
   expect(daysUntil(from, at('2027-02-19T23:59:00+01:00'))).toBe(1);
+});
+
+describe('Anmeldeschluss', () => {
+  const january = { deadlines: monthDeadlines(2027, 1) };
+
+  it('ist immer am letzten Tag um 22:00, auch vor dem ersten Monat', () => {
+    expect(signUpDeadline(null)).toEqual(new Date('2026-12-31T22:00:00+01:00'));
+    expect(signUpDeadline(january)).toEqual(new Date('2027-01-31T22:00:00+01:00'));
+  });
+
+  it('bleibt vor dem ersten Monat zu, bis ein Admin ihn gestartet hat', () => {
+    expect(signUpPhase(null, new Date('2026-12-31T21:59:59+01:00'))).toBe('open');
+    expect(signUpPhase(null, new Date('2026-12-31T22:00:00+01:00'))).toBe('rosterFrozen');
+    expect(signUpPhase(null, new Date('2027-01-01T09:00:00+01:00'))).toBe('rosterFrozen');
+    expect(signUpPhase(january, new Date('2027-01-01T09:00:00+01:00'))).toBe('open');
+  });
+
+  it('zählt Tage, am letzten Tag Stunden und Minuten', () => {
+    const text = (iso) => deadlineCountdown(signUpDeadline(null), new Date(iso));
+    expect(text('2026-12-28T12:00:00+01:00')).toEqual({ text: 'noch 3 Tage', soon: false });
+    expect(text('2026-12-30T23:30:00+01:00')).toEqual({ text: 'noch 1 Tag', soon: false });
+    expect(text('2026-12-31T00:00:00+01:00')).toEqual({ text: 'noch 22 Std.', soon: true });
+    expect(text('2026-12-31T18:40:00+01:00')).toEqual({ text: 'noch 3 Std. 20 Min.', soon: true });
+    expect(text('2026-12-31T21:59:30+01:00')).toEqual({ text: 'noch 1 Min.', soon: true });
+    expect(text('2026-12-31T22:00:00+01:00')).toBeNull();
+  });
 });

@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Check, Pause } from 'lucide-react';
 import { setParticipation } from '../backend/actions';
-import { monthPhase } from '../rules/deadlines';
+import { deadlineCountdown, signUpDeadline, signUpPhase } from '../backend/monthStart';
 import { useHoldUpdate } from './appUpdate';
 import { StartOutlook } from './StartOutlook';
 import { Card, Notice } from './ui';
@@ -40,11 +40,45 @@ export function participationText({ status, inCurrentLeague, season, nextMonth }
 }
 
 /** Kleiner Hinweis unter der Auswahl „Ich spiele mit“ / „Ich pausiere“. */
-export function switchHint({ status, frozen }) {
-  if (frozen) return 'Geschlossen. Ab dem 1. kannst du wieder wählen.';
+export function switchHint({ status, frozen, started = true, nextMonth }) {
+  // Den ersten Monat startet ein Admin am 1. von Hand, erst dann geht es weiter
+  if (frozen && !started) return `Sobald der ${nextMonth} gestartet ist, kannst du wieder wählen.`;
+  if (frozen) return 'Ab dem 1. kannst du wieder wählen.';
   if (status === 'paused') return 'Deine Pause gilt, bis du wieder „Ich spiele mit“ wählst.';
   if (status === 'active') return 'Du bist auch in den folgenden Monaten automatisch dabei, bis du pausierst.';
   return null;
+}
+
+/** Aktuelle Zeit, läuft im Halbminutentakt mit, solange der Tab offen ist. */
+function useNow() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 30 * 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return now;
+}
+
+/** Bis wann man wählen kann, mit Countdown; am letzten Tag orange. */
+function SignUpDeadline({ deadline, now }) {
+  const countdown = deadlineCountdown(deadline, now);
+  return (
+    <div className="mt-3 flex items-center justify-between gap-2">
+      <p className="text-[13px] leading-snug text-[#8E95A2]">
+        <b className="block font-bold text-[#F3F4F6]">{countdown ? 'An- und abmelden' : 'Anmeldung geschlossen'}</b>
+        {countdown ? 'bis' : 'seit'} {formatLock(deadline)}
+      </p>
+      {countdown && (
+        <span
+          className={`shrink-0 rounded-full bg-[#24272D] px-2.5 py-1 text-[11px] font-bold whitespace-nowrap ${
+            countdown.soon ? 'text-[#DE754B]' : 'text-[#F4ECC2]'
+          }`}
+        >
+          {countdown.text}
+        </span>
+      )}
+    </div>
+  );
 }
 
 /** Eine der beiden Möglichkeiten; die gewählte ist farbig und hat ein Symbol. */
@@ -73,8 +107,9 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
   // Offene Rückfrage: 'active' (wieder mitspielen), 'paused' (pausieren) oder null
   const [asking, setAsking] = useState(null);
   useHoldUpdate(busy || Boolean(asking));
-  const now = new Date();
-  const phase = season ? monthPhase(now, season.deadlines) : 'open';
+  const now = useNow();
+  const phase = signUpPhase(season, now);
+  const deadline = signUpDeadline(season);
   const frozen = phase === 'rosterFrozen' || phase === 'resultsLocked';
   const myStatus = savedStatus ?? me.status;
   const paused = myStatus !== 'active'; // pausiert oder gesperrt
@@ -97,6 +132,12 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
   const totals = leagueTotals(planInput);
 
   const changeStatus = async () => {
+    // Die Rückfrage kann über den Anmeldeschluss hinaus offen bleiben
+    if (new Date() >= deadline) {
+      setAsking(null);
+      setError('Die Anmeldung ist seit 22:00 geschlossen.');
+      return;
+    }
     setBusy(true);
     setError('');
     try {
@@ -117,7 +158,7 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
     season,
     nextMonth,
   });
-  const hint = switchHint({ status: myStatus, frozen });
+  const hint = switchHint({ status: myStatus, frozen, started: Boolean(season), nextMonth });
 
   return (
     <div className="space-y-4">
@@ -150,12 +191,8 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
                 Ich pausiere
               </Choice>
             </div>
-            {season && !frozen && (
-              <p className="mt-2.5 text-[13px] font-bold text-[#F3F4F6]">
-                Ändern kannst du das bis {formatLock(season.deadlines.rosterFreeze)}.
-              </p>
-            )}
-            {hint && <p className={`${season && !frozen ? 'mt-1' : 'mt-2'} text-xs text-[#8E95A2]`}>{hint}</p>}
+            <SignUpDeadline deadline={deadline} now={now} />
+            {hint && <p className="mt-2 text-xs text-[#8E95A2]">{hint}</p>}
             {asking && (
               <ParticipationConfirm
                 target={asking}
