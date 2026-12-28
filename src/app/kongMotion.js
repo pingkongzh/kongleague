@@ -12,7 +12,7 @@ const REST_STEP = 0.9;
 /** Tief genug, dass Kong unter dem Bildrand ist. */
 const BELOW = -12;
 /** Immer gleich lang: Je näher der neue Monat, desto flinker klettert er. */
-export const CLIMB_SECONDS = 2.2;
+export const CLIMB_SECONDS = 3.5;
 /** Kong klettert von unten ins Bild bis zum Stand des Tages. days: Tage bis zum neuen Monat, t in Sekunden. */
 export function climbAt(days, t) {
   // Am letzten Tag greift er schon über das Dach
