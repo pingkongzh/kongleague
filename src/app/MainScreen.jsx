@@ -340,6 +340,7 @@ export function MainScreen({ data }) {
           <RecentResults
             key={`results-${season.id}`}
             season={season}
+            me={me}
             playersById={playersById}
             onSelectMember={setMemberId}
           />

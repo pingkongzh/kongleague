@@ -162,7 +162,6 @@ export function StandingsTab({ season, playersById, me, isAdmin, canRecord, onRe
   const others = isOwn ? leagues.filter((l) => l.id !== home.id) : leagues;
   const [openIds, setOpenIds] = useState(() => new Set([home.id]));
   const [gamesIds, setGamesIds] = useState(() => new Set());
-  const allOpen = leagues.every((l) => openIds.has(l.id));
 
   const renderLeague = (league) => {
     const tierIndex = leagues.indexOf(league);
@@ -267,15 +266,8 @@ export function StandingsTab({ season, playersById, me, isAdmin, canRecord, onRe
     <div className="space-y-2">
       {isOwn && <div className={`${boxClass} border-[#DE754B]/70`}>{renderLeague(home)}</div>}
       {leagues.length > 1 && (
-        <div className={`flex items-center justify-between px-0.5 text-xs text-[#8E95A2] ${isOwn ? 'pt-1' : ''}`}>
-          <span>{isOwn ? 'Andere Ligen' : `${leagues.length} Ligen`}</span>
-          <button
-            type="button"
-            onClick={() => setOpenIds(new Set(allOpen ? [home.id] : leagues.map((l) => l.id)))}
-            className="py-2 font-bold text-[#DE754B] transition hover:text-[#E78760]"
-          >
-            {!allOpen ? 'Alle aufklappen' : isOwn ? 'Nur meine zeigen' : 'Zuklappen'}
-          </button>
+        <div className={`px-0.5 pb-1 text-xs text-[#8E95A2] ${isOwn ? 'pt-3' : 'pt-1'}`}>
+          {isOwn ? 'Andere Ligen' : `${leagues.length} Ligen`}
         </div>
       )}
       {others.length > 0 && (

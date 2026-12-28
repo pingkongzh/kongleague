@@ -13,13 +13,10 @@ export const formatDay = (date) => lastDay.format(date);
 /** Letzter Tag und Uhrzeit, z. B. „31. Januar, 22:00“ */
 export const formatLock = (resultLock) => `${lastDay.format(resultLock)}, 22:00`;
 
-/** Wie viele im nächsten Monat mitspielen, in einer Zeile, mich mitgezählt. sameLevel ist die Zahl ohne mich. */
-function countText({ registered, total, sameLevel }) {
+/** Für alle, die noch nicht angemeldet sind: wie viele im nächsten Monat mitspielen, in einer Zeile. */
+function countText({ total, sameLevel }) {
   if (total === 0) return 'Noch niemand dabei';
-  if (registered && total === 1) return 'Bisher bist nur du dabei';
-  const all = `${total} ${total === 1 ? 'Person' : 'Leute'} dabei`;
-  if (sameLevel > 0) return `${all}, ${sameLevel + (registered ? 1 : 0)} auf deinem Niveau`;
-  return registered ? `${all}, auf deinem Niveau nur du` : `${all}, niemand auf deinem Niveau`;
+  return `${total} ${total === 1 ? 'Person' : 'Leute'} dabei, ${sameLevel || 'niemand'} auf deinem Niveau`;
 }
 
 /** Zeile mit rundem Symbol, einer fetten und einer grauen Zeile. */
@@ -230,7 +227,7 @@ export function nextMonthStatus({ status, phase, nextMonth, total, sameLevel }) 
   return {
     registered,
     title: registered ? `Du bist im ${nextMonth} angemeldet` : `Du pausierst im ${nextMonth}`,
-    detail: countText({ registered, total, sameLevel }),
+    detail: registered ? null : countText({ total, sameLevel }),
     note: frozen ? 'Anmeldung geschlossen' : null,
     action: registered || frozen ? 'Ansehen' : 'Mitspielen',
   };
@@ -305,7 +302,7 @@ export function NextMonthCard({ greeting, me, preview, phase, nextMonth, games, 
                 <span aria-hidden="true">→</span>
               </span>
             </span>
-            <span className="block text-xs text-[#9CA3AF]">{st.detail}</span>
+            {st.detail && <span className="block text-xs text-[#9CA3AF]">{st.detail}</span>}
             {st.note && <span className="block text-xs text-[#9CA3AF]">{st.note}</span>}
           </span>
         </button>

@@ -175,10 +175,11 @@ function ProgressBar({ season }) {
   );
 }
 
-/** „Meine Spiele“, unter den eigenen Partien: was in der ganzen KONGLeague gespielt wurde. Nur zum Ansehen. */
-export function RecentResults({ season, playersById, onSelectMember }) {
+/** „Meine Spiele“, unter den eigenen Partien: was sonst in der KONGLeague gespielt wurde. Nur zum Ansehen.
+ * Die eigenen Partien stehen schon oben; der Balken zählt sie mit. */
+export function RecentResults({ season, me, playersById, onSelectMember }) {
   const [count, setCount] = useState(FIRST);
-  const results = recentResults(season);
+  const results = recentResults(season).filter((m) => m.player1Id !== me.id && m.player2Id !== me.id);
   const leagueNames = Object.fromEntries(season.leagues.map((l) => [l.id, l.name]));
   return (
     <section className="space-y-3">

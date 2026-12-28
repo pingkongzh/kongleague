@@ -75,7 +75,7 @@ describe('Tab „Tabelle“', () => {
   it('bei nur einer Liga gibt es nichts aufzuklappen', () => {
     const html = render('d', [], { leagues: [leagues[0]] });
     expect(html).toContain('Deine Liga');
-    expect(html).not.toContain('Alle aufklappen');
+    expect(html).not.toContain('Andere Ligen');
   });
 });
 
