@@ -1,7 +1,21 @@
+import planeImage from './assets/flieger-klein.webp';
+import { KongStars } from './KongStars';
 import { FLOORS } from './kongMotion';
 
 // Kong am Hochhaus: Vor dem neuen Monat klettert er jeden Tag ein Stück höher, danach steht er oben und trommelt.
 const W = 200;
+// Fenster, in denen ab und zu das Licht aus- und wieder angeht: Stockwerk-Spalte
+const BLINKING = {
+  '9-3': { animationDelay: '-6s' },
+  '8-1': { animationDelay: '-14s' },
+  '7-2': { animationDelay: '-1s' },
+  '6-0': { animationDelay: '-9s' },
+};
+const DRUM_STARS = [
+  [50, 92],
+  [182, 44],
+  [166, 88],
+];
 const TOWER = { x: 70, w: 66 };
 
 /** Kong von hinten an der Fassade, in der kantigen Sprache des Logos. step: Kletterschritt in Bogenmass. */
@@ -21,9 +35,13 @@ function Climber({ y, step = 0 }) {
   );
   return (
     <g transform={`translate(${TOWER.x + TOWER.w / 2 + a * 0.8} ${y}) scale(.46) translate(-50 -50)`} fill="#DE754B">
-      <polygon points="48.8,28.5 48.8,79 36,75.5 23,53 24,33.5 33,27" />
-      <polygon points="51.2,28.5 51.2,79 64,75.5 77,53 76,33.5 67,27" />
-      <polygon transform={`rotate(${a * 5} 50 30)`} points="50,1 59,5 66,17 63,25.5 37,25.5 34,17 41,5" />
+      <g className="motion-safe:animate-breathe">
+        <polygon points="48.8,28.5 48.8,79 36,75.5 23,53 24,33.5 33,27" />
+        <polygon points="51.2,28.5 51.2,79 64,75.5 77,53 76,33.5 67,27" />
+        <g className="origin-[50px_24px] motion-safe:animate-look">
+          <polygon transform={`rotate(${a * 5} 50 30)`} points="50,1 59,5 66,17 63,25.5 37,25.5 34,17 41,5" />
+        </g>
+      </g>
       {limbs(a)}
       <g transform="matrix(-1 0 0 1 100 0)">{limbs(-a)}</g>
     </g>
@@ -71,48 +89,60 @@ export function KongScene({ floors, top = false, step = 0, l, r, jump = 0, squas
   const winY = (f) => roof + 10 + f * 10;
   const cx = TOWER.x + TOWER.w / 2;
   return (
-    <svg
-      viewBox={`0 0 ${W} ${height}`}
-      className="absolute right-0 bottom-0 h-full overflow-visible"
-      aria-hidden="true"
-    >
-      <defs>
-        <radialGradient id="kong-glow">
-          <stop offset="0" stopColor="#DE754B" stopOpacity=".55" />
-          <stop offset="1" stopColor="#DE754B" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <circle cx={cx} cy={moon.y} r="92" fill="url(#kong-glow)" opacity={glow} />
-      <circle cx={cx} cy={moon.y} r={moon.r} fill="#F4ECC2" opacity={top ? 1 : glow * 0.55} />
-      {[
-        [50, 92],
-        [182, 44],
-        [166, 88],
-      ].map(([sx, sy]) => (
-        <circle key={sx} cx={sx} cy={sy} r="1" fill="#F4ECC2" opacity=".45" />
-      ))}
-      <rect x={TOWER.x - 4} y={roof} width={TOWER.w + 8} height="6" fill="#2F333B" />
-      <rect x={TOWER.x} y={roof + 6} width={TOWER.w} height={height} fill="#24272D" />
-      {Array.from({ length: 10 }, (_, f) =>
-        [0, 1, 2, 3].map((c) => (
-          <rect
-            key={`${f}-${c}`}
-            x={TOWER.x + 8 + c * 14}
-            y={winY(f)}
-            width="8"
-            height="6"
-            fill={winY(f) > litBelow ? '#F4ECC2' : '#131417'}
-            opacity={winY(f) > litBelow ? ((f * 3 + c * 5) % 4 === 0 ? 0.35 : 0.85) : 1}
-          />
-        )),
+    <>
+      {!top && <KongStars width={W} height={height} />}
+      <svg
+        viewBox={`0 0 ${W} ${height}`}
+        className="absolute right-0 bottom-0 h-full overflow-visible"
+        aria-hidden="true"
+      >
+        <defs>
+          <radialGradient id="kong-glow">
+            <stop offset="0" stopColor="#DE754B" stopOpacity=".55" />
+            <stop offset="1" stopColor="#DE754B" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <circle cx={cx} cy={moon.y} r="92" fill="url(#kong-glow)" opacity={glow} />
+        <circle cx={cx} cy={moon.y} r={moon.r} fill="#F4ECC2" opacity={top ? 1 : glow * 0.55} />
+        {(top ? DRUM_STARS : []).map(([sx, sy]) => (
+          <circle key={sx} cx={sx} cy={sy} r="1" fill="#F4ECC2" opacity=".45" />
+        ))}
+      </svg>
+      {!top && (
+        <div className="absolute top-1.5 left-0 [--from:-190px] motion-safe:animate-flyby motion-reduce:hidden sm:[--from:-500px]">
+          <img src={planeImage} alt="" className="w-[46px] -rotate-3 max-w-none motion-safe:animate-breathe" />
+        </div>
       )}
-      {top ? <Drummer x={cx} y={roof - jump} l={l} r={r} squash={squash} /> : <Climber y={y} step={step} />}
-      {waves > 0 && (
-        <g stroke="#F4ECC2" strokeWidth="2.5" fill="none" strokeLinecap="round" opacity={waves}>
-          <path d={`M${cx - 54} 36q-8 14 0 28M${cx + 54} 36q8 14 0 28`} />
-          <path d={`M${cx - 63} 29q-11 21 0 42M${cx + 63} 29q11 21 0 42`} opacity=".5" />
-        </g>
-      )}
-    </svg>
+      <svg
+        viewBox={`0 0 ${W} ${height}`}
+        className="absolute right-0 bottom-0 h-full overflow-visible"
+        aria-hidden="true"
+      >
+        <rect x={TOWER.x - 4} y={roof} width={TOWER.w + 8} height="6" fill="#2F333B" />
+        <rect x={TOWER.x} y={roof + 6} width={TOWER.w} height={height} fill="#24272D" />
+        {Array.from({ length: 10 }, (_, f) =>
+          [0, 1, 2, 3].map((c) => (
+            <rect
+              key={`${f}-${c}`}
+              x={TOWER.x + 8 + c * 14}
+              y={winY(f)}
+              width="8"
+              height="6"
+              fill={winY(f) > litBelow ? '#F4ECC2' : '#131417'}
+              opacity={winY(f) > litBelow ? ((f * 3 + c * 5) % 4 === 0 ? 0.35 : 0.85) : 1}
+              className={!top && winY(f) > litBelow && BLINKING[`${f}-${c}`] ? 'motion-safe:animate-window' : undefined}
+              style={BLINKING[`${f}-${c}`]}
+            />
+          )),
+        )}
+        {top ? <Drummer x={cx} y={roof - jump} l={l} r={r} squash={squash} /> : <Climber y={y} step={step} />}
+        {waves > 0 && (
+          <g stroke="#F4ECC2" strokeWidth="2.5" fill="none" strokeLinecap="round" opacity={waves}>
+            <path d={`M${cx - 54} 36q-8 14 0 28M${cx + 54} 36q8 14 0 28`} />
+            <path d={`M${cx - 63} 29q-11 21 0 42M${cx + 63} 29q11 21 0 42`} opacity=".5" />
+          </g>
+        )}
+      </svg>
+    </>
   );
 }
