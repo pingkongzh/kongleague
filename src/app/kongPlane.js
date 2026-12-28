@@ -29,30 +29,52 @@ const STRANDS = [
   beat: i % 3,
 }));
 
-const START_DELAY = 2.5;
-const PAUSE = 26;
+const PAUSE = 30;
 /** Pixel pro Sekunde */
 const SPEED = 46;
 
 /** Dauer eines Durchflugs über die ganze Breite der Box, in Sekunden. */
 export const flightSeconds = (boxWidth) => (boxWidth + PLANE_WIDTH) / SPEED;
 
-/** Sekunden bis zum nächsten Bild und Zeit im laufenden Flug (null in der Pause). t: Sekunden seit dem Öffnen. */
-export function flightAt(t, boxWidth) {
+/**
+ * Sekunden bis zum nächsten Bild und Zeit im laufenden Flug (null in der Pause), back: jeder zweite Flug geht in die andere Richtung. t: Sekunden seit dem Öffnen,
+ * delay: Wartezeit vor dem ersten Flug.
+ */
+export function flightAt(t, boxWidth, delay) {
   const flight = flightSeconds(boxWidth);
-  if (t < START_DELAY) return { time: null, wait: START_DELAY - t };
-  const time = (t - START_DELAY) % (flight + PAUSE);
-  return time < flight ? { time, wait: 0 } : { time: null, wait: flight + PAUSE - time };
+  if (t < delay) return { time: null, wait: delay - t };
+  const round = flight + PAUSE;
+  const time = (t - delay) % round;
+  return time < flight
+    ? { time, wait: 0, back: Math.floor((t - delay) / round) % 2 === 1 }
+    : { time: null, wait: round - time };
 }
 
-/** Lage im Flug: von links nach rechts, dabei auf und ab, die Nase folgt der Bewegung. */
-export function planePose(time) {
+/** Höhe auf dem Rückweg am Hochhaus: Er kommt rechts tief herein und steigt hinter dem Haus, damit die Schrift frei bleibt. */
+const LOW = 48;
+/** Höhe auf dem Rückweg, wenn Kong auf dem Dach steht: hinter seinem Bauch durch. */
+const LOW_ROOF = 40;
+const CLIMB = 120;
+
+function returnHeight(fromRight, boxWidth, roof) {
+  if (roof) return { y: LOW_ROOF, slope: 0 };
+  // Auf ganz schmalen Handys steht das Haus weiter rechts, also steigt er früher
+  const u = Math.max(0, Math.min(1, (fromRight - 15 - Math.min(0, boxWidth - 358)) / CLIMB));
+  return { y: LOW * (1 - u * u * (3 - 2 * u)), slope: (LOW * 6 * u * (1 - u)) / CLIMB };
+}
+
+/**
+ * Lage im Flug: auf und ab, die Nase folgt der Bewegung. Hin fliegt er oben von links nach rechts, zurück (back)
+ * gespiegelt und tiefer von rechts nach links. tilt: Grad, positiv heisst Nase nach unten.
+ */
+export function planePose(time, boxWidth, { back = false, roof = false } = {}) {
   const swing = (TAU * time) / 3.4;
-  return {
-    x: time * SPEED - PLANE_WIDTH,
-    y: 3 + 3.2 * Math.sin(swing) + 1.2 * Math.sin(swing * 2.3),
-    tilt: 5.5 * Math.cos(swing) + 1.5 * Math.cos(swing * 2.3),
-  };
+  const y = 3 + 3.2 * Math.sin(swing) + 1.2 * Math.sin(swing * 2.3);
+  const tilt = 5.5 * Math.cos(swing) + 1.5 * Math.cos(swing * 2.3);
+  const way = time * SPEED;
+  if (!back) return { x: way - PLANE_WIDTH, y, tilt };
+  const low = returnHeight(way - PLANE_WIDTH / 2, boxWidth, roof);
+  return { x: boxWidth - way, y: y + low.y, tilt: tilt - low.slope * 28 };
 }
 
 function drawStrand(ctx, s, t) {

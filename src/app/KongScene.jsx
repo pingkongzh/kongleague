@@ -11,11 +11,6 @@ const BLINKING = {
   '7-2': { animationDelay: '-1s' },
   '6-0': { animationDelay: '-9s' },
 };
-const DRUM_STARS = [
-  [50, 92],
-  [182, 44],
-  [166, 88],
-];
 const TOWER = { x: 70, w: 66 };
 
 /** Kong von hinten an der Fassade, in der kantigen Sprache des Logos. step: Kletterschritt in Bogenmass. */
@@ -62,6 +57,12 @@ function Drummer({ x, y, l = 0, r = 1, squash = 0 }) {
       transform={`translate(${x} ${y}) scale(${s * (1 + squash * 0.08)} ${s * (1 - squash * 0.1)}) translate(-50 -100)`}
       fill="#DE754B"
     >
+      {/* Rand in der Farbe des Mondes: Man sieht ihn nur, wenn der Flieger hinter dem Kopf durchzieht */}
+      <polygon
+        points="50,1 60,5 67,19 66,24 63,36 57,44 43,44 37,36 34,24 33,19 40,5"
+        stroke="#F4ECC2"
+        strokeWidth="6"
+      />
       <polygon points="32,28 35,40 44,48 48.5,48 48.5,66 28,62 22,44" />
       <polygon points="68,28 65,40 56,48 51.5,48 51.5,66 72,62 78,44" />
       <polygon points="28,65 48.5,69.5 48.5,76 42,84 44,100 20,100 19,82" />
@@ -90,7 +91,7 @@ export function KongScene({ floors, top = false, step = 0, l, r, jump = 0, squas
   const cx = TOWER.x + TOWER.w / 2;
   return (
     <>
-      {!top && <KongStars width={W} height={height} />}
+      <KongStars width={W} height={height} roof={top} />
       <svg
         viewBox={`0 0 ${W} ${height}`}
         className="absolute right-0 bottom-0 h-full overflow-visible"
@@ -104,11 +105,8 @@ export function KongScene({ floors, top = false, step = 0, l, r, jump = 0, squas
         </defs>
         <circle cx={cx} cy={moon.y} r="92" fill="url(#kong-glow)" opacity={glow} />
         <circle cx={cx} cy={moon.y} r={moon.r} fill="#F4ECC2" opacity={top ? 1 : glow * 0.55} />
-        {(top ? DRUM_STARS : []).map(([sx, sy]) => (
-          <circle key={sx} cx={sx} cy={sy} r="1" fill="#F4ECC2" opacity=".45" />
-        ))}
       </svg>
-      {!top && <KongPlane />}
+      <KongPlane roof={top} />
       <svg
         viewBox={`0 0 ${W} ${height}`}
         className="absolute right-0 bottom-0 h-full overflow-visible"
