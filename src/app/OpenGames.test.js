@@ -72,13 +72,31 @@ describe('Titel über den eigenen Spielen', () => {
   it('Pflichtspiele: wie viele noch fehlen, dann geschafft', () => {
     const note = (played, canPlay = true) => {
       const matches = ['b', 'c', 'd'].map((p, i) => (i < played ? match(p, 'a', p, 3, 0) : match(p, 'a', p)));
-      return gamesTitle({ season: { matches }, meId: 'a', canPlay, required: 2 }).note;
+      return gamesTitle({ season: { matches }, meId: 'a', canPlay, missing: Math.max(0, 2 - played) }).note;
     };
     expect(note(0)).toBe('2 davon Pflicht');
     expect(note(1)).toBe('1 davon Pflicht');
     expect(note(2)).toBe('Pflichtspiele geschafft');
     expect(note(3)).toBe('3 Siege, 0 Niederlagen');
     expect(note(1, false)).toBe('');
+  });
+  it('nach eigenen Forfaits: Pflichtspiele nicht mehr möglich, die Bilanz zählt Forfaits separat', () => {
+    const forfeit = (p) => ({ ...match(p, 'a', p, 0, 3), forfeitBy: 'a' });
+    const of = (matches, missing) =>
+      gamesTitle({ season: { month: '2027-02-01', matches }, meId: 'a', canPlay: true, missing });
+    const text = 'Pflichtspiele nicht mehr möglich';
+    expect(of([forfeit('b'), forfeit('c'), match('d', 'a', 'd')], 2)).toMatchObject({
+      title: 'Noch 1 Spiel',
+      note: text,
+    });
+    expect(of([forfeit('b'), forfeit('c'), match('d', 'a', 'd', 3, 0)], 1)).toMatchObject({
+      title: 'Alles eingetragen',
+      note: text,
+    });
+    expect(of([forfeit('b'), match('c', 'a', 'c', 3, 1), match('d', 'a', 'd', 3, 0)], 0)).toMatchObject({
+      title: 'Alles gespielt!',
+      note: '2 Siege, 0 Niederlagen, 1 Forfait',
+    });
   });
   it('nach der Resultatsperre: kein „Noch …“ mehr', () =>
     expect(title([...open, match('3', 'd', 'a', 3, 1)], false).title).toBe('1 von 3 gespielt'));

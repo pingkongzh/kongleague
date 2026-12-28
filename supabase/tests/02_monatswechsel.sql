@@ -235,7 +235,9 @@ begin
   assert v_n = 1, 'Anfechtung bleibt offen: ' || v_n;
   v_ok := array_append(v_ok, 'Beim Monatswechsel bleiben angefochtene Partien offen, alle anderen werden gesperrt');
 
-  perform set_config('request.jwt.claims', json_build_object('sub', p[2], 'role', 'authenticated')::text, true);
+  -- Ein Admin, der in dieser Partie nicht selbst mitspielt
+  update public.profiles set role = 'admin' where id = p[6];
+  perform set_config('request.jwt.claims', json_build_object('sub', p[6], 'role', 'authenticated')::text, true);
   perform set_config('role', 'authenticated', true);
   perform public.submit_result((select id from public.matches where season_id = v_next and status = 'disputed'), 1, 3);
   begin

@@ -11,6 +11,10 @@ export function RecordLeagueMatchModal({
   // Optional (neue App): bei neuen Resultaten nichts vorauswählen, damit niemand aus Versehen speichert;
   // die Auswahl ist im Orange der App statt grün mit Pokal
   requireChoice = false,
+  // Optional (neue App, Admins): „Forfait“ als vierte Möglichkeit, dann hat die andere Person 3:0 gewonnen
+  allowForfeit = false,
+  // Optional (neue App): selbst Forfait geben, klein unter dem Speichern
+  onForfeit,
   // Optional (neue App): läuft das Speichern gerade, und was schiefging
   busy = false,
   error = '',
@@ -19,6 +23,7 @@ export function RecordLeagueMatchModal({
   const initialWinner = match.score1 !== null && match.score2 !== null && match.score2 > match.score1 ? 'p2' : 'p1';
 
   const initialPreset = (() => {
+    if (allowForfeit && match.forfeitBy) return 'Forfait';
     if (match.score1 === null || match.score2 === null) return '3:1';
     const high = Math.max(match.score1, match.score2);
     const low = Math.min(match.score1, match.score2);
@@ -50,10 +55,12 @@ export function RecordLeagueMatchModal({
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!complete || busy) return;
-    const [winSets, loseSets] = scorePreset.split(':').map(Number);
+    const forfeit = scorePreset === 'Forfait';
+    const [winSets, loseSets] = (forfeit ? '3:0' : scorePreset).split(':').map(Number);
     const finalScore1 = winnerSide === 'p1' ? winSets : loseSets;
     const finalScore2 = winnerSide === 'p1' ? loseSets : winSets;
-    onSave(match.id, finalScore1, finalScore2);
+    const loserId = winnerSide === 'p1' ? match.player2Id : match.player1Id;
+    onSave(match.id, finalScore1, finalScore2, forfeit ? loserId : null);
   };
 
   return (
@@ -110,13 +117,13 @@ export function RecordLeagueMatchModal({
 
         <div>
           <label className="mb-1.5 block text-[11px] font-semibold text-[#8E95A2]">{texts.score}</label>
-          <div className="grid grid-cols-3 gap-2">
-            {['3:0', '3:1', '3:2'].map((preset) => (
+          <div className={`grid gap-2 ${allowForfeit ? 'grid-cols-4' : 'grid-cols-3'}`}>
+            {['3:0', '3:1', '3:2', ...(allowForfeit ? ['Forfait'] : [])].map((preset) => (
               <button
                 key={preset}
                 type="button"
                 onClick={() => setScorePreset(preset)}
-                className={`rounded-xl py-2.5 text-sm font-black tracking-wider transition ${
+                className={`rounded-xl py-2.5 font-black transition ${preset === 'Forfait' ? 'text-xs' : 'text-sm tracking-wider'} ${
                   scorePreset === preset
                     ? 'bg-[#DE754B] text-[#060708] shadow-md'
                     : 'border border-[#2E323B] bg-[#131417] text-[#9CA3AF] hover:text-[#F3F4F6]'
@@ -144,6 +151,19 @@ export function RecordLeagueMatchModal({
         >
           {busy ? 'Speichern …' : texts.save}
         </button>
+        {onForfeit && (
+          <p className="text-center text-xs text-[#8E95A2]">
+            Kannst du nicht spielen?{' '}
+            <button
+              type="button"
+              onClick={onForfeit}
+              disabled={busy}
+              className="py-1.5 font-bold text-[#D1D5DB] underline underline-offset-2"
+            >
+              Forfait geben
+            </button>
+          </p>
+        )}
       </form>
     </div>
   );

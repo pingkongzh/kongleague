@@ -3,35 +3,39 @@ import { WhatsAppIcon } from '../components/WhatsApp';
 import { buildWhatsAppLink, getContextWhatsAppMessage } from '../lib/whatsapp';
 import { monthName } from './MonthTab';
 import { nameLink } from './nameLink';
-import { requiredGames } from '../rules/ranking';
+import { requiredStatus } from '../backend/requiredStatus';
 
 /**
  * Titel über den eigenen Spielen: wie viele noch offen sind, darunter (note) wie viele davon Pflicht sind, am Ende die
- * Bilanz. canPlay: es sind noch Resultate möglich. required: Pflichtspiele im Monat, 0 = nichts dazu schreiben.
+ * Bilanz ohne Forfaits, die eigens stehen. canPlay: es sind noch Resultate möglich. missing: fehlende Pflichtspiele,
+ * null = nichts dazu schreiben. Nach eigenen Forfaits können es mehr sein, als noch Spiele offen sind.
  */
-export function gamesTitle({ season, meId, canPlay, required = 0 }) {
+export function gamesTitle({ season, meId, canPlay, missing = null }) {
   const mine = season.matches.filter((m) => m.player1Id === meId || m.player2Id === meId);
   const played = mine.filter((m) => m.score1 !== null && m.score2 !== null);
   const total = mine.length;
   const open = total - played.length;
-  const wins = played.filter((m) => m.score1 > m.score2 === (m.player1Id === meId)).length;
-  const losses = played.length - wins;
+  const real = played.filter((m) => !m.forfeitBy);
+  const wins = real.filter((m) => m.score1 > m.score2 === (m.player1Id === meId)).length;
+  const losses = real.length - wins;
+  const forfeits = played.length - real.length;
   let title = `${played.length} von ${total} gespielt`;
-  if (open === 0) title = 'Alles gespielt!';
+  if (open === 0) title = missing > 0 ? 'Alles eingetragen' : 'Alles gespielt!';
   else if (canPlay) title = `Noch ${open} ${open === 1 ? 'Spiel' : 'Spiele'}`;
   let note = '';
-  if (open === 0)
+  if (missing > open) note = 'Pflichtspiele nicht mehr möglich';
+  else if (open === 0) {
     note = `${wins} ${wins === 1 ? 'Sieg' : 'Siege'}, ${losses} ${losses === 1 ? 'Niederlage' : 'Niederlagen'}`;
-  else if (canPlay && required > 0) {
-    const missing = required - played.length;
+    if (forfeits > 0) note += `, ${forfeits} ${forfeits === 1 ? 'Forfait' : 'Forfaits'}`;
+  } else if (canPlay && missing !== null) {
     note = missing > 0 ? `${missing} davon Pflicht` : 'Pflichtspiele geschafft';
   }
   return { title, note, played: played.length, total };
 }
 
 /** Titel, Liga und ein Balken pro Spiel, der sich orange füllt. */
-function GamesHeader({ season, me, canPlay, required, leagueName }) {
-  const { title, note, played, total } = gamesTitle({ season, meId: me.id, canPlay, required });
+function GamesHeader({ season, me, canPlay, missing, leagueName }) {
+  const { title, note, played, total } = gamesTitle({ season, meId: me.id, canPlay, missing });
   return (
     <div className="px-0.5 pt-1.5">
       <div className="flex items-baseline justify-between gap-3">
@@ -79,7 +83,7 @@ export function OpenGames({
         season={season}
         me={me}
         canPlay={canArrange}
-        required={showRequired && league ? requiredGames(league.playerIds.length) : 0}
+        missing={showRequired ? (requiredStatus(season, me.id)?.missing ?? null) : null}
         leagueName={league?.name}
       />
       {open.map((m) => {

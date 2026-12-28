@@ -263,36 +263,17 @@ begin
   end;
   v_ok := array_append(v_ok, 'Niemand kann Resultate fremder Partien eintragen');
 
-  -- Gegner korrigiert innerhalb der Frist
+  -- Das Gegenüber ist nicht einverstanden und trägt ein anderes Resultat ein
   perform pg_temp.as_user(v_p2);
   v_row := public.submit_result(m12, 2, 3);
-  assert v_row.score1 = 2 and v_row.entered_by = v_p2, 'korrigieren';
-  v_ok := array_append(v_ok, 'Der Gegner kann das Resultat innerhalb von 24 Stunden korrigieren');
+  assert v_row.score1 = 2 and v_row.entered_by = v_p2 and v_row.previous_score1 = 3, 'anderes Resultat';
+  v_ok := array_append(v_ok, 'Das Gegenüber kann innerhalb von 24 Stunden ein anderes Resultat eintragen');
 
-  -- Anfechten: erst nach der Korrekturfrist, nur der andere Spieler
   begin
     perform public.dispute_result(m12);
     raise exception 'FAIL';
   exception when others then
     assert sqlerrm like 'Das eigene Resultat%', 'eigenes anfechten: ' || sqlerrm;
-  end;
-  perform pg_temp.as_user(v_p1);
-  begin
-    perform public.dispute_result(m12);
-    raise exception 'FAIL';
-  exception when others then
-    assert sqlerrm like 'Anfechten ist erst nach der Korrekturfrist%', 'zu früh anfechten: ' || sqlerrm;
-  end;
-  v_ok := array_append(v_ok, 'In den ersten 24 Stunden kann nur korrigiert werden, nicht angefochten');
-
-  perform pg_temp.as_system();
-  update public.matches set correction_until = now() - interval '1 minute' where id = m12;
-  perform pg_temp.as_user(v_p2);
-  begin
-    perform public.submit_result(m12, 3, 0);
-    raise exception 'FAIL';
-  exception when others then
-    assert sqlerrm like '%Korrekturfrist%abgelaufen%', 'nach Frist korrigieren: ' || sqlerrm;
   end;
   perform pg_temp.as_user(v_p1);
   v_row := public.dispute_result(m12);
@@ -304,7 +285,7 @@ begin
   exception when others then
     assert sqlerrm like '%ein Admin entscheidet%', 'angefochten ändern: ' || sqlerrm;
   end;
-  v_ok := array_append(v_ok, 'Nach 24 Stunden: nicht mehr korrigieren, aber anfechten (nur der andere Spieler)');
+  v_ok := array_append(v_ok, 'Sind sich beide nicht einig, entscheidet ein Admin; bis dahin zählt das letzte Resultat');
 
   perform pg_temp.as_user(v_admin);
   v_row := public.submit_result(m12, 3, 2);
@@ -333,16 +314,8 @@ begin
   assert v_n = 1, 'Verlauf mit Person';
   v_ok := array_append(v_ok, 'Jede Änderung steht im Verlauf, mit Person und Resultat');
 
-  -- Eintrag in den letzten 24 Stunden vor der Resultatsperre: sofort anfechtbar
   perform pg_temp.as_user(v_p1);
   perform public.submit_result(m13, 3, 0);
-  perform pg_temp.as_system();
-  update public.matches m set correction_until = s.result_lock_at
-  from public.seasons s where s.id = m.season_id and m.id = m13;
-  perform pg_temp.as_user(v_p3);
-  v_row := public.dispute_result(m13);
-  assert v_row.status = 'disputed', 'kurz vor Monatsende sofort anfechten';
-  v_ok := array_append(v_ok, 'Eintrag kurz vor der Resultatsperre: Korrigieren und Anfechten sofort möglich');
 
   -- Admin setzt zurück
   perform pg_temp.as_user(v_p1);

@@ -107,4 +107,9 @@ describe('Partien einer Liga', () => {
     expect(games({ ...played, isAdmin: true, canRecord: () => false })).not.toContain('Ändern');
     expect(games(played)).not.toContain('Ändern');
   });
+  it('Forfait ist gekennzeichnet', () => {
+    const m = match('1', 'l1', 'a', 'b', 0, 3);
+    expect(games({ open: [], played: [{ ...m, forfeitBy: 'a' }] })).toContain('Forfait');
+    expect(games({ open: [], played: [m] })).not.toContain('Forfait');
+  });
 });

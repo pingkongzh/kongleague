@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { monthName } from './MonthTab';
+import { ForfeitMark } from './ForfeitMark';
 import { nameLink } from './nameLink';
 
 /** Alle Partien des Monats mit Resultat, über alle Ligen, das zuletzt eingetragene zuerst. */
@@ -64,13 +65,14 @@ export function ResultRow({ match: m, playersById, onSelectMember, children }) {
         <div className="pb-2.5 text-[11px] leading-4 text-[#8E95A2]">{children}</div>
       </div>
       <span className="shrink-0 text-sm font-bold whitespace-nowrap text-[#D1D5DB] tabular-nums">
+        <ForfeitMark match={m} />
         {m.score1} : {m.score2}
       </span>
     </div>
   );
 }
 
-/** Eigene Partie aus eigener Sicht: nur das Gegenüber, „Gewonnen“ oder „Verloren“ und die eigenen Sätze zuerst. */
+/** Eigene Partie aus eigener Sicht: nur das Gegenüber, „Gewonnen“, „Verloren“ oder „Forfait“ und die eigenen Sätze zuerst. */
 function OwnRow({ match: m, me, playersById, onSelectMember, children }) {
   const isFirst = m.player1Id === me.id;
   const [mine, theirs] = isFirst ? [m.score1, m.score2] : [m.score2, m.score1];
@@ -82,7 +84,7 @@ function OwnRow({ match: m, me, playersById, onSelectMember, children }) {
           <Name player={playersById[isFirst ? m.player2Id : m.player1Id]} onSelect={onSelectMember} />
         </div>
         <div className="pb-4 text-xs leading-5 text-[#8E95A2]">
-          {[won ? 'Gewonnen' : 'Verloren', timeAgo(m.enteredAt)].filter(Boolean).join(' · ')}
+          {[m.forfeitBy ? 'Forfait' : won ? 'Gewonnen' : 'Verloren', timeAgo(m.enteredAt)].filter(Boolean).join(' · ')}
         </div>
       </div>
       {children}
@@ -113,51 +115,45 @@ function RowButton({ onClick, children }) {
   );
 }
 
-/** Stand einer Partie, über die ein Admin entscheidet oder entschieden hat; sonst leer. */
-function adminNote(match, state) {
-  if (match.status === 'disputed') return 'Angefochten, ein Admin entscheidet';
-  return match.status === 'decided' ? state.label : '';
-}
-
-/** Hier kann man noch etwas tun oder wartet auf einen Entscheid: solche Partien bleiben immer sichtbar. */
+/**
+ * Hier kann man noch etwas tun oder wartet auf einen Entscheid: solche Partien bleiben immer sichtbar. Ein Forfait
+ * auch beim Gegenüber, solange man es zurücknehmen kann, sonst bliebe es unbemerkt.
+ */
 const needsAttention = (match, state) =>
-  match.status === 'disputed' || state.canDispute || (state.canRecord && state.recordLabel === 'Korrigieren');
+  match.status === 'disputed' ||
+  (state.canRecord && state.recordLabel === 'Ändern') ||
+  Boolean(match.forfeitBy && new Date() < new Date(match.correctionUntil));
 
 /**
  * Eigene Partien mit Resultat, in einer Box unter den offenen (OpenGames). Die abgeschlossenen sind hinter einer Zeile
- * eingeklappt, ausser wenn schon alles gespielt ist. Ein einzelner Knopf steht in der Zeile der Partie, zwei (Anfechten
- * und Korrigieren) darunter. Bis wann sie gehen, steht in den Regeln: Danach verschwinden sie von selbst.
+ * eingeklappt, ausser wenn schon alles gespielt ist. Ändern oder ein Forfait zurücknehmen steht in der Zeile der
+ * Partie. Bis wann das geht, steht in den Regeln: Danach verschwindet der Knopf von selbst. Was man noch bestätigen
+ * soll, steht in ResultConfirm.
  */
-export function OwnResults({ season, me, playersById, describeMatch, onRecord, onDispute, onSelectMember }) {
+export function OwnResults({ season, me, playersById, describeMatch, onRecord, onRevoke, onSelectMember }) {
   const [toggled, setToggled] = useState(null); // null: noch nicht angetippt
   const isMine = (m) => m.player1Id === me.id || m.player2Id === me.id;
-  const mine = recentResults(season).filter(isMine);
+  const played = recentResults(season).filter(isMine);
+  const mine = played.filter((m) => !describeMatch(m).needsAnswer);
   if (mine.length === 0) return null;
-  const shown = toggled ?? mine.length === season.matches.filter(isMine).length;
+  const shown = toggled ?? played.length === season.matches.filter(isMine).length;
   const fresh = mine.filter((m) => needsAttention(m, describeMatch(m)));
   const rest = mine.filter((m) => !fresh.includes(m));
 
   const renderRow = (m) => {
     const st = describeMatch(m);
-    const note = adminNote(m, st);
-    const record = st.canRecord && <RowButton onClick={() => onRecord(m)}>{st.recordLabel}</RowButton>;
     return (
       <div key={m.id}>
         <OwnRow match={m} me={me} playersById={playersById} onSelectMember={onSelectMember}>
-          {!st.canDispute && record}
+          {st.canRevoke && <RowButton onClick={() => onRevoke(m)}>Zurücknehmen</RowButton>}
+          {st.canRecord && <RowButton onClick={() => onRecord(m)}>{st.recordLabel}</RowButton>}
         </OwnRow>
-        {note && (
+        {['disputed', 'decided'].includes(m.status) && (
           <p
             className={`-mt-2 pb-4 text-xs leading-5 ${m.status === 'disputed' ? 'text-[#DE754B]' : 'text-[#C9CDD3]'}`}
           >
-            {note}
+            {st.label}
           </p>
-        )}
-        {st.canDispute && (
-          <div className="flex justify-end gap-2 pb-4">
-            <RowButton onClick={() => onDispute(m)}>Anfechten</RowButton>
-            {record}
-          </div>
         )}
       </div>
     );

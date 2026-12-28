@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { groupPreview } from './groupPreview';
-import { bannedByAdmin, isQuiet, openRequiredGames, reminderText } from './requiredGames';
+import { bannedByAdmin, isQuiet, openRequiredGames, outOfReach, reminderText } from './requiredGames';
 
 const ids = ['a', 'b', 'c', 'd'];
 const player = (id, status = 'active') => ({ id, nickname: id.toUpperCase(), sttClass: 'D2', status });
@@ -51,6 +51,19 @@ describe('openRequiredGames', () => {
     };
     const preview = groupPreview({ players: mixed, activeSeason, running, now: new Date('2027-01-25T12:00:00Z') });
     expect(preview.missingGames.map((p) => p.id).sort()).toEqual([...found].sort());
+  });
+});
+
+describe('outOfReach', () => {
+  it('meldet nach dem zweiten Forfait, dass die Pflichtspiele nicht mehr möglich sind', () => {
+    const forfeit = (p1, p2, by) => ({ ...match(p1, p2, true), forfeitBy: by });
+    const withForfeits = (...given) => ({ ...running, matches: [...given, ...running.matches.slice(given.length)] });
+    const find = (r) =>
+      openRequiredGames({ players: ids.map((id) => player(id)), running: r }).find((e) => e.player.id === 'a');
+    const one = find(withForfeits(forfeit('a', 'b', 'a'), match('a', 'c', false)));
+    expect([one.played, one.missing, outOfReach(one)]).toEqual([0, 2, false]);
+    const two = find(withForfeits(forfeit('a', 'b', 'a'), forfeit('a', 'c', 'a')));
+    expect([two.played, two.missing, outOfReach(two)]).toEqual([0, 2, true]);
   });
 });
 

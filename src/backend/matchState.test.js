@@ -7,6 +7,7 @@ const season = {
   deadlines: { resultLock: new Date('2027-01-31T21:00:00Z') },
 };
 const me = { id: 'a', role: 'player' };
+const b = { id: 'b', role: 'player' };
 const admin = { id: 'x', role: 'admin' };
 const base = { player1Id: 'a', player2Id: 'b', score1: null, score2: null, status: 'open' };
 const entered = (extra = {}) => ({
@@ -33,72 +34,88 @@ describe('Was ein Mitglied mit einer Partie tun darf', () => {
     expect(matchState(base, { me, season, now: late })).toMatchObject({ canRecord: false, label: 'Nicht gespielt' });
   });
 
-  it('eigenes Resultat in der Korrekturfrist: korrigieren, aber nicht anfechten', () => {
+  it('eigenes Resultat, noch nicht bestätigt: ändern', () => {
     expect(matchState(entered(), { me, season, now })).toMatchObject({
       canRecord: true,
-      recordLabel: 'Korrigieren',
-      canDispute: false,
+      recordLabel: 'Ändern',
+      needsAnswer: false,
     });
   });
 
-  it('Gegner in der Korrekturfrist: nur korrigieren, noch nicht anfechten (#1)', () => {
-    expect(matchState(entered(), { me: { id: 'b', role: 'player' }, season, now })).toMatchObject({
-      canRecord: true,
-      canDispute: false,
-    });
-  });
-
-  it('Gegner hat korrigiert: Wer zuerst eingetragen hat, kann in der Frist nochmals korrigieren', () => {
-    expect(matchState(entered({ enteredBy: 'b' }), { me, season, now })).toMatchObject({
-      canRecord: true,
-      recordLabel: 'Korrigieren',
-    });
-  });
-
-  it('nach der Korrekturfrist: beide nichts mehr, nur noch ein Admin', () => {
-    const later = new Date('2027-01-11T10:00:00Z');
-    expect(matchState(entered(), { me: { id: 'b', role: 'player' }, season, now: later })).toMatchObject({
+  it('Gegenüber: antworten, bei „Stimmt nicht“ selbst eintragen', () => {
+    expect(matchState(entered(), { me: b, season, now })).toMatchObject({
       canRecord: false,
-      canDispute: false,
-      note: '',
-    });
-    expect(matchState(entered(), { me, season, now: later })).toMatchObject({ canRecord: false, canDispute: false });
-    expect(matchState(entered(), { me: admin, season, now: later })).toMatchObject({ recordLabel: 'Als Admin ändern' });
-  });
-
-  it('Eintrag in den letzten 24 h vor der Resultatsperre: korrigieren und anfechten sofort', () => {
-    const late = entered({ correctionUntil: '2027-01-31T21:00:00Z' });
-    const t = new Date('2027-01-31T10:00:00Z');
-    expect(matchState(late, { me: { id: 'b', role: 'player' }, season, now: t })).toMatchObject({
-      canRecord: true,
-      canDispute: true,
+      needsAnswer: true,
+      rejectToAdmin: false,
     });
   });
 
-  it('nach der Resultatsperre: weder korrigieren noch anfechten', () => {
-    const t = new Date('2027-01-31T21:00:00Z');
-    expect(matchState(entered(), { me: { id: 'b', role: 'player' }, season, now: t })).toMatchObject({
-      canRecord: false,
-      canDispute: false,
-    });
+  it('Gegenüber hat ein anderes Resultat eingetragen: „Stimmt nicht“ geht an einen Admin', () => {
+    const second = entered({ enteredBy: 'b', previousScore1: 3, previousScore2: 0 });
+    expect(matchState(second, { me, season, now })).toMatchObject({ needsAnswer: true, rejectToAdmin: true });
+    expect(matchState(second, { me: b, season, now })).toMatchObject({ needsAnswer: false, canRecord: true });
   });
 
-  it('angefochten: Spieler warten, Admin entscheidet', () => {
+  it('bestätigt oder Frist vorbei: beide nichts mehr, nur noch ein Admin', () => {
+    const confirmed = [entered({ confirmedAt: '2027-01-10T11:00:00Z' }), now];
+    const expired = [entered(), new Date('2027-01-11T10:00:00Z')];
+    for (const [match, at] of [confirmed, expired]) {
+      for (const person of [me, b]) {
+        expect(matchState(match, { me: person, season, now: at })).toMatchObject({
+          canRecord: false,
+          needsAnswer: false,
+        });
+      }
+      expect(matchState(match, { me: admin, season, now: at })).toMatchObject({ recordLabel: 'Als Admin ändern' });
+    }
+  });
+
+  it('letzter Tag nach 22:00: noch antworten, aber nichts mehr eintragen', () => {
+    const late = entered({ correctionUntil: '2027-01-31T23:00:00Z' });
+    const t = new Date('2027-01-31T21:30:00Z');
+    expect(matchState(late, { me: b, season, now: t })).toMatchObject({ needsAnswer: true, rejectToAdmin: true });
+    expect(matchState(late, { me, season, now: t })).toMatchObject({ canRecord: false });
+  });
+
+  it('nicht einig: die beiden warten, ein Admin entscheidet', () => {
     const m = entered({ status: 'disputed' });
-    expect(matchState(m, { me, season, now })).toMatchObject({ canRecord: false, label: 'Angefochten' });
+    expect(matchState(m, { me, season, now })).toMatchObject({ canRecord: false, label: 'Ein Admin entscheidet' });
     expect(matchState(m, { me: admin, season, now })).toMatchObject({ canRecord: true, recordLabel: 'Entscheiden' });
   });
 
+  it('Admin bei eigenen Partien: wie alle anderen (#19)', () => {
+    const playing = { id: 'b', role: 'admin' };
+    expect(matchState(base, { me: playing, season, now })).toMatchObject({ recordLabel: 'Resultat', canForfeit: true });
+    expect(matchState(entered(), { me: playing, season, now })).toMatchObject({ needsAnswer: true, canRecord: false });
+    for (const status of ['disputed', 'decided']) {
+      expect(matchState(entered({ status }), { me: playing, season, now })).toMatchObject({ canRecord: false });
+    }
+  });
+
+  it('Forfait: nur bei eigenen offenen Partien vor der Resultatsperre', () => {
+    const late = new Date('2027-01-31T21:00:00Z');
+    expect(matchState(base, { me, season, now }).canForfeit).toBe(true);
+    expect(matchState(base, { me, season, now: late }).canForfeit).toBe(false);
+    expect(matchState(base, { me: admin, season, now }).canForfeit).toBe(false);
+  });
+
+  it('Forfait gegeben: zurücknehmen kann nur, wer es gegeben hat, und nur in der Frist', () => {
+    const forfeit = entered({ score1: 0, score2: 3, forfeitBy: 'a' });
+    expect(matchState(forfeit, { me, season, now })).toMatchObject({ canRevoke: true, canRecord: false });
+    expect(matchState(forfeit, { me: b, season, now })).toMatchObject({ canRevoke: false, needsAnswer: false });
+    const later = new Date('2027-01-11T10:00:00Z');
+    expect(matchState(forfeit, { me, season, now: later })).toMatchObject({ canRevoke: false, label: 'Forfait' });
+  });
+
   it('vom Admin entschieden: abgeschlossen für die Spieler, erkennbar (#1)', () => {
-    const m = entered({ status: 'decided' });
-    expect(matchState(m, { me: { id: 'b', role: 'player' }, season, now })).toMatchObject({
+    expect(matchState(entered({ status: 'decided' }), { me: b, season, now })).toMatchObject({
       canRecord: false,
-      canDispute: false,
+      needsAnswer: false,
       label: '🔒 Vom Admin entschieden',
     });
   });
 
-  it('angefochten im abgeschlossenen Monat: Admin kann noch entscheiden', () => {
+  it('nicht einig im abgeschlossenen Monat: Admin kann noch entscheiden', () => {
     const done = { ...season, status: 'completed' };
     expect(matchState(entered({ status: 'disputed' }), { me: admin, season: done, now })).toMatchObject({
       canRecord: true,

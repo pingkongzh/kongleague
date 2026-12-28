@@ -25,8 +25,8 @@ const deadlines = (t) => [
   {
     when: t('letzter Tag, 22:00 Uhr', 'last day, 22:00'),
     what: t(
-      'Alles schliesst: Resultate, Korrekturen, Anfechtungen und das An- und Abmelden für den nächsten Monat',
-      'Everything closes: results, corrections, disputes, and signing up or pausing for the next month',
+      'Letzte Resultate und Forfaits, An- und Abmelden für den nächsten Monat. Bestätigen geht bis Mitternacht.',
+      'Last results and forfeits, signing up or pausing for the next month. You can confirm results until midnight.',
     ),
   },
   {
@@ -344,12 +344,15 @@ export function RulesModal({ onClose }) {
           <Section iconName="sheet" title={t('Resultate', 'Results')}>
             <div className="flex flex-col">
               <Step marker={stepNumber(1, true)} title={t('Eintragen', 'Enter')}>
-                {t('Einer der beiden Spieler trägt das Resultat ein.', 'One of you enters the result.')}
-              </Step>
-              <Step marker={stepNumber(2)} title={t('Korrigieren', 'Correct')} tag="24 h">
                 {t(
-                  'Stimmt etwas nicht, könnt ihr es beide 24 Stunden lang korrigieren.',
-                  'If something is wrong, you can both correct it for 24 hours.',
+                  'Jemand von euch trägt das Resultat ein. Es zählt sofort.',
+                  'One of you enters the result. It counts right away.',
+                )}
+              </Step>
+              <Step marker={stepNumber(2)} title={t('Bestätigen', 'Confirm')} tag="24 h">
+                {t(
+                  'Die andere Person tippt auf «Stimmt» oder trägt ein, was stimmt. Ohne Antwort gilt das Resultat nach 24 Stunden.',
+                  'The other person taps «Stimmt» (correct) or enters the right result. Without an answer, the result is final after 24 hours.',
                 )}
               </Step>
               <Step
@@ -374,17 +377,17 @@ export function RulesModal({ onClose }) {
                 }
               >
                 {t(
-                  'Danach kann es nur noch ein Admin ändern. Seid ihr euch nicht einig, melde dich beim Support.',
-                  "After that, only an admin can change it. If you don't agree, contact Support.",
+                  'Danach kann es nur noch ein Admin ändern. Seid ihr euch nicht einig, entscheidet ein Admin.',
+                  "After that, only an admin can change it. If you don't agree, an admin decides.",
                 )}
               </Step>
             </div>
             <div className="mt-4">
               <Hint iconName="clock">
-                <b className="text-[#F4ECC2]">{t('Kurz vor Monatsende:', 'Close to the end of the month:')}</b>{' '}
+                <b className="text-[#F4ECC2]">{t('Letzter Tag:', 'Last day:')}</b>{' '}
                 {t(
-                  'Resultate aus den letzten 24 Stunden kannst du bis zum letzten Tag um 22:00 Uhr korrigieren oder anfechten. Angefochtene entscheidet ein Admin.',
-                  'You can correct or dispute results from the final 24 hours until 22:00 on the last day. An admin decides disputed results.',
+                  'Eintragen geht bis 22:00 Uhr, bestätigen bis Mitternacht.',
+                  'You can enter results until 22:00 and confirm them until midnight.',
                 )}
               </Hint>
             </div>
@@ -428,6 +431,15 @@ export function RulesModal({ onClose }) {
                 'The standings show how many of their possible matches each person has played.',
               )}
             </p>
+            <div className="mt-3.5">
+              <Hint iconName="info">
+                <b className="text-[#F4ECC2]">{t('Forfait:', 'Forfeit:')}</b>{' '}
+                {t(
+                  'Kannst du ein Spiel nicht spielen, tippe dort auf «Resultat» und dann auf «Forfait geben». Die andere Person gewinnt 3:0, und für sie zählt es als Pflichtspiel, für dich nicht. In der Statistik der Player Card zählt es für beide nicht. Zurücknehmen geht 24 Stunden lang.',
+                  "If you can't play a match, tap «Resultat» there and then «Forfait geben». The other person wins 3:0 and it counts as a mandatory match for them, but not for you. It doesn't count in the Player Card statistics for either of you. You can take it back for 24 hours.",
+                )}
+              </Hint>
+            </div>
           </Section>
 
           <Section iconName="updown" title={t('Auf- und Abstieg', 'Promotion and relegation')}>

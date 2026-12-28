@@ -19,16 +19,23 @@ function countText({ total, sameLevel }) {
   return `${total} ${total === 1 ? 'Person' : 'Leute'} dabei, ${sameLevel || 'niemand'} auf deinem Niveau`;
 }
 
+/** Oranger Ring mit einer Zahl oder einem Zeichen. */
+function OpenBadge({ children }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-[#DE754B] text-sm font-black text-[#DE754B]"
+    >
+      {children}
+    </span>
+  );
+}
+
 /** Zeile mit rundem Symbol, einer fetten und einer grauen Zeile. */
 function InfoRow({ icon, title, detail, className = '' }) {
   return (
     <div className={`flex items-center gap-3 py-4 ${className}`}>
-      <span
-        aria-hidden="true"
-        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-[#DE754B] text-sm font-black text-[#DE754B]"
-      >
-        {icon}
-      </span>
+      <OpenBadge>{icon}</OpenBadge>
       <span className="min-w-0 flex-1">
         <b className="block text-base text-[#F3F4F6]">{title}</b>
         <span className="mt-0.5 block text-[13px] text-[#9CA3AF]">{detail}</span>
@@ -247,9 +254,20 @@ export function MonthPreview({ me, preview, nextMonth, totals, registered, invit
  * Stand für den nächsten Monat, wie ihn „Meine Spiele“ zeigt: dabei oder pausiert und wie viele mitspielen.
  * Eine Sperre gilt nur für den laufenden Monat, für den nächsten zählt sie wie eine Pause.
  * phase: Phase des laufenden Monats (siehe rules/deadlines), ohne laufenden Monat 'open'.
+ * bannedUntil: Name des Monats nach der Sperre, wenn die Pflichtspiele nicht mehr möglich sind, sonst null.
  */
-export function nextMonthStatus({ status, phase, nextMonth, total, sameLevel }) {
+export function nextMonthStatus({ status, phase, nextMonth, total, sameLevel, bannedUntil = null }) {
   if (status === 'excluded') return null;
+  if (status === 'active' && bannedUntil) {
+    return {
+      registered: false,
+      banned: true,
+      title: `Du bist im ${nextMonth} gesperrt`,
+      detail: `Im ${bannedUntil} kannst du wieder mitspielen`,
+      note: null,
+      action: 'Ansehen',
+    };
+  }
   const frozen = phase === 'rosterFrozen' || phase === 'resultsLocked';
   const registered = status === 'active';
   return {
@@ -264,6 +282,13 @@ export function nextMonthStatus({ status, phase, nextMonth, total, sameLevel }) 
 /** Hinweis auf offene Spiele: fehlende Pflichtspiele, oder dass sie geschafft und noch andere Spiele offen sind. */
 export function openGamesText({ missing, open }, { resultLock, nextMonth }) {
   const until = formatLock(resultLock);
+  if (missing > open) {
+    return {
+      icon: '!',
+      title: 'Pflichtspiele nicht mehr möglich',
+      detail: `Noch ${open} ${open === 1 ? 'Spiel' : 'Spiele'} offen, bis ${until}`,
+    };
+  }
   if (missing > 0) {
     return {
       icon: missing,
@@ -279,13 +304,14 @@ export function openGamesText({ missing, open }, { resultLock, nextMonth }) {
 }
 
 /** Box ganz oben in „Meine Spiele“: Begrüssung (falls es eine gibt) und Stand für den nächsten Monat. */
-export function NextMonthCard({ greeting, me, preview, phase, nextMonth, games, resultLock, onOpen }) {
+export function NextMonthCard({ greeting, me, preview, phase, nextMonth, games, resultLock, bannedUntil, onOpen }) {
   const st = nextMonthStatus({
     status: me.status,
     phase,
     nextMonth,
     total: preview.total,
     sameLevel: preview.sameLevel.length,
+    bannedUntil,
   });
   if (!greeting && !st) return null;
   return (
@@ -308,16 +334,16 @@ export function NextMonthCard({ greeting, me, preview, phase, nextMonth, games, 
           onClick={onOpen}
           className={`flex w-full items-center gap-3 py-4 text-left ${greeting || games ? 'border-t border-[#24272D]' : ''}`}
         >
-          {st.registered ? (
+          {st.banned && <OpenBadge>!</OpenBadge>}
+          {st.registered && (
             <span
               aria-hidden="true"
               className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#DE754B] text-sm font-black text-[#060708]"
             >
               ✓
             </span>
-          ) : (
-            <PauseBadge />
           )}
+          {!st.registered && !st.banned && <PauseBadge />}
           <span className="min-w-0 flex-1">
             <span className="flex items-baseline justify-between gap-2">
               <b className="text-base text-[#F3F4F6]">{st.title}</b>

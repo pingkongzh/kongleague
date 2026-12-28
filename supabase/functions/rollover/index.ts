@@ -98,7 +98,7 @@ serve(async (req) => {
     await admin.from('league_members').select('league_id, profile_id').eq('season_id', active.id)
   );
   const matches = unwrap(
-    await admin.from('matches').select('player1_id, player2_id, score1, score2').eq('season_id', active.id)
+    await admin.from('matches').select('player1_id, player2_id, score1, score2, forfeit_by').eq('season_id', active.id)
   );
 
   const statusById = new Map(profiles.map((p) => [p.id, p.status]));
@@ -136,6 +136,7 @@ serve(async (req) => {
       player2Id: m.player2_id,
       score1: m.score1,
       score2: m.score2,
+      forfeitBy: m.forfeit_by,
     })),
     // Abgemeldet (pausiert), gesperrt oder ausgeschlossen: im Folgemonat nicht dabei
     pausedIds: members

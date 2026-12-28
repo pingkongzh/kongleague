@@ -16,10 +16,11 @@ import { NextMonthBans } from './NextMonthBans';
 import { NotOnline } from './NotOnline';
 import { Button, Card, Notice } from './ui';
 
-/** Eine angefochtene Partie, über der ein Admin entscheidet. */
-function DisputedMatch({ match: m, playersById, onDecide, onChanged, onMessage }) {
+/** Eine Partie, bei der sich die beiden nicht einig sind. Bei der eigenen entscheidet ein anderer Admin. */
+function DisputedMatch({ match: m, me, playersById, onDecide, onChanged, onMessage }) {
   const [busy, setBusy] = useState(false);
   const name = (id) => playersById[id]?.nickname || 'Ehemaliges Mitglied';
+  const isOwn = [m.player1Id, m.player2Id].includes(me.id);
 
   const reset = async () => {
     setBusy(true);
@@ -47,18 +48,23 @@ function DisputedMatch({ match: m, playersById, onDecide, onChanged, onMessage }
         </span>
         <span className="min-w-0 flex-1 truncate">{name(m.player2Id)}</span>
       </div>
-      <div className="flex gap-2">
-        {m.seasonActive && (
-          <Button variant="secondary" className="flex-1" disabled={busy} onClick={reset}>
-            Zurücksetzen
+      {isOwn ? (
+        <p className="text-center text-xs font-bold text-[#F4ECC2]">Dein Spiel, ein anderer Admin entscheidet.</p>
+      ) : (
+        <div className="flex gap-2">
+          {m.seasonActive && (
+            <Button variant="secondary" className="flex-1" disabled={busy} onClick={reset}>
+              Zurücksetzen
+            </Button>
+          )}
+          <Button className="flex-1" onClick={() => onDecide(m)}>
+            Entscheiden
           </Button>
-        )}
-        <Button className="flex-1" onClick={() => onDecide(m)}>
-          Entscheiden
-        </Button>
-      </div>
+        </div>
+      )}
       <p className="mt-3 text-center text-xs text-[#8E95A2]">
-        Angefochten von {name(m.disputedBy)}.{' '}
+        {name(m.enteredBy)} sagt {m.score1}:{m.score2}, {name(m.disputedBy)} ist nicht einverstanden
+        {m.previousScore1 !== null && ` (zuerst ${m.previousScore1}:${m.previousScore2})`}.{' '}
         {m.seasonActive
           ? 'Ohne Entscheid zählt beim Monatswechsel dieses Resultat.'
           : 'Der Monat ist vorbei, der Entscheid ändert nur noch die Tabelle.'}
@@ -393,6 +399,7 @@ export function AdminTab({
             <DisputedMatch
               key={m.id}
               match={m}
+              me={me}
               playersById={playersById}
               onDecide={onDecide}
               onChanged={onChanged}

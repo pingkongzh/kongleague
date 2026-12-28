@@ -1,16 +1,24 @@
 import { useState } from 'react';
 import { WhatsAppActionButton } from '../components/WhatsApp';
 import { lastOnlineText } from '../backend/memberActivity';
-import { bannedByAdmin, isQuiet, nameList, openRequiredGames, reminderText } from '../backend/requiredGames';
+import {
+  bannedByAdmin,
+  isQuiet,
+  nameList,
+  openRequiredGames,
+  outOfReach,
+  reminderText,
+} from '../backend/requiredGames';
 import { monthPhase, zurichParts } from '../rules/deadlines';
 import { ListDialog } from './ListDialog';
 import { ListRow } from './ListRow';
 import { monthName } from './MonthTab';
 import { NameList } from './ui';
 
-/** message fehlt, wenn es zum Erinnern zu spät ist. */
-function Row({ entry, lastOnline, message, onSelect }) {
+/** message fehlt, wenn es zum Erinnern zu spät ist oder die Pflichtspiele nicht mehr möglich sind. */
+function Row({ entry, final, lastOnline, message, onSelect }) {
   const { player, missing, opponents } = entry;
+  const games = `${missing} ${missing === 1 ? 'Spiel' : 'Spiele'}`;
   return (
     <li className="flex items-center justify-between gap-3 py-2.5">
       <div className="min-w-0">
@@ -23,9 +31,8 @@ function Row({ entry, lastOnline, message, onSelect }) {
             {player.nickname}
           </button>
           <span className="text-xs whitespace-nowrap text-[#DE754B]">
-            {message ? 'noch ' : ''}
-            {missing} {missing === 1 ? 'Spiel' : 'Spiele'}
-            {message ? '' : ' zu wenig'}
+            {message && `noch ${games}`}
+            {!message && (final ? `${games} zu wenig` : 'nicht mehr möglich')}
           </span>
         </div>
         {message && opponents.length > 0 && (
@@ -119,7 +126,12 @@ export function NextMonthBans({ me, players, activeSeason, running, activeMember
                       key={entry.player.id}
                       entry={entry}
                       lastOnline={lastOnline?.[entry.player.id]}
-                      message={final ? null : reminderText({ from: me.nickname, entry, month, nextMonth, deadline })}
+                      final={final}
+                      message={
+                        final || outOfReach(entry)
+                          ? null
+                          : reminderText({ from: me.nickname, entry, month, nextMonth, deadline })
+                      }
                       onSelect={onSelectMember}
                     />
                   ))}

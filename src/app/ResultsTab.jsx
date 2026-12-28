@@ -35,7 +35,8 @@ export function newResults(season, me, seen) {
 
 /** „Krimi“ bei 3:2, „Überraschung“ beim Sieg gegen eine deutlich höhere Klassierung, sonst null. */
 export function highlightKind(m, playersById) {
-  if (m.status === 'disputed') return null; // zählt erst, wenn ein Admin entschieden hat
+  // Uneinig zählt erst, wenn ein Admin entschieden hat; ein Forfait wurde nicht gespielt
+  if (m.status === 'disputed' || m.forfeitBy) return null;
   const [winner, loser] = m.score1 > m.score2 ? [m.player1Id, m.player2Id] : [m.player2Id, m.player1Id];
   const [w, l] = [playersById[winner], playersById[loser]];
   if (w && l && sttRank(l.sttClass) - sttRank(w.sttClass) >= SURPRISE) return 'Überraschung';
@@ -138,7 +139,7 @@ export function ResultsTeaser({ results, playersById, onOpen }) {
       <span className="flex min-w-0 flex-1 items-baseline gap-2.5">
         <b className="shrink-0 text-[#F3F4F6]">{newText(results.length)}</b>
         <span className="truncate text-xs text-[#9CA3AF]">
-          {name(winner)} schlägt {name(loser)}
+          {m.forfeitBy ? `${name(winner)} – ${name(loser)}, Forfait` : `${name(winner)} schlägt ${name(loser)}`}
         </span>
       </span>
       <span aria-hidden="true" className="font-extrabold text-[#DE754B]">

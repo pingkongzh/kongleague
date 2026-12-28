@@ -63,6 +63,10 @@ describe('Teaser in „Meine Spiele“', () => {
     expect(teaser([match('x', '14', ['a', 'b'], 1, 3), match('y', '13', ['a', 'c'])])).toBe(
       '2 neue ResultateNoa schlägt Mika→',
     ));
+  it('Forfait: niemand „schlägt“ jemanden', () =>
+    expect(teaser([{ ...match('x', '14', ['a', 'b'], 0, 3), forfeitBy: 'a' }])).toBe(
+      '1 neues ResultatNoa – Mika, Forfait→',
+    ));
 });
 
 describe('Höhepunkte', () => {
@@ -77,6 +81,8 @@ describe('Höhepunkte', () => {
     expect(kind(['c', 'a'], 3, 1)).toBeNull();
     expect(kind(['a', 'b'], 3, 1)).toBeNull();
   });
+  it('ein Forfait ist nie ein Höhepunkt', () =>
+    expect(highlightKind({ ...match('x', '14', ['a', 'c'], 3, 0), forfeitBy: 'c' }, players)).toBeNull());
   it('angefochten zählt nicht, ehemalige Mitglieder stören nicht', () => {
     expect(kind(['a', 'c'], 3, 1, 'disputed')).toBeNull();
     expect(kind(['a', 'weg'], 3, 0)).toBeNull();

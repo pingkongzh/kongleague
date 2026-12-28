@@ -62,7 +62,7 @@ describe('Eigene Partien mit Resultat', () => {
         season: season(matches),
         me,
         playersById,
-        describeMatch: () => ({ label: 'Eingetragen', note: '', canRecord: false, canDispute: false, ...state }),
+        describeMatch: () => ({ label: 'Eingetragen', canRecord: false, ...state }),
       }),
     );
   it('nur eigene und nur mit Resultat', () => {
@@ -82,16 +82,21 @@ describe('Eigene Partien mit Resultat', () => {
     expect(asB).toContain('Verloren');
     expect(asB).toContain('1 : 3');
   });
-  it('Korrigieren und Anfechten bleiben erreichbar', () => {
+  it('Ändern und Zurücknehmen sind erreichbar', () => {
     const html = own([match('x', '05')], {
       canRecord: true,
-      recordLabel: 'Korrigieren',
-      canDispute: true,
-      note: 'bis morgen',
+      recordLabel: 'Ändern',
+      canRevoke: true,
     });
-    expect(html).toContain('Korrigieren');
-    expect(html).toContain('Anfechten');
-    expect(html).not.toContain('bis morgen');
+    expect(html).toContain('Ändern');
+    expect(html).toContain('Zurücknehmen');
+  });
+  it('was man noch bestätigen soll, steht nicht hier, sondern zuoberst', () =>
+    expect(own([match('x', '05')], { needsAnswer: true })).toBe(''));
+  it('Forfait ist gekennzeichnet', () => {
+    const forfeit = { ...match('x', '05', 3, 0), forfeitBy: 'b' };
+    expect(own([forfeit])).toContain('Forfait');
+    expect(own([match('x', '05')])).not.toContain('Forfait');
   });
   it('abgeschlossene sind eingeklappt, solange noch ein Spiel offen ist', () => {
     const open = match('offen', null, null, null);
@@ -100,14 +105,20 @@ describe('Eigene Partien mit Resultat', () => {
     expect(html).not.toContain('3 : 1');
     expect(own([match('x', '05')])).toContain('3 : 1');
   });
-  it('was man noch korrigieren kann oder angefochten ist, bleibt sichtbar', () => {
+  it('was man noch ändern kann oder ein Admin entscheidet, bleibt sichtbar', () => {
     const open = match('offen', null, null, null);
-    expect(own([match('x', '05'), open], { canRecord: true, recordLabel: 'Korrigieren' })).toContain('3 : 1');
+    expect(own([match('x', '05'), open], { canRecord: true, recordLabel: 'Ändern' })).toContain('3 : 1');
     expect(own([{ ...match('x', '05'), status: 'disputed' }, open])).toContain('3 : 1');
     expect(own([match('x', '05'), open], { canRecord: true, recordLabel: 'Als Admin ändern' })).not.toContain('3 : 1');
   });
-  it('angefochten: Stand ist sichtbar', () =>
-    expect(own([{ ...match('x', '05'), status: 'disputed' }], { label: 'Angefochten', tone: 'warn' })).toContain(
-      'Angefochten, ein Admin entscheidet',
+  it('ein frisches Forfait bleibt sichtbar, auch beim Gegenüber', () => {
+    const open = match('offen', null, null, null);
+    const forfeit = (correctionUntil) => ({ ...match('x', '05', 3, 0), forfeitBy: 'b', correctionUntil });
+    expect(own([forfeit('2999-01-01T00:00:00Z'), open])).toContain('3 : 0');
+    expect(own([forfeit('2020-01-01T00:00:00Z'), open])).not.toContain('3 : 0');
+  });
+  it('nicht einig: Stand ist sichtbar', () =>
+    expect(own([{ ...match('x', '05'), status: 'disputed' }], { label: 'Ein Admin entscheidet' })).toContain(
+      'Ein Admin entscheidet',
     ));
 });

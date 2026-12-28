@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { computeStandings, initiallyOpenLeague, promotionCandidateIndex } from '../lib/league';
+import { ForfeitMark } from './ForfeitMark';
 import { nameLink } from './nameLink';
 
 const boxClass = 'overflow-hidden rounded-2xl border bg-[#181A1E]';
@@ -135,6 +136,7 @@ export function LeagueGames({
                 </button>
               )}
               <span className="shrink-0 font-bold text-[#D1D5DB] tabular-nums">
+                <ForfeitMark match={m} />
                 {m.score1} : {m.score2}
               </span>
             </GameRow>

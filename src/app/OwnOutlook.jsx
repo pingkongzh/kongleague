@@ -13,13 +13,14 @@ const CHANGE = {
 /** Z. B. „Deine Februar-Vorschau“ im laufenden Monat: eigene Aussicht ab dem 20., siehe backend/ownOutlook. */
 export function OwnOutlook({ outlook, month, nextMonth, onSelectMember }) {
   if (!outlook) return null;
-  const { final, banned, missing, days, hours } = outlook;
-  if (banned) {
+  const { final, banned, outOfReach, missing, days, hours } = outlook;
+  if (banned || outOfReach) {
     return (
       <Card className="space-y-3">
         <OutlookTitle month={nextMonth} />
         <p className="text-sm text-[#E5E7EB]">
-          Dir haben Pflichtspiele gefehlt, darum bist du im {nextMonth} gesperrt. Danach kannst du wieder mitspielen.
+          {banned ? 'Dir haben Pflichtspiele gefehlt' : 'Du kannst deine Pflichtspiele nicht mehr erreichen'}, darum
+          bist du im {nextMonth} gesperrt. Danach kannst du wieder mitspielen.
         </p>
       </Card>
     );

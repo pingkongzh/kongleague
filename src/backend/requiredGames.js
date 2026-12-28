@@ -6,7 +6,8 @@ import { rankLeague } from '../rules/ranking';
  * angemeldet ist, fehlt hier, denn für diese Leute hat es keine Folgen (wie beim Monatswechsel).
  * @param running  { leagues: [{ id, playerIds }], matches }, siehe loadRunningMonth
  * @returns {{ player: object, played: number, missing: number, opponents: string[] }[]}
- *          opponents sind die Nicknames der Leute, gegen die das Spiel noch offen ist
+ *          opponents sind die Nicknames der Leute, gegen die das Spiel noch offen ist. Nach mehr als einem Forfait
+ *          können es weniger sein als missing, dann sind die Pflichtspiele nicht mehr möglich.
  */
 export function openRequiredGames({ players, running }) {
   const byId = Object.fromEntries(players.map((p) => [p.id, p]));
@@ -29,6 +30,9 @@ export function openRequiredGames({ players, running }) {
         a.played - b.played || b.missing - a.missing || a.player.nickname.localeCompare(b.player.nickname, 'de'),
     );
 }
+
+/** Reichen die offenen Spiele nicht mehr für die Pflichtspiele? */
+export const outOfReach = ({ missing, opponents }) => missing > opponents.length;
 
 /**
  * Von einem Admin für den kommenden Monat gesperrt: spielt den laufenden noch fertig. Wer gesperrt und in keiner Liga

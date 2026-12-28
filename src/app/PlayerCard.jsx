@@ -131,7 +131,7 @@ export function PlayerCard({ player, me, playersById, seasons, activeSeason, act
                   )}
                 </dl>
               )}
-              {stats.total > 0 ? (
+              {stats.recent.length > 0 ? (
                 <RecentGames games={stats.recent} playersById={playersById} onSelectPlayer={onSelectPlayer} />
               ) : (
                 <p className="pb-2 text-center text-xs text-[#8E95A2]">Noch keine Liga-Spiele</p>
@@ -200,6 +200,7 @@ export function duelText({ viewerWins, viewerLosses }, name) {
 export function ourMatchText(match, viewerId) {
   if (match.score1 === null) return match.status === 'locked' ? 'nicht gespielt' : 'noch offen';
   const [own, other] = match.player1Id === viewerId ? [match.score1, match.score2] : [match.score2, match.score1];
-  if (match.status === 'disputed') return `${own}:${other}, angefochten`;
+  if (match.forfeitBy) return `${own}:${other}, Forfait`;
+  if (match.status === 'disputed') return `${own}:${other}, ein Admin entscheidet`;
   return `${own}:${other} ${own > other ? 'gewonnen' : 'verloren'}`;
 }

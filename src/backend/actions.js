@@ -11,7 +11,7 @@ function unwrap({ data, error }) {
   return data;
 }
 
-/** Resultat eintragen oder innerhalb der Korrekturfrist korrigieren (prüft die Datenbank). */
+/** Resultat eintragen, ändern oder als Gegenüber ein anderes eintragen (prüft die Datenbank). */
 export async function submitResult(matchId, score1, score2) {
   return unwrap(await supabase.rpc('submit_result', { p_match_id: matchId, p_score1: score1, p_score2: score2 }));
 }
@@ -33,7 +33,24 @@ export async function adminUpdateProfile(profileId, fields) {
   return unwrap(await supabase.from('profiles').update(fields).eq('id', profileId).select().single());
 }
 
-/** Resultat anfechten (nur der Gegner, innerhalb der Korrekturfrist). */
+/** Resultat bestätigen. Das gesehene Resultat kommt mit, falls es inzwischen geändert wurde. */
+export async function confirmResult(match) {
+  return unwrap(
+    await supabase.rpc('confirm_result', { p_match_id: match.id, p_score1: match.score1, p_score2: match.score2 }),
+  );
+}
+
+/** Selbst Forfait geben, oder als Admin für `playerId` eintragen. */
+export async function giveForfeit(matchId, playerId = null) {
+  return unwrap(await supabase.rpc('give_forfeit', { p_match_id: matchId, p_player_id: playerId }));
+}
+
+/** Eigenes Forfait zurücknehmen, die Partie ist dann wieder offen. */
+export async function revokeForfeit(matchId) {
+  return unwrap(await supabase.rpc('revoke_forfeit', { p_match_id: matchId }));
+}
+
+/** Nicht einig: Ein Admin entscheidet (nur das Gegenüber, innerhalb der Antwortfrist). */
 export async function disputeResult(matchId) {
   return unwrap(await supabase.rpc('dispute_result', { p_match_id: matchId }));
 }

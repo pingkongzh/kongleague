@@ -23,6 +23,7 @@ export function leagueTotals({ players, activeSeason, running, now = new Date() 
  * @param running  siehe loadRunningMonth
  * @returns null, wenn es nichts zu zeigen gibt (vor dem Start, vor dem 20., Pause, keine Liga), sonst
  *   { final, banned: true } wenn die Pflichtspiele nach der Resultatsperre fehlen, oder
+ *   { …, outOfReach: true } wenn sie schon vorher nicht mehr möglich sind (mehr als ein Forfait), oder
  *   { final, tier, leagueCount, change, mates, missing, days, hours } mit change 'up' | 'down' | 'stay' | 'back' | 'new'
  *   und der Zeit bis zum neuen Monat (siehe timeUntil)
  */
@@ -39,6 +40,7 @@ export function ownOutlook({ players, meId, activeSeason, running, now = new Dat
 
   let change = running.history.some((h) => h.profileId === meId) ? 'back' : 'new';
   let missing = 0;
+  let outOfReach = false;
   if (current !== -1) {
     // Verglichen wird die Liga selbst: Auch wer nur nachrückt oder verschoben wird, wechselt die Liga
     if (next === current) change = 'stay';
@@ -46,6 +48,8 @@ export function ownOutlook({ players, meId, activeSeason, running, now = new Dat
     const league = running.leagues[current];
     const row = rankLeague(league.playerIds, running.matches, { seed: league.id }).find((r) => r.playerId === meId);
     missing = Math.max(0, row.requiredGames - row.played);
+    const open = running.matches.filter((m) => m.score1 === null && [m.player1Id, m.player2Id].includes(meId)).length;
+    outOfReach = missing > open;
   }
   const byId = Object.fromEntries(players.map((p) => [p.id, p]));
   return {
@@ -55,6 +59,7 @@ export function ownOutlook({ players, meId, activeSeason, running, now = new Dat
     change,
     mates: preview.leagues[next].filter((id) => id !== meId).map((id) => byId[id]),
     missing,
+    outOfReach,
     ...timeUntil(preview.month, now),
   };
 }

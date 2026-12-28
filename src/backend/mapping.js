@@ -43,6 +43,11 @@ export function toMatch(row) {
     enteredAt: row.entered_at,
     correctionUntil: row.correction_until,
     disputedBy: row.disputed_by,
+    confirmedAt: row.confirmed_at ?? null,
+    // Resultat, mit dem das Gegenüber nicht einverstanden war
+    previousScore1: row.previous_score1 ?? null,
+    previousScore2: row.previous_score2 ?? null,
+    forfeitBy: row.forfeit_by ?? null,
   };
 }
 

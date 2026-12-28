@@ -30,6 +30,16 @@ describe('Resultat eintragen', () => {
     expect(html).toContain('Resultat speichern');
   });
 
+  it('bietet Forfait nur Admins an', () => {
+    expect(render(open, { requireChoice: true })).not.toContain('Forfait');
+    expect(render(open, { requireChoice: true, allowForfeit: true })).toContain('Forfait');
+  });
+
+  it('eigenes Forfait steht klein darunter, nur wenn es erlaubt ist', () => {
+    expect(render(open, { requireChoice: true, onForfeit: () => {} })).toContain('Forfait geben');
+    expect(render(open, { requireChoice: true })).not.toContain('Forfait geben');
+  });
+
   it('lässt die alte Version unverändert', () => {
     expect(render(open)).toMatch(/Malin<\/span><span>🏆/);
   });
