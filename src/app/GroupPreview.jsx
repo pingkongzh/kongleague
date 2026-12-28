@@ -141,7 +141,7 @@ function PreviewContent({ players, activeSeason, onSelectMember }) {
               onSelect={onSelectMember}
             />
           )}
-          <Names title="Pausiert" className="text-[#BFD7F2]" players={preview.paused} onSelect={onSelectMember} />
+          <Names title="Pausiert" className="text-[#C9CDD3]" players={preview.paused} onSelect={onSelectMember} />
         </>
       )}
     </div>

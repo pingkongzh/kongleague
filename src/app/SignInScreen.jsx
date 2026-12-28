@@ -30,7 +30,7 @@ function LoginForm({ notice }) {
       setMessage(
         error.attemptsLeft
           ? `${error.message}. Noch ${error.attemptsLeft} Versuch${error.attemptsLeft === 1 ? '' : 'e'}.`
-          : error.message
+          : error.message,
       );
       setPin('');
     } finally {
@@ -65,9 +65,7 @@ function LoginForm({ notice }) {
       <Button type="submit" className="w-full" disabled={busy || pin.length !== 6 || !phone}>
         {busy ? 'Anmelden …' : 'Anmelden'}
       </Button>
-      <p className="text-center text-[11px] text-[#8E95A2]">
-        PIN vergessen? Ein Club-Admin setzt dir einen neuen.
-      </p>
+      <p className="text-center text-[11px] text-[#8E95A2]">PIN vergessen? Ein Club-Admin setzt dir einen neuen.</p>
     </form>
   );
 }
@@ -197,11 +195,7 @@ function RegisterForm() {
       <NewPinInput id="reg-pin" value={form.pin} onChange={set('pin')} />
 
       {error.message && <Notice tone="error">{error.message}</Notice>}
-      <Button
-        type="submit"
-        className="w-full"
-        disabled={busy || !phoneValid || form.pin.length !== 6}
-      >
+      <Button type="submit" className="w-full" disabled={busy || !phoneValid || form.pin.length !== 6}>
         {busy ? 'Registrieren …' : 'Registrieren'}
       </Button>
       <p className="text-center text-[11px] leading-normal text-[#8E95A2]">
@@ -273,9 +267,8 @@ export function SignInScreen() {
           <ChevronLeft className="h-5 w-5" />
         </button>
         <PingkongLogo className="h-12 w-12 text-[#F4ECC2]" />
-        <div>
-          <div className="text-lg font-black tracking-[0.14em] text-[#F4ECC2] uppercase">PINGKONG</div>
-          <div className="text-xs font-bold tracking-[0.16em] text-[#DE754B] uppercase">LEAGUE</div>
+        <div className="text-lg font-black tracking-[0.14em] text-[#F4ECC2]">
+          KONG<span className="text-[#DE754B]">LEAGUE</span>
         </div>
       </div>
 

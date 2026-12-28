@@ -1,20 +1,19 @@
 import { callFunction, supabase } from './client';
+import { errorText } from './errors';
 
 function unwrap({ data, error }) {
   if (error) {
     if (error.code === '23505' && /nickname/.test(error.message)) {
       throw new Error('Dieser Nickname ist bereits vergeben');
     }
-    throw new Error(error.message);
+    throw new Error(errorText(error));
   }
   return data;
 }
 
 /** Resultat eintragen oder innerhalb der Korrekturfrist korrigieren (prüft die Datenbank). */
 export async function submitResult(matchId, score1, score2) {
-  return unwrap(
-    await supabase.rpc('submit_result', { p_match_id: matchId, p_score1: score1, p_score2: score2 })
-  );
+  return unwrap(await supabase.rpc('submit_result', { p_match_id: matchId, p_score1: score1, p_score2: score2 }));
 }
 
 /** Teilnahme am Folgemonat: 'active' (anmelden, auch nach einer Sperre) oder 'paused' (abmelden). */
@@ -25,7 +24,7 @@ export async function setParticipation(userId, status) {
 /** Eigenen Nickname ändern. Level und Nummer ändert nur ein Admin (prüft die Datenbank). */
 export async function updateOwnProfile(userId, { displayName }) {
   return unwrap(
-    await supabase.from('profiles').update({ display_name: displayName }).eq('id', userId).select().single()
+    await supabase.from('profiles').update({ display_name: displayName }).eq('id', userId).select().single(),
   );
 }
 

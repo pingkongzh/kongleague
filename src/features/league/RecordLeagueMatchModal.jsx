@@ -11,6 +11,9 @@ export function RecordLeagueMatchModal({
   // Optional (neue App): bei neuen Resultaten nichts vorauswählen, damit niemand aus Versehen speichert;
   // die Auswahl ist im Orange der App statt grün mit Pokal
   requireChoice = false,
+  // Optional (neue App): läuft das Speichern gerade, und was schiefging
+  busy = false,
+  error = '',
 }) {
   const startEmpty = requireChoice && match.score1 === null;
   const initialWinner = match.score1 !== null && match.score2 !== null && match.score2 > match.score1 ? 'p2' : 'p1';
@@ -46,7 +49,7 @@ export function RecordLeagueMatchModal({
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!complete) return;
+    if (!complete || busy) return;
     const [winSets, loseSets] = scorePreset.split(':').map(Number);
     const finalScore1 = winnerSide === 'p1' ? winSets : loseSets;
     const finalScore2 = winnerSide === 'p1' ? loseSets : winSets;
@@ -125,12 +128,21 @@ export function RecordLeagueMatchModal({
           </div>
         </div>
 
+        {error && (
+          <p
+            role="alert"
+            className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200"
+          >
+            {error}
+          </p>
+        )}
+
         <button
           type="submit"
-          disabled={!complete}
+          disabled={!complete || busy}
           className="w-full rounded-xl bg-[#DE754B] py-2.5 text-xs font-black text-[#060708] disabled:cursor-not-allowed disabled:bg-[#252830] disabled:text-[#9CA3AF]"
         >
-          {texts.save}
+          {busy ? 'Speichern …' : texts.save}
         </button>
       </form>
     </div>

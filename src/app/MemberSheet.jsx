@@ -178,7 +178,7 @@ export function MemberSheet({ player, status, lastOnline, isMe, onClose, onChang
                 </span>
                 <WhatsAppActionButton
                   phone={player.phone}
-                  message={`Hoi ${name}, dein temporärer PIN für die PINGKONG LEAGUE ist ${tempPin}. Beim Anmelden wählst du gleich einen neuen.`}
+                  message={`Hoi ${name}, dein temporärer PIN für die KONGLeague ist ${tempPin}. Beim Anmelden wählst du gleich einen neuen.`}
                   label="Senden"
                   tone="orange"
                 />

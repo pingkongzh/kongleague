@@ -257,7 +257,7 @@ export function RulesModal({ onClose }) {
           <div className="flex items-center gap-2">
             <div className="h-2 w-2 rounded-full bg-[#DE754B]" />
             <span className="text-xs font-extrabold tracking-[0.14em] whitespace-nowrap text-[#F4ECC2] max-[359px]:tracking-normal">
-              PINGKONG LEAGUE
+              KONG<span className="text-[#DE754B]">LEAGUE</span>
             </span>
           </div>
           <div className="flex items-center gap-2">
@@ -426,9 +426,7 @@ export function RulesModal({ onClose }) {
               {t(
                 'In der Tabelle steht neben jedem Spieler, wie viele Spiele er von den möglichen gespielt hat.',
                 'The standings show how many of their possible matches each person has played.',
-              )}{' '}
-              <span className="font-bold text-[#DE754B]">Orange</span>{' '}
-              {t('heisst: Die Pflichtspiele fehlen noch.', 'means that mandatory matches are still missing.')}
+              )}
             </p>
           </Section>
 
@@ -495,7 +493,7 @@ export function RulesModal({ onClose }) {
             </div>
             <div className="flex flex-col gap-2.5">
               <div className="flex items-start gap-3">
-                <Tag className="min-w-16 flex-none bg-[#1E2A3A] text-center text-[#BFD7F2]">
+                <Tag className="min-w-16 flex-none bg-[#2B2F37] text-center text-[#C9CDD3]">
                   {t('Pausiert', 'Paused')}
                 </Tag>
                 <span className="text-sm leading-normal text-[#E5E7EB]">

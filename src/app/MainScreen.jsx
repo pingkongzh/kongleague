@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { disputeResult, submitResult } from '../backend/actions';
 import { matchState } from '../backend/matchState';
 import { monthPhase } from '../rules/deadlines';
@@ -180,7 +180,9 @@ export function MainScreen({ data }) {
   const [tab, setTab] = useState('matches');
   const [view, setView] = useState('table'); // im Tab „Tabelle“: 'table' oder 'results'
   const [seen, setSeen] = useState(readSeen); // letzter Blick auf die Resultate
-  const [recording, setRecording] = useState(null);
+  const [recording, setRecordingState] = useState(null);
+  const [saving, setSaving] = useState({ busy: false, error: '' });
+  const openMatch = useRef(null); // Partie im offenen Resultatfenster
   const [memberId, setMemberId] = useState(null);
   const [showProfile, setShowProfile] = useState(false);
   const [showInfo, setShowInfo] = useState(false);
@@ -196,6 +198,12 @@ export function MainScreen({ data }) {
     const t = setTimeout(() => setToast({ tone: '', text: '' }), 4000);
     return () => clearTimeout(t);
   }, [toast]);
+
+  const setRecording = (match) => {
+    openMatch.current = match?.id ?? null;
+    setSaving({ busy: false, error: '' });
+    setRecordingState(match);
+  };
 
   const isAdmin = me.role === 'admin';
   const nextMonth = nextMonthName(activeSeason);
@@ -232,13 +240,18 @@ export function MainScreen({ data }) {
   };
 
   const saveResult = async (matchId, score1, score2) => {
+    setSaving({ busy: true, error: '' });
+    // Wurde das Fenster inzwischen geschlossen, soll die Antwort kein anderes schliessen oder ändern
+    const stillOpen = () => openMatch.current === matchId;
     try {
       await submitResult(matchId, score1, score2);
-      setRecording(null);
+      if (stillOpen()) setRecording(null);
       setToast({ tone: 'success', text: 'Resultat gespeichert' });
       reload();
     } catch (error) {
-      setToast({ tone: 'error', text: error.message });
+      const text = `Nicht gespeichert: ${error.message}`;
+      if (stillOpen()) setSaving({ busy: false, error: text });
+      else setToast({ tone: 'error', text });
     }
   };
 
@@ -290,7 +303,13 @@ export function MainScreen({ data }) {
       </header>
 
       <main className={`mx-auto max-w-2xl px-4 pt-4 ${tab === 'matches' ? 'space-y-5' : 'space-y-4'}`}>
-        {data.error && <Notice tone="error">Daten konnten nicht geladen werden: {data.error}</Notice>}
+        {data.error && (
+          <Notice tone="error">
+            {data.offline
+              ? 'Keine Verbindung. Du siehst den letzten Stand.'
+              : `Daten konnten nicht geladen werden: ${data.error}`}
+          </Notice>
+        )}
 
         <div className="flex gap-1 rounded-xl bg-[#14161A] p-1 ring-1 ring-[#DE754B]/25">
           {tabs.map((t) => (
@@ -446,7 +465,8 @@ export function MainScreen({ data }) {
 
       {toast.text && (
         <div className="fixed inset-x-0 bottom-4 z-50 flex justify-center px-4">
-          <div className="max-w-md">
+          {/* Deckender Grund, sonst scheint der Text dahinter durch */}
+          <div className="max-w-md rounded-xl bg-[#181A1E] shadow-2xl">
             <Notice tone={toast.tone}>{toast.text}</Notice>
           </div>
         </div>
@@ -459,6 +479,8 @@ export function MainScreen({ data }) {
           player2={playersById[recording.player2Id]}
           onSave={saveResult}
           requireChoice
+          busy={saving.busy}
+          error={saving.error}
           onClose={() => setRecording(null)}
         />
       )}
