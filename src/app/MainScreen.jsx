@@ -303,7 +303,7 @@ export function MainScreen({ data }) {
         </div>
       </header>
 
-      <main className="mx-auto max-w-2xl space-y-4 px-4 pt-4">
+      <main className={`mx-auto max-w-2xl px-4 pt-4 ${tab === 'matches' ? 'space-y-5' : 'space-y-4'}`}>
         {data.error && <Notice tone="error">Daten konnten nicht geladen werden: {data.error}</Notice>}
 
         <div className="flex gap-1 rounded-xl bg-[#14161A] p-1 ring-1 ring-[#DE754B]/25">

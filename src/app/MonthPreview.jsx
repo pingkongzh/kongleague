@@ -22,7 +22,7 @@ function countText({ total, sameLevel }) {
 /** Zeile mit rundem Symbol, einer fetten und einer grauen Zeile. */
 function InfoRow({ icon, title, detail, className = '' }) {
   return (
-    <div className={`flex items-center gap-3 py-3 ${className}`}>
+    <div className={`flex items-center gap-3 py-4 ${className}`}>
       <span
         aria-hidden="true"
         className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-[#DE754B] text-sm font-black text-[#DE754B]"
@@ -30,8 +30,8 @@ function InfoRow({ icon, title, detail, className = '' }) {
         {icon}
       </span>
       <span className="min-w-0 flex-1">
-        <b className="block text-sm text-[#F3F4F6]">{title}</b>
-        <span className="block text-xs text-[#9CA3AF]">{detail}</span>
+        <b className="block text-base text-[#F3F4F6]">{title}</b>
+        <span className="mt-0.5 block text-[13px] text-[#9CA3AF]">{detail}</span>
       </span>
     </div>
   );
@@ -261,11 +261,11 @@ export function NextMonthCard({ greeting, me, preview, phase, nextMonth, games, 
   });
   if (!greeting && !st) return null;
   return (
-    <div className="rounded-2xl border border-[#24272D] bg-[#181A1E] px-4">
+    <div className="rounded-3xl border border-[#24272D] bg-[#181A1E] px-4">
       {greeting && (
-        <div className="space-y-1.5 pt-4 pb-3">
-          <div className="text-xs font-black tracking-wide text-[#DE754B] uppercase">{greeting.title}</div>
-          <p className="text-sm text-[#E5E7EB]">{greeting.text}</p>
+        <div className="space-y-2 pt-5 pb-4">
+          <div className="text-sm font-black tracking-wide text-[#DE754B] uppercase">{greeting.title}</div>
+          <p className="text-base text-[#E5E7EB]">{greeting.text}</p>
         </div>
       )}
       {games && (
@@ -278,7 +278,7 @@ export function NextMonthCard({ greeting, me, preview, phase, nextMonth, games, 
         <button
           type="button"
           onClick={onOpen}
-          className={`flex w-full items-center gap-3 py-3 text-left ${greeting || games ? 'border-t border-[#24272D]' : ''}`}
+          className={`flex w-full items-center gap-3 py-4 text-left ${greeting || games ? 'border-t border-[#24272D]' : ''}`}
         >
           <span
             aria-hidden="true"
@@ -296,14 +296,14 @@ export function NextMonthCard({ greeting, me, preview, phase, nextMonth, games, 
           </span>
           <span className="min-w-0 flex-1">
             <span className="flex items-baseline justify-between gap-2">
-              <b className="text-sm text-[#F3F4F6]">{st.title}</b>
+              <b className="text-base text-[#F3F4F6]">{st.title}</b>
               <span className="shrink-0 text-xs font-extrabold whitespace-nowrap text-[#DE754B]">
                 {st.action === 'Ansehen' ? <span className="sr-only">Ansehen</span> : st.action}{' '}
                 <span aria-hidden="true">→</span>
               </span>
             </span>
-            {st.detail && <span className="block text-xs text-[#9CA3AF]">{st.detail}</span>}
-            {st.note && <span className="block text-xs text-[#9CA3AF]">{st.note}</span>}
+            {st.detail && <span className="block text-sm text-[#9CA3AF]">{st.detail}</span>}
+            {st.note && <span className="block text-sm text-[#9CA3AF]">{st.note}</span>}
           </span>
         </button>
       )}

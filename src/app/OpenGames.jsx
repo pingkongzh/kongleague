@@ -18,10 +18,10 @@ export function OpenGames({ season, me, playersById, describeMatch, canArrange, 
   );
   const month = monthName(season.month);
   return (
-    <section className="space-y-3">
+    <section className="space-y-4">
       <div className="flex items-baseline justify-between gap-3 px-0.5 pt-1.5">
-        <h2 className="text-lg leading-6 font-bold text-[#F3F4F6]">Deine Spiele</h2>
-        <span className="shrink-0 text-[13px] text-[#8E95A2]">{league?.name}</span>
+        <h2 className="text-2xl leading-8 font-bold text-[#F3F4F6]">Deine Spiele</h2>
+        <span className="shrink-0 text-base text-[#8E95A2]">{league?.name}</span>
       </div>
       {open.map((m) => {
         const opponent = playersById[m.player1Id === me.id ? m.player2Id : m.player1Id];
@@ -29,7 +29,7 @@ export function OpenGames({ season, me, playersById, describeMatch, canArrange, 
         return (
           <div
             key={m.id}
-            className="flex min-h-17 items-center gap-2.5 rounded-2xl border border-[#24272D] bg-[#181A1E] px-3.5 py-2"
+            className="flex min-h-24 items-center gap-2.5 rounded-3xl border border-[#24272D] bg-[#181A1E] px-4 py-4"
           >
             <button
               type="button"
@@ -37,14 +37,14 @@ export function OpenGames({ season, me, playersById, describeMatch, canArrange, 
               onClick={() => onSelectMember(opponent.id)}
               className="flex min-w-0 flex-1 items-center gap-3 text-left"
             >
-              <PlayerAvatar player={opponent} sizeClass="h-11 w-11 text-sm" />
+              <PlayerAvatar player={opponent} sizeClass="h-14 w-14 text-lg max-[359px]:h-11 max-[359px]:w-11" />
               <span className="min-w-0">
                 <span
-                  className={`line-clamp-2 text-base leading-5 font-semibold break-words text-[#F3F4F6] ${opponent ? nameLink : ''}`}
+                  className={`line-clamp-2 text-[17px] leading-6 font-semibold break-words text-[#F3F4F6] ${opponent ? nameLink : ''}`}
                 >
                   {opponent?.nickname || 'Ehemaliges Mitglied'}
                 </span>
-                <span className="block text-xs text-[#8E95A2]">{opponent?.sttClass}</span>
+                <span className="mt-0.5 block text-sm text-[#8E95A2]">{opponent?.sttClass}</span>
               </span>
             </button>
             {canArrange && opponent && (
@@ -56,21 +56,21 @@ export function OpenGames({ season, me, playersById, describeMatch, canArrange, 
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`WhatsApp an ${opponent.nickname}`}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#252830] text-[#DE754B] transition hover:bg-[#2F333C]"
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#252830] text-[#DE754B] transition hover:bg-[#2F333C]"
               >
-                <WhatsAppIcon className="h-5 w-5" />
+                <WhatsAppIcon className="h-6 w-6" />
               </a>
             )}
             {st.canRecord ? (
               <button
                 type="button"
                 onClick={() => onRecord(m)}
-                className="h-10 shrink-0 rounded-lg bg-[#252830] px-3.5 text-xs font-black text-[#F4ECC2] transition hover:bg-[#2F333C]"
+                className="h-12 shrink-0 rounded-xl bg-[#252830] px-3 text-sm font-black text-[#F4ECC2] transition hover:bg-[#2F333C]"
               >
                 {st.recordLabel}
               </button>
             ) : (
-              <span className="shrink-0 text-xs text-[#8E95A2]">{st.label}</span>
+              <span className="shrink-0 text-sm text-[#8E95A2]">{st.label}</span>
             )}
           </div>
         );

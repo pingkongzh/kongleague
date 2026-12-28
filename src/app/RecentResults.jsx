@@ -76,16 +76,16 @@ function OwnRow({ match: m, me, playersById, onSelectMember, children }) {
   return (
     <div className="flex items-center gap-3">
       <div className="min-w-0 flex-1">
-        <div className="flex text-sm">
+        <div className="flex pt-1.5 text-base">
           <Name player={playersById[isFirst ? m.player2Id : m.player1Id]} onSelect={onSelectMember} />
         </div>
-        <div className="pb-2.5 text-[11px] leading-4 text-[#8E95A2]">
+        <div className="pb-4 text-xs leading-5 text-[#8E95A2]">
           {[won ? 'Gewonnen' : 'Verloren', timeAgo(m.enteredAt)].filter(Boolean).join(' · ')}
         </div>
       </div>
       {children}
       <span
-        className={`shrink-0 text-sm font-bold whitespace-nowrap tabular-nums ${won ? 'text-[#F4ECC2]' : 'text-[#9CA3AF]'}`}
+        className={`shrink-0 text-xl font-bold whitespace-nowrap tabular-nums ${won ? 'text-[#F4ECC2]' : 'text-[#9CA3AF]'}`}
       >
         {mine} : {theirs}
       </span>
@@ -104,7 +104,7 @@ function RowButton({ onClick, children }) {
     <button
       type="button"
       onClick={onClick}
-      className="shrink-0 rounded-lg bg-[#252830] px-3 py-2 text-[11px] leading-none font-black text-[#D1D5DB]"
+      className="shrink-0 rounded-xl bg-[#252830] px-3 py-2.5 text-xs leading-none font-black text-[#D1D5DB]"
     >
       {children}
     </button>
@@ -126,7 +126,7 @@ export function OwnResults({ season, me, playersById, describeMatch, onRecord, o
   const mine = recentResults(season).filter((m) => m.player1Id === me.id || m.player2Id === me.id);
   if (mine.length === 0) return null;
   return (
-    <div className={boxClass}>
+    <div className="divide-y divide-[#22252B] rounded-3xl border border-[#24272D] bg-[#181A1E] px-4">
       {mine.map((m) => {
         const st = describeMatch(m);
         const note = adminNote(m, st);
@@ -138,13 +138,13 @@ export function OwnResults({ season, me, playersById, describeMatch, onRecord, o
             </OwnRow>
             {note && (
               <p
-                className={`-mt-1 pb-2.5 text-[11px] leading-4 ${m.status === 'disputed' ? 'text-[#DE754B]' : 'text-[#C9CDD3]'}`}
+                className={`-mt-2 pb-4 text-xs leading-5 ${m.status === 'disputed' ? 'text-[#DE754B]' : 'text-[#C9CDD3]'}`}
               >
                 {note}
               </p>
             )}
             {st.canDispute && (
-              <div className="flex justify-end gap-2 pb-2.5">
+              <div className="flex justify-end gap-2 pb-4">
                 <RowButton onClick={() => onDispute(m)}>Anfechten</RowButton>
                 {record}
               </div>
