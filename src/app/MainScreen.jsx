@@ -10,7 +10,7 @@ import { PlayerAvatar } from '../components/PlayerAvatar';
 import { PlayerCard } from './PlayerCard';
 import { OpenGames } from './OpenGames';
 import { OwnResults } from './RecentResults';
-import { NewDot, ResultsTab, ResultsRow, newResults, readSeen } from './ResultsTab';
+import { NewDot, ResultsTab, ResultsRow, ResultsTeaser, newResults, readSeen } from './ResultsTab';
 import { RulesModal } from './RulesModal';
 import { StandingsTab } from './StandingsTab';
 import { RecordLeagueMatchModal } from '../features/league/RecordLeagueMatchModal';
@@ -218,7 +218,8 @@ export function MainScreen({ data }) {
   const nextMonth = nextMonthName(activeSeason);
   const newTier = newLeagueTier(season, me.id);
   const phase = activeSeason ? monthPhase(new Date(), activeSeason.deadlines) : 'open';
-  const newCount = season ? newResults(season, me, seen).length : 0;
+  const fresh = season ? newResults(season, me, seen) : [];
+  const newCount = fresh.length;
   const tabs = [
     { id: 'matches', label: 'Meine Spiele' },
     { id: 'standings', label: 'Tabelle' },
@@ -362,6 +363,17 @@ export function MainScreen({ data }) {
               onSelectMember={setMemberId}
             />
           </OpenGames>
+        )}
+        {tab === 'matches' && (
+          <ResultsTeaser
+            results={fresh}
+            playersById={playersById}
+            onOpen={() => {
+              setTab('standings');
+              setView('results');
+              window.scrollTo(0, 0);
+            }}
+          />
         )}
         {tab === 'matches' && gamesFirst && nextMonthCard}
         {tab === 'standings' && view === 'table' && (!season || season.leagues.length > 0) && (

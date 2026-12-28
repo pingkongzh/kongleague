@@ -89,17 +89,15 @@ function Highlight({ kind, match: m, leagueName, playersById, onSelectMember }) 
   );
 }
 
-function Dot({ className = '' }) {
-  return (
-    <span aria-hidden="true" className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-[#DE754B] ${className}`} />
-  );
+function Dot({ className = 'h-1.5 w-1.5' }) {
+  return <span aria-hidden="true" className={`inline-block shrink-0 rounded-full bg-[#DE754B] ${className}`} />;
 }
 
 /** Oranger Punkt für Neues, mit Text für Vorleseprogramme. */
-export function NewDot({ className, label = 'neue Resultate' }) {
+export function NewDot({ className = '', label = 'neue Resultate' }) {
   return (
     <>
-      <Dot className={className} />
+      <Dot className={`h-1.5 w-1.5 ${className}`} />
       <span className="sr-only"> {label} </span>
     </>
   );
@@ -118,6 +116,34 @@ export function ResultsRow({ newCount, onOpen }) {
       {newCount > 0 && <Dot />}
       <span className="flex-1">{newCount > 0 ? newText(newCount) : 'Alle Resultate'}</span>
       <span aria-hidden="true" className="text-[#DE754B]">
+        →
+      </span>
+    </button>
+  );
+}
+
+/** Teaser in „Meine Spiele“, nur wenn es Neues gibt: wie viele Resultate und darunter das neuste. */
+export function ResultsTeaser({ results, playersById, onOpen }) {
+  if (results.length === 0) return null;
+  const [m] = results;
+  const [winner, loser] = m.score1 > m.score2 ? [m.player1Id, m.player2Id] : [m.player2Id, m.player1Id];
+  const name = (id) => playersById[id]?.nickname || 'Ehemaliges Mitglied';
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="flex w-full items-center gap-3 rounded-3xl border border-[#24272D] bg-[#181A1E] px-4 py-4 text-left transition hover:bg-[#1D2025]"
+    >
+      <span className="flex w-7 shrink-0 justify-center">
+        <Dot className="h-2 w-2" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <b className="block text-base text-[#F3F4F6]">{newText(results.length)}</b>
+        <span className="mt-0.5 block truncate text-sm text-[#9CA3AF]">
+          {name(winner)} gewinnt gegen {name(loser)}
+        </span>
+      </span>
+      <span aria-hidden="true" className="text-xs font-extrabold text-[#DE754B]">
         →
       </span>
     </button>

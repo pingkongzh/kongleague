@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { ResultsRow, ResultsTab, highlightKind, highlights, newResults } from './ResultsTab.jsx';
+import { ResultsRow, ResultsTab, ResultsTeaser, highlightKind, highlights, newResults } from './ResultsTab.jsx';
 
 const players = {
   a: { id: 'a', nickname: 'Mika', sttClass: 'D1' },
@@ -53,6 +53,16 @@ describe('Neue Resultate', () => {
   ])('Zeile bei %i neuen', (newCount, text) =>
     expect(renderToStaticMarkup(createElement(ResultsRow, { newCount }))).toContain(text),
   );
+});
+
+describe('Teaser in „Meine Spiele“', () => {
+  const teaser = (results) =>
+    renderToStaticMarkup(createElement(ResultsTeaser, { results, playersById: players })).replace(/<[^>]*>/g, '');
+  it('ohne Neues steht nichts da', () => expect(teaser([])).toBe(''));
+  it('Anzahl und das neuste, wer gewonnen hat zuerst', () =>
+    expect(teaser([match('x', '14', ['a', 'b'], 1, 3), match('y', '13', ['a', 'c'])])).toBe(
+      '2 neue ResultateNoa gewinnt gegen Mika→',
+    ));
 });
 
 describe('Höhepunkte', () => {
