@@ -267,9 +267,11 @@ export function MainScreen({ data }) {
           <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
             <PingkongLogo className="h-8 w-8 shrink-0 text-[#F4ECC2] sm:h-9 sm:w-9" />
             <div>
-              <div className="text-sm font-black tracking-[0.14em] text-[#F4ECC2] uppercase">PINGKONG</div>
+              <div className="text-sm font-black tracking-[0.14em] text-[#F4ECC2] uppercase">
+                KONG<span className="text-[#DE754B]">LEAGUE</span>
+              </div>
               <div className="text-[10px] font-bold tracking-[0.05em] whitespace-nowrap sm:tracking-[0.12em] text-[#DE754B] uppercase">
-                LEAGUE{activeSeason ? ` · ${activeSeason.label}` : ''}
+                {activeSeason ? activeSeason.label : `Ab ${nextMonth} ${FIRST_MONTH.year}`}
               </div>
             </div>
           </div>
