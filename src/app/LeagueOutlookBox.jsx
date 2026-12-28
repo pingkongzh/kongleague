@@ -16,8 +16,9 @@ function ClimbingKong({ days }) {
 
 /**
  * Z. B. „Deine Februar-Vorschau“: Liga und Countdown neben dem kletternden Kong, darunter die Spiele, die man hätte.
- * days: Tage bis zum neuen Monat (so hoch ist Kong), change: Auf- oder Abstieg, pill: Stand und Countdown,
- * children: Hinweise unter den Leuten, footer: Satz zuunterst.
+ * days: Tage bis zum neuen Monat (so hoch ist Kong), change: Auf- oder Abstieg, countdown: Zeit bis zum Start,
+ * final: steht die Einteilung fest? Sonst steht „Stand heute“ dabei,
+ * children: Hinweise unter den Leuten, footer: Satz zuunterst, falls es einen gibt.
  */
 export function LeagueOutlookBox({
   month,
@@ -26,7 +27,8 @@ export function LeagueOutlookBox({
   leagueCount,
   mates,
   change,
-  pill,
+  countdown,
+  final = false,
   footer,
   onSelectMember,
   children,
@@ -45,10 +47,12 @@ export function LeagueOutlookBox({
             Liga {tier}{' '}
             {leagueCount > 1 && <span className="text-[15px] font-bold text-[#8E95A2]">von {leagueCount}</span>}
           </span>
-          <span className="text-[13px] leading-tight font-bold text-[#8E95A2]">{games + 1}er-Gruppe</span>
+          <span className="text-[13px] leading-tight font-bold text-[#8E95A2]">
+            {games + 1}er-Gruppe{!final && ', Stand heute'}
+          </span>
           {change && <span className="text-[13px] leading-tight font-bold text-[#8E95A2]">{change}</span>}
-          <span className="mt-0.5 rounded-full bg-[#24272D] px-2.5 py-1 text-[11px] font-bold text-[#F4ECC2]">
-            {pill}
+          <span className="mt-1 rounded-full bg-[#24272D] px-3 py-1.5 text-sm leading-tight font-bold text-[#F4ECC2]">
+            {countdown}
           </span>
         </div>
       </div>
@@ -79,7 +83,7 @@ export function LeagueOutlookBox({
           ))}
         </div>
         {children}
-        <p className="pt-1 text-center text-[13px] font-semibold text-balance text-[#C9CCD3]">{footer}</p>
+        {footer && <p className="pt-1 text-center text-[13px] font-semibold text-balance text-[#C9CCD3]">{footer}</p>}
       </div>
     </section>
   );

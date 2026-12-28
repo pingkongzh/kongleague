@@ -53,9 +53,9 @@ describe('Monatsvorschau nach Niveau', () => {
     [person('Mika', 'C8'), person('Mika', 'C8', 'paused')].forEach((me) => {
       const html = render(me, [person('Noa', 'D2')], undefined, href);
       expect(html.split(`href="${href}"`)).toHaveLength(2);
-      expect(html.indexOf('Wer fehlt noch?')).toBeLessThan(html.indexOf('Auf deinem Niveau'));
+      expect(html.indexOf('Hol deinen Buddy im Februar hinzu!')).toBeLessThan(html.indexOf('Auf deinem Niveau'));
     });
-    expect(render(person('Mika', 'C8'), [person('Noa', 'D2')])).not.toContain('Wer fehlt noch?');
+    expect(render(person('Mika', 'C8'), [person('Noa', 'D2')])).not.toContain('Wer fehlt?');
   });
   it('angemeldet und allein: keine Frage', () => {
     expect(render(person('Mika', 'C8'), [])).toContain('Bisher bist nur du dabei.');

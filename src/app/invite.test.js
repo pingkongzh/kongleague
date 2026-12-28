@@ -5,12 +5,12 @@ import { inviteText } from './invite';
 const january = { deadlines: { ...monthDeadlines(2027, 1), rosterFreeze: zurichTime(2027, 1, 31, 22) } };
 
 describe('inviteText', () => {
-  it('nennt vor dem Start den Januar und den 31. Dezember', () => {
-    const text = inviteText({ season: null, nextMonth: 'Januar', now: zurichTime(2026, 12, 31, 23, 59) });
+  it('nennt vor dem Start den Januar und den 31. Dezember, 22:00', () => {
+    const text = inviteText({ season: null, nextMonth: 'Januar', now: zurichTime(2026, 12, 31, 21, 59) });
     expect(text).toBe(
       [
         'Hoi! Spiel doch im Januar auch mit in der KONGLeague 🏓',
-        'Alle Infos und Anmeldung bis 31. Dezember: https://app.pingkong.club',
+        'Alle Infos und Anmeldung bis 31. Dezember, 22:00: https://app.pingkong.club',
         'Club-Code vergessen? Frag mich 😉',
       ].join('\n\n'),
     );
@@ -29,7 +29,7 @@ describe('inviteText', () => {
 
   it('nennt nach dem Anmeldeschluss keinen Monat', () => {
     const closed = [
-      { season: null, nextMonth: 'Januar', now: zurichTime(2027, 1, 1) },
+      { season: null, nextMonth: 'Januar', now: zurichTime(2026, 12, 31, 22) },
       { season: january, nextMonth: 'Februar', now: zurichTime(2027, 1, 31, 22) },
     ];
     closed.forEach((state) => {

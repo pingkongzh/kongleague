@@ -42,6 +42,10 @@ describe('vor dem ersten Monat', () => {
     expect(beforeStartText({ nickname: 'X', status: 'paused' }, 'Januar').text).toBe(
       'Im Januar geht es los. Willst du mitspielen?',
     ));
+  it('wer pausiert, kann sich nach dem Anmeldeschluss erst für den Februar anmelden', () =>
+    expect(beforeStartText({ nickname: 'X', status: 'paused' }, 'Januar', undefined, true).text).toBe(
+      'Im Januar geht es los. Danach kannst du dich für den Februar anmelden.',
+    ));
   it('am 1. Januar 2027 vor dem Start heisst es noch Januar', () => {
     expect(nextMonthName(null, new Date(2026, 11, 22))).toBe('Januar');
     expect(nextMonthName(null, new Date(2027, 0, 1, 9))).toBe('Januar');

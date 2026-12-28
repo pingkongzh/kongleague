@@ -42,14 +42,14 @@ describe('groupMessage', () => {
     expect(label(season(2027, 12), 2027, 12, 31, 10)).toBe('Letzte Chance für Januar');
   });
 
-  it('ist vor dem ersten Monat nur am 31. Dezember da, bis Mitternacht', () => {
+  it('ist vor dem ersten Monat nur am 31. Dezember da, bis 22:00', () => {
     expect(label(null, 2026, 12, 30, 23, 59)).toBeNull();
     expect(label(null, 2026, 12, 31, 0)).toBe('Letzte Chance für Januar');
-    expect(label(null, 2026, 12, 31, 23, 59)).toBe('Letzte Chance für Januar');
+    expect(label(null, 2026, 12, 31, 21, 59)).toBe('Letzte Chance für Januar');
+    expect(label(null, 2026, 12, 31, 22)).toBeNull();
     expect(label(null, 2027, 1, 1, 0)).toBeNull();
     const { text } = groupMessage(null, zurichTime(2026, 12, 31, 10));
-    expect(text).toContain('Morgen startet die KONGLeague. Nur noch heute');
-    expect(text).not.toContain('22:00');
+    expect(text).toContain('Morgen startet die KONGLeague. Heute bis 22:00 kannst du');
   });
 
   it('meldet im ersten Monat den Start der Liga', () => {

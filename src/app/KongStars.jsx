@@ -20,19 +20,20 @@ const STARS = [
   { x: -120, y: 122, size: 3, seconds: 3.7, wide: true },
 ];
 
-// Kong auf dem Dach (200 × 108), neben Schallwellen und Schrift
+// Kong auf dem Dach (200 × 162), neben Schallwellen und Schrift
 const ROOF_STARS = [
-  { x: 24, y: 62, size: 10, seconds: 2.7 },
-  { x: 50, y: 94, size: 3, seconds: 3.4 },
-  { x: 32, y: 18, size: 3, seconds: 3 },
-  { x: 182, y: 40, size: 13, seconds: 2.5 },
-  { x: 168, y: 90, size: 10, seconds: 3.1 },
-  { x: 188, y: 72, size: 3, seconds: 3.6 },
-  { x: 176, y: 12, size: 3, seconds: 2.8 },
-  { x: -30, y: 84, size: 10, seconds: 3.2, wide: true },
-  { x: -64, y: 26, size: 3, seconds: 2.6, wide: true },
-  { x: -98, y: 60, size: 13, seconds: 2.9, wide: true },
-  { x: -140, y: 90, size: 3, seconds: 3.5, wide: true },
+  { x: 30, y: 58, size: 10, seconds: 2.7 },
+  { x: 52, y: 138, size: 3, seconds: 3.4 },
+  { x: 44, y: 34, size: 3, seconds: 3 },
+  { x: 183, y: 52, size: 13, seconds: 2.5 },
+  { x: 168, y: 128, size: 10, seconds: 3.1 },
+  { x: 188, y: 102, size: 3, seconds: 3.6 },
+  { x: 164, y: 22, size: 3, seconds: 2.8 },
+  { x: 184, y: 148, size: 3, seconds: 3.3 },
+  { x: -30, y: 118, size: 10, seconds: 3.2, wide: true },
+  { x: -64, y: 46, size: 3, seconds: 2.6, wide: true },
+  { x: -98, y: 88, size: 13, seconds: 2.9, wide: true },
+  { x: -140, y: 130, size: 3, seconds: 3.5, wide: true },
 ];
 
 /** Grosse Sterne haben vier Zacken, sonst sieht man das Funkeln auf dem Handy kaum. */

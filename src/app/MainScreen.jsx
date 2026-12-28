@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { confirmResult, disputeResult, giveForfeit, revokeForfeit, submitResult } from '../backend/actions';
 import { matchState } from '../backend/matchState';
-import { monthPhase } from '../rules/deadlines';
 import { requiredStatus } from '../backend/requiredStatus';
 import { backendConfig } from '../backend/config';
 import { PingkongLogo } from '../components/Logo';
@@ -21,7 +20,7 @@ import { ResultConfirm } from './ResultConfirm';
 import { useHoldUpdate } from './appUpdate';
 import { InstallHint } from './InstallHint';
 import { NewLeague } from './NewLeague';
-import { newLeagueTier } from '../backend/monthStart';
+import { newLeagueTier, signUpPhase } from '../backend/monthStart';
 import { MonthTab, monthName } from './MonthTab';
 import { NextMonthCard } from './MonthPreview';
 import { nextMonthPreview } from '../backend/nextMonthPreview';
@@ -93,11 +92,16 @@ function TooFewPlayers({ season }) {
 }
 
 /** Vor dem ersten Monat: Begrüssung, je nach Tab mit dem, was dort später steht. */
-export function beforeStartText(me, nextMonth, content = 'deine Spiele') {
+export function beforeStartText(me, nextMonth, content = 'deine Spiele', frozen = false) {
   const start = `Im ${nextMonth} geht es los.`;
   const paused = me.status === 'paused' || me.status === 'blocked';
   let next = ` Dann findest du hier ${content}.`;
-  if (content === 'deine Spiele' && me.status !== 'active') next = paused ? ' Willst du mitspielen?' : '';
+  if (content === 'deine Spiele' && me.status !== 'active') {
+    const question = frozen
+      ? ` Danach kannst du dich für den ${monthName(`${FIRST_MONTH.year}-${FIRST_MONTH.month}-01`, 1)} anmelden.`
+      : ' Willst du mitspielen?';
+    next = paused ? question : '';
+  }
   return { title: `Willkommen, ${me.nickname}!`, text: start + next };
 }
 
@@ -140,10 +144,11 @@ const isInLeague = (season, meId) => season.leagues.some((l) => l.playerIds.incl
 
 /** Text oben in „Meine Spiele“: Begrüssung; null, wenn man in einer Liga ist. */
 function greetingFor({ me, season, activeSeason, nextMonth, phase }) {
-  if (!season) return beforeStartText(me, nextMonth);
+  const frozen = phase === 'rosterFrozen' || phase === 'resultsLocked';
+  if (!season) return beforeStartText(me, nextMonth, undefined, frozen);
   if (season.id !== activeSeason?.id) return null;
   if (isInLeague(season, me.id)) return null;
-  return notInLeagueText(me, { season, nextMonth, frozen: phase === 'rosterFrozen' || phase === 'resultsLocked' });
+  return notInLeagueText(me, { season, nextMonth, frozen });
 }
 
 /** „45 Leute in 11 Ligen“, vor dem ersten Monat „45 Leute dabei“ (alle Angemeldeten). */
@@ -213,7 +218,7 @@ export function MainScreen({ data }) {
   const isAdmin = me.role === 'admin';
   const nextMonth = nextMonthName(activeSeason);
   const newTier = newLeagueTier(season, me.id);
-  const phase = activeSeason ? monthPhase(new Date(), activeSeason.deadlines) : 'open';
+  const phase = signUpPhase(activeSeason);
   const fresh = season ? newResults(season, me, seen) : [];
   const newCount = fresh.length;
   const tabs = [
@@ -373,7 +378,13 @@ export function MainScreen({ data }) {
           />
         )}
         {tab === 'matches' && <InstallHint />}
-        {tab === 'matches' && newTier && <NewLeague tier={newTier} month={monthName(season.month)} />}
+        {tab === 'matches' && newTier && (
+          <NewLeague
+            tier={newTier}
+            size={season.leagues.find((l) => l.tier === newTier).playerIds.length}
+            month={monthName(season.month)}
+          />
+        )}
         {tab === 'matches' && !gamesFirst && nextMonthCard}
 
         {SHOW_SEASON_PICKER && (tab === 'matches' || tab === 'standings') && (

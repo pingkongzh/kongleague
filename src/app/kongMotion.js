@@ -9,13 +9,16 @@ const clamp = (x) => Math.max(0, Math.min(1, x));
 const ease = (x) => (x < 0.5 ? 2 * x * x : 1 - (2 - 2 * x) ** 2 / 2);
 const REST_STEP = 0.9;
 
-export const CLIMB_SECONDS = 1.3;
-/** Kong klettert von etwas weiter unten bis zum Stand des Tages. days: Tage bis zum neuen Monat, t in Sekunden. */
+/** Tief genug, dass Kong unter dem Bildrand ist. */
+const BELOW = -12;
+/** Immer gleich lang: Je näher der neue Monat, desto flinker klettert er. */
+export const CLIMB_SECONDS = 3.5;
+/** Kong klettert von unten ins Bild bis zum Stand des Tages. days: Tage bis zum neuen Monat, t in Sekunden. */
 export function climbAt(days, t) {
   // Am letzten Tag greift er schon über das Dach
   const target = days <= 0 ? FLOORS + 2 : Math.max(0, FLOORS - days);
   const u = ease(clamp(t / CLIMB_SECONDS));
-  return { floors: target - 3 * (1 - u), step: REST_STEP + Math.PI * 3 * (u - 1) };
+  return { floors: BELOW + (target - BELOW) * u, step: REST_STEP + Math.PI * 7 * (u - 1) };
 }
 
 const BEAT = 0.17;
@@ -28,7 +31,7 @@ export const DRUM_SECONDS = SECOND_ROLL + BEATS * BEAT;
 export function drumAt(t) {
   const rest = { floors: FLOORS, top: true, l: 0, r: 1, jump: 0, squash: 0, waves: 1 };
   if (t >= DRUM_SECONDS) return rest;
-  if (t < LAND) return { ...rest, l: 1, jump: 95 * (1 - (t / LAND) ** 2), waves: 0 };
+  if (t < LAND) return { ...rest, l: 1, jump: 130 * (1 - (t / LAND) ** 2), waves: 0 };
   const squash = Math.sin(Math.PI * clamp((t - LAND) / 0.2));
   const start = [SECOND_ROLL, FIRST_ROLL].find((s) => t >= s && t < s + BEATS * BEAT);
   if (start === undefined) return { ...rest, l: t < FIRST_ROLL ? 1 - clamp((t - LAND) / 0.25) : 0, squash, waves: 0 };

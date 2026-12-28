@@ -79,11 +79,12 @@ function Drummer({ x, y, l = 0, r = 1, squash = 0 }) {
 
 /** Die gezeichnete Szene, siehe kongMotion. floors: erklommene Stockwerke, top: Kong steht auf dem Dach. */
 export function KongScene({ floors, top = false, step = 0, l, r, jump = 0, squash = 0, waves = 0 }) {
-  // Beim Klettern liegt das Dach oben und darunter ist Platz für ein Stück Hochhaus, beim Trommeln liegt es unten
-  const height = top ? 108 : 140;
-  const roof = top ? 88 : 30;
-  const moon = top ? { y: 50, r: 46 } : { y: 24, r: 34 };
-  const glow = top ? 1 : 0.15 + 0.45 * (floors / FLOORS);
+  // Beim Klettern liegt das Dach oben und darunter ist Platz für ein Stück Hochhaus, beim Trommeln liegt es unten:
+  // drei Reihen Fenster, und über dem Mond fliegt der Flieger
+  const height = top ? 162 : 140;
+  const roof = top ? 120 : 30;
+  const moon = top ? { y: 82, r: 46 } : { y: 24, r: 34 };
+  const glow = top ? 1 : 0.15 + 0.45 * Math.max(0, floors / FLOORS);
   const y = 112 - floors * (51 / FLOORS);
   // Ab seinen Beinen abwärts ist das Licht an, über ihm noch aus: So leuchten vom ersten Tag an Fenster
   const litBelow = top ? 0 : y + 8;
@@ -114,7 +115,7 @@ export function KongScene({ floors, top = false, step = 0, l, r, jump = 0, squas
       >
         <rect x={TOWER.x - 4} y={roof} width={TOWER.w + 8} height="6" fill="#2F333B" />
         <rect x={TOWER.x} y={roof + 6} width={TOWER.w} height={height} fill="#24272D" />
-        {Array.from({ length: 10 }, (_, f) =>
+        {Array.from({ length: top ? 3 : 10 }, (_, f) =>
           [0, 1, 2, 3].map((c) => (
             <rect
               key={`${f}-${c}`}
@@ -132,8 +133,8 @@ export function KongScene({ floors, top = false, step = 0, l, r, jump = 0, squas
         {top ? <Drummer x={cx} y={roof - jump} l={l} r={r} squash={squash} /> : <Climber y={y} step={step} />}
         {waves > 0 && (
           <g stroke="#F4ECC2" strokeWidth="2.5" fill="none" strokeLinecap="round" opacity={waves}>
-            <path d={`M${cx - 54} 36q-8 14 0 28M${cx + 54} 36q8 14 0 28`} />
-            <path d={`M${cx - 63} 29q-11 21 0 42M${cx + 63} 29q11 21 0 42`} opacity=".5" />
+            <path d={`M${cx - 54} 68q-8 14 0 28M${cx + 54} 68q8 14 0 28`} />
+            <path d={`M${cx - 63} 61q-11 21 0 42M${cx + 63} 61q11 21 0 42`} opacity=".5" />
           </g>
         )}
       </svg>
