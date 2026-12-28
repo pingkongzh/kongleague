@@ -1,10 +1,10 @@
 import { WhatsAppIcon } from '../components/WhatsApp';
 
 /**
- * „Wer fehlt noch?“ – erste Zeile der Liste „Wer spielt im …?“, mit einem freien Platz.
+ * „Wer fehlt?“ – erste Zeile der Liste „Wer spielt im …?“, mit einem freien Platz.
  * href: WhatsApp mit dem fertigen Einladungstext; dort wählt man selbst, wem man ihn schickt.
  */
-export function InviteRow({ href }) {
+export function InviteRow({ month, href }) {
   return (
     <a
       href={href}
@@ -21,9 +21,9 @@ export function InviteRow({ href }) {
         </svg>
       </span>
       <span className="min-w-0 flex-1">
-        <b className="block text-sm font-extrabold text-[#F4ECC2]">Wer fehlt noch?</b>
+        <b className="block text-sm font-extrabold text-[#F4ECC2]">Wer fehlt?</b>
         <span className="block text-xs text-[#9CA3AF] max-[339px]:text-[11px]">
-          Hol deinen Buddy mit in die Liga<span className="sr-only"> per WhatsApp</span>
+          Hol deinen Buddy im {month} hinzu!<span className="sr-only"> per WhatsApp</span>
         </span>
       </span>
       <WhatsAppIcon className="h-5 w-5 text-[#DE754B]" />

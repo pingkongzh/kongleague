@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import { monthName, participationText, switchHint } from './MonthTab.jsx';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { MonthTab, closedText, monthName, participationText } from './MonthTab.jsx';
 
 const august = { month: '2027-08-01' };
 
@@ -34,15 +36,42 @@ describe('Teilnahme-Text im Monats-Tab', () => {
   });
 });
 
-describe('Hinweis unter der Auswahl „Ich spiele mit“ / „Ich pausiere“', () => {
-  it('nach dem Anmeldeschluss: erst ab dem 1. wieder', () =>
-    expect(switchHint({ status: 'active', frozen: true })).toBe('Geschlossen. Ab dem 1. kannst du wieder wählen.'));
-  it('abgemeldet: bleibt so bis zur Wiederanmeldung', () =>
-    expect(switchHint({ status: 'paused', frozen: false })).toBe(
-      'Deine Pause gilt, bis du wieder „Ich spiele mit“ wählst.',
+describe('Satz nach dem Anmeldeschluss', () => {
+  it('im laufenden Monat: ab dem 1. wieder', () =>
+    expect(closedText({ started: true, nextMonth: 'Februar' })).toBe(
+      'Anmeldung geschlossen. Ab dem 1. kannst du wieder wählen.',
     ));
-  it('angemeldet: automatisch auch für die weiteren Monate', () =>
-    expect(switchHint({ status: 'active', frozen: false })).toMatch(/auch in den folgenden Monaten automatisch dabei/));
-  it('gesperrt: kein Hinweis (der Grund steht über der Auswahl)', () =>
-    expect(switchHint({ status: 'blocked', frozen: false })).toBeNull());
+  it('vor dem ersten Monat: erst nach dem Start wieder', () =>
+    expect(closedText({ started: false, nextMonth: 'Januar' })).toBe(
+      'Anmeldung geschlossen. Sobald der Januar gestartet ist, kannst du wieder wählen.',
+    ));
+});
+
+describe('Einladen und Frist im Monats-Tab', () => {
+  afterEach(() => vi.useRealTimers());
+  const render = (status, now) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(now));
+    const me = { id: 'me', nickname: 'Mika', sttClass: 'C8', status };
+    return renderToStaticMarkup(
+      createElement(MonthTab, { season: null, me, players: [me], nextMonth: 'Januar', onChanged: () => {} }),
+    );
+  };
+  const invites = (status, now) => render(status, now).split('Wer fehlt?').length - 1;
+  const open = '2026-12-31T21:59:00+01:00';
+
+  it('genau einmal, auch wenn man pausiert', () => {
+    expect(invites('active', open)).toBe(1);
+    expect(invites('paused', open)).toBe(1);
+  });
+  it('nicht nach dem Anmeldeschluss und nicht für Ausgeschlossene', () => {
+    expect(invites('active', '2026-12-31T22:00:00+01:00')).toBe(0);
+    expect(invites('excluded', open)).toBe(0);
+  });
+  it('nennt nur, was man noch ändern kann', () => {
+    const early = '2026-12-10T12:00:00+01:00';
+    expect(render('active', early)).toContain('>Abmelden bis 31. Dezember, 22:00<');
+    expect(render('paused', early)).toContain('>Anmelden bis 31. Dezember, 22:00<');
+    expect(render('paused', open)).toContain('>noch 1 Min.<');
+  });
 });

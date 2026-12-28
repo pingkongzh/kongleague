@@ -215,7 +215,7 @@ export function MonthPreview({ me, preview, nextMonth, totals, registered, invit
             )}
           </span>
         </div>
-        {inviteHref && <InviteRow href={inviteHref} />}
+        {inviteHref && <InviteRow month={nextMonth} href={inviteHref} />}
 
         <Group
           key={preview.myBand}

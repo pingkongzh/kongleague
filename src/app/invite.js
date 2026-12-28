@@ -1,7 +1,6 @@
 // Einladungstext zum Einladen von Club-Mitgliedern. Der Club-Code steht absichtlich nie darin.
 import { buildWhatsAppLink } from '../lib/whatsapp';
-import { zurichTime } from '../rules/deadlines';
-import { FIRST_MONTH } from '../backend/groupPreview';
+import { signUpDeadline } from '../backend/monthStart';
 
 const APP_URL = 'https://app.pingkong.club';
 
@@ -17,12 +16,9 @@ const timeFormatter = new Intl.DateTimeFormat('de-CH', {
  * season: laufender Monat oder null vor dem ersten Monat. Ist die Anmeldung schon zu, nennt der Text keinen Monat.
  */
 export function inviteText({ season, nextMonth, now = new Date() }) {
-  const close = season?.deadlines.rosterFreeze ?? zurichTime(FIRST_MONTH.year, FIRST_MONTH.month, 1);
+  const close = signUpDeadline(season);
   const open = now < close;
-  // Vor dem ersten Monat ist bis Mitternacht offen: letzter Tag ohne Uhrzeit
-  const until = season
-    ? `${dayFormatter.format(close)}, ${timeFormatter.format(close)}`
-    : dayFormatter.format(new Date(close.getTime() - 1));
+  const until = `${dayFormatter.format(close)}, ${timeFormatter.format(close)}`;
 
   return [
     `Hoi! Spiel doch ${open ? `im ${nextMonth} ` : ''}auch mit in der KONGLeague 🏓`,

@@ -1,6 +1,5 @@
-import { countdownText } from '../backend/monthStart';
+import { startText } from '../backend/monthStart';
 import { LeagueOutlookBox, OutlookTitle } from './LeagueOutlookBox';
-import { formatLock } from './MonthPreview';
 import { Card } from './ui';
 
 const CHANGE = {
@@ -12,7 +11,7 @@ const CHANGE = {
 };
 
 /** Z. B. „Deine Februar-Vorschau“ im laufenden Monat: eigene Aussicht ab dem 20., siehe backend/ownOutlook. */
-export function OwnOutlook({ outlook, month, nextMonth, resultLock, onSelectMember }) {
+export function OwnOutlook({ outlook, month, nextMonth, onSelectMember }) {
   if (!outlook) return null;
   const { final, banned, missing, days, hours } = outlook;
   if (banned) {
@@ -26,7 +25,6 @@ export function OwnOutlook({ outlook, month, nextMonth, resultLock, onSelectMemb
     );
   }
   const change = CHANGE[outlook.change];
-  const countdown = countdownText(days, hours);
   return (
     <LeagueOutlookBox
       month={nextMonth}
@@ -40,8 +38,9 @@ export function OwnOutlook({ outlook, month, nextMonth, resultLock, onSelectMemb
           {change.text}
         </span>
       }
-      pill={final ? countdown[0].toUpperCase() + countdown.slice(1) : `Stand heute, ${countdown}`}
-      footer={final ? `Los geht es am 1. ${nextMonth}.` : `Bis ${formatLock(resultLock)} kann sich noch alles ändern.`}
+      countdown={startText(days, hours)}
+      final={final}
+      footer={final ? `Los geht es am 1. ${nextMonth}.` : null}
       onSelectMember={onSelectMember}
     >
       {missing > 0 && (
