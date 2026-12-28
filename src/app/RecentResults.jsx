@@ -1,9 +1,7 @@
 import { useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { monthName } from './MonthTab';
 import { nameLink } from './nameLink';
-
-const FIRST = 5;
-const MORE = 10;
 
 /** Alle Partien des Monats mit Resultat, über alle Ligen, das zuletzt eingetragene zuerst. */
 export function recentResults(season) {
@@ -40,15 +38,28 @@ function Name({ player, lost, onSelect }) {
   );
 }
 
-/** Eine Partie wie in der Tabelle: „Mika – Noa“, rechts das Resultat, darunter klein Liga und Zeitpunkt. Gewonnen ist hell. */
-function ResultRow({ match: m, playersById, onSelectMember, children }) {
+/** Klassierung, klein und grau beim Namen; „≈ D-Niveau“ gekürzt auf „≈ D“, damit die Namen Platz haben. */
+export function Level({ player }) {
+  return player ? (
+    <span className="shrink-0 text-[11px] font-normal text-[#8E95A2]">{player.sttClass?.replace('-Niveau', '')}</span>
+  ) : null;
+}
+
+/** Eine Partie wie in der Tabelle: „Mika D1 – Noa D3“, rechts das Resultat, darunter klein Liga und Zeitpunkt. Gewonnen ist hell. */
+export function ResultRow({ match: m, playersById, onSelectMember, children }) {
   return (
     <div className="flex items-center gap-3">
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5 text-sm">
           <Name player={playersById[m.player1Id]} lost={m.score1 < m.score2} onSelect={onSelectMember} />
+          <span className="flex shrink-0 pt-2">
+            <Level player={playersById[m.player1Id]} />
+          </span>
           <span className="pt-2 text-[#6B7280]">–</span>
           <Name player={playersById[m.player2Id]} lost={m.score2 < m.score1} onSelect={onSelectMember} />
+          <span className="flex shrink-0 pt-2">
+            <Level player={playersById[m.player2Id]} />
+          </span>
         </div>
         <div className="pb-2.5 text-[11px] leading-4 text-[#8E95A2]">{children}</div>
       </div>
@@ -67,16 +78,16 @@ function OwnRow({ match: m, me, playersById, onSelectMember, children }) {
   return (
     <div className="flex items-center gap-3">
       <div className="min-w-0 flex-1">
-        <div className="flex text-sm">
+        <div className="flex pt-1.5 text-base">
           <Name player={playersById[isFirst ? m.player2Id : m.player1Id]} onSelect={onSelectMember} />
         </div>
-        <div className="pb-2.5 text-[11px] leading-4 text-[#8E95A2]">
+        <div className="pb-4 text-xs leading-5 text-[#8E95A2]">
           {[won ? 'Gewonnen' : 'Verloren', timeAgo(m.enteredAt)].filter(Boolean).join(' · ')}
         </div>
       </div>
       {children}
       <span
-        className={`shrink-0 text-sm font-bold whitespace-nowrap tabular-nums ${won ? 'text-[#F4ECC2]' : 'text-[#9CA3AF]'}`}
+        className={`shrink-0 text-xl font-bold whitespace-nowrap tabular-nums ${won ? 'text-[#F4ECC2]' : 'text-[#9CA3AF]'}`}
       >
         {mine} : {theirs}
       </span>
@@ -86,12 +97,16 @@ function OwnRow({ match: m, me, playersById, onSelectMember, children }) {
 
 const boxClass = 'divide-y divide-[#22252B] rounded-2xl border border-[#24272D] bg-[#181A1E] px-3.5 text-[13px]';
 
+export function RowsBox({ children }) {
+  return <div className={boxClass}>{children}</div>;
+}
+
 function RowButton({ onClick, children }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="shrink-0 rounded-lg bg-[#252830] px-3 py-2 text-[11px] leading-none font-black text-[#D1D5DB]"
+      className="shrink-0 rounded-xl bg-[#252830] px-3 py-2.5 text-xs leading-none font-black text-[#D1D5DB]"
     >
       {children}
     </button>
@@ -104,41 +119,71 @@ function adminNote(match, state) {
   return match.status === 'decided' ? state.label : '';
 }
 
+/** Hier kann man noch etwas tun oder wartet auf einen Entscheid: solche Partien bleiben immer sichtbar. */
+const needsAttention = (match, state) =>
+  match.status === 'disputed' || state.canDispute || (state.canRecord && state.recordLabel === 'Korrigieren');
+
 /**
- * Eigene Partien mit Resultat, kompakt in einer Box unter den offenen (OpenGames). Ein einzelner Knopf steht in der
- * Zeile der Partie, zwei (Anfechten und Korrigieren) darunter. Bis wann sie gehen, steht in den Regeln: Danach
- * verschwinden sie von selbst.
+ * Eigene Partien mit Resultat, in einer Box unter den offenen (OpenGames). Die abgeschlossenen sind hinter einer Zeile
+ * eingeklappt, ausser wenn schon alles gespielt ist. Ein einzelner Knopf steht in der Zeile der Partie, zwei (Anfechten
+ * und Korrigieren) darunter. Bis wann sie gehen, steht in den Regeln: Danach verschwinden sie von selbst.
  */
 export function OwnResults({ season, me, playersById, describeMatch, onRecord, onDispute, onSelectMember }) {
-  const mine = recentResults(season).filter((m) => m.player1Id === me.id || m.player2Id === me.id);
+  const [toggled, setToggled] = useState(null); // null: noch nicht angetippt
+  const isMine = (m) => m.player1Id === me.id || m.player2Id === me.id;
+  const mine = recentResults(season).filter(isMine);
   if (mine.length === 0) return null;
-  return (
-    <div className={boxClass}>
-      {mine.map((m) => {
-        const st = describeMatch(m);
-        const note = adminNote(m, st);
-        const record = st.canRecord && <RowButton onClick={() => onRecord(m)}>{st.recordLabel}</RowButton>;
-        return (
-          <div key={m.id}>
-            <OwnRow match={m} me={me} playersById={playersById} onSelectMember={onSelectMember}>
-              {!st.canDispute && record}
-            </OwnRow>
-            {note && (
-              <p
-                className={`-mt-1 pb-2.5 text-[11px] leading-4 ${m.status === 'disputed' ? 'text-[#DE754B]' : 'text-[#C9CDD3]'}`}
-              >
-                {note}
-              </p>
-            )}
-            {st.canDispute && (
-              <div className="flex justify-end gap-2 pb-2.5">
-                <RowButton onClick={() => onDispute(m)}>Anfechten</RowButton>
-                {record}
-              </div>
-            )}
+  const shown = toggled ?? mine.length === season.matches.filter(isMine).length;
+  const fresh = mine.filter((m) => needsAttention(m, describeMatch(m)));
+  const rest = mine.filter((m) => !fresh.includes(m));
+
+  const renderRow = (m) => {
+    const st = describeMatch(m);
+    const note = adminNote(m, st);
+    const record = st.canRecord && <RowButton onClick={() => onRecord(m)}>{st.recordLabel}</RowButton>;
+    return (
+      <div key={m.id}>
+        <OwnRow match={m} me={me} playersById={playersById} onSelectMember={onSelectMember}>
+          {!st.canDispute && record}
+        </OwnRow>
+        {note && (
+          <p
+            className={`-mt-2 pb-4 text-xs leading-5 ${m.status === 'disputed' ? 'text-[#DE754B]' : 'text-[#C9CDD3]'}`}
+          >
+            {note}
+          </p>
+        )}
+        {st.canDispute && (
+          <div className="flex justify-end gap-2 pb-4">
+            <RowButton onClick={() => onDispute(m)}>Anfechten</RowButton>
+            {record}
           </div>
-        );
-      })}
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <div className="divide-y divide-[#22252B] rounded-3xl border border-[#24272D] bg-[#181A1E] px-4">
+      {fresh.map(renderRow)}
+      {rest.length > 0 && (
+        <button
+          type="button"
+          aria-expanded={shown}
+          onClick={() => setToggled(!shown)}
+          className="flex h-14 w-full items-center justify-between text-left text-[15px] text-[#C9CDD3]"
+        >
+          <span>
+            {rest.length} {fresh.length > 0 && (rest.length === 1 ? 'weiteres ' : 'weitere ')}gespielt
+          </span>
+          <ChevronDown
+            aria-hidden="true"
+            className={`h-5 w-5 shrink-0 text-[#DE754B] ${shown ? 'rotate-180' : ''}`}
+            strokeWidth={2}
+          />
+        </button>
+      )}
+      {shown && rest.map(renderRow)}
     </div>
   );
 }
@@ -151,7 +196,7 @@ export function monthProgress(season) {
   return { played, total, percent };
 }
 
-function ProgressBar({ season }) {
+export function ProgressBar({ season }) {
   const { played, total, percent } = monthProgress(season);
   return (
     <div className="py-3">
@@ -172,35 +217,5 @@ function ProgressBar({ season }) {
         <div className="h-full rounded-full bg-[#DE754B]" style={{ width: `${percent}%` }} />
       </div>
     </div>
-  );
-}
-
-/** „Meine Spiele“, unter den eigenen Partien: was sonst in der KONGLeague gespielt wurde. Nur zum Ansehen.
- * Die eigenen Partien stehen schon oben; der Balken zählt sie mit. */
-export function RecentResults({ season, me, playersById, onSelectMember }) {
-  const [count, setCount] = useState(FIRST);
-  const results = recentResults(season).filter((m) => m.player1Id !== me.id && m.player2Id !== me.id);
-  const leagueNames = Object.fromEntries(season.leagues.map((l) => [l.id, l.name]));
-  return (
-    <section className="space-y-3">
-      <h2 className="text-xs font-bold text-[#9CA3AF]">{monthName(season.month)}-Spiele aus allen Ligen</h2>
-      <div className={boxClass}>
-        <ProgressBar season={season} />
-        {results.slice(0, count).map((m) => (
-          <ResultRow key={m.id} match={m} playersById={playersById} onSelectMember={onSelectMember}>
-            {[leagueNames[m.leagueId], timeAgo(m.enteredAt)].filter(Boolean).join(' · ')}
-          </ResultRow>
-        ))}
-        {results.length > count && (
-          <button
-            type="button"
-            onClick={() => setCount((c) => c + MORE)}
-            className="w-full py-2.5 text-xs font-extrabold text-[#DE754B]"
-          >
-            Mehr anzeigen
-          </button>
-        )}
-      </div>
-    </section>
   );
 }

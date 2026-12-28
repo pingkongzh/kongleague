@@ -1,0 +1,122 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it, vi } from 'vitest';
+import { ResultsRow, ResultsTab, ResultsTeaser, highlightKind, highlights, newResults } from './ResultsTab.jsx';
+
+const players = {
+  a: { id: 'a', nickname: 'Mika', sttClass: 'D1' },
+  b: { id: 'b', nickname: 'Noa', sttClass: 'D2' },
+  c: { id: 'c', nickname: 'Jona', sttClass: 'C9' },
+  me: { id: 'me', nickname: 'Kim', sttClass: 'D2' },
+};
+const me = players.me;
+const match = (id, day, [player1Id, player2Id], score1 = 3, score2 = 0, status = 'entered') => ({
+  id,
+  leagueId: 'l1',
+  player1Id,
+  player2Id,
+  score1,
+  score2,
+  status,
+  enteredAt: day && `2027-01-${day}T12:00:00Z`,
+});
+const season = (matches) => ({
+  month: '2027-01-01',
+  leagues: [{ id: 'l1', name: 'Liga 3', playerIds: ['a', 'b', 'c'] }],
+  matches,
+});
+const now = new Date('2027-01-15T18:00:00Z');
+const render = (matches, playersById = players) => {
+  vi.useFakeTimers({ now });
+  try {
+    return renderToStaticMarkup(createElement(ResultsTab, { season: season(matches), me, playersById }));
+  } finally {
+    vi.useRealTimers();
+  }
+};
+
+describe('Neue Resultate', () => {
+  const s = season([
+    match('alt', '10', ['a', 'b']),
+    match('neu', '14', ['a', 'c']),
+    match('eigen', '14', ['me', 'b']),
+    match('offen', null, ['b', 'c'], null, null),
+  ]);
+  const ids = (seen) => newResults(s, me, seen).map((m) => m.id);
+  it('seit dem letzten Blick, ohne die eigenen', () => expect(ids('2027-01-12T00:00:00Z')).toEqual(['neu']));
+  it('beim ersten Mal sind alle neu', () => expect(ids(null)).toEqual(['neu', 'alt']));
+  it('nach dem Blick auf das neuste ist nichts mehr neu', () => expect(ids('2027-01-14T12:00:00Z')).toEqual([]));
+  it.each([
+    [0, 'Alle Resultate'],
+    [1, '1 neues Resultat<'],
+    [2, '2 neue Resultate'],
+  ])('Zeile bei %i neuen', (newCount, text) =>
+    expect(renderToStaticMarkup(createElement(ResultsRow, { newCount }))).toContain(text),
+  );
+});
+
+describe('Teaser in „Meine Spiele“', () => {
+  const teaser = (results) =>
+    renderToStaticMarkup(createElement(ResultsTeaser, { results, playersById: players })).replace(/<[^>]*>/g, '');
+  it('ohne Neues steht nichts da', () => expect(teaser([])).toBe(''));
+  it('Anzahl und das neuste, wer gewonnen hat zuerst', () =>
+    expect(teaser([match('x', '14', ['a', 'b'], 1, 3), match('y', '13', ['a', 'c'])])).toBe(
+      '2 neue ResultateNoa schlägt Mika→',
+    ));
+});
+
+describe('Höhepunkte', () => {
+  const kind = (...args) => highlightKind(match('x', '14', ...args), players);
+  it('3:2 ist ein Krimi, egal wer gewonnen hat', () => {
+    expect(kind(['a', 'b'], 3, 2)).toBe('Krimi');
+    expect(kind(['a', 'b'], 2, 3)).toBe('Krimi');
+  });
+  it('Sieg gegen eine deutlich höhere Klassierung ist eine Überraschung, umgekehrt nicht', () => {
+    expect(kind(['a', 'c'], 3, 1)).toBe('Überraschung');
+    expect(kind(['c', 'a'], 1, 3)).toBe('Überraschung');
+    expect(kind(['c', 'a'], 3, 1)).toBeNull();
+    expect(kind(['a', 'b'], 3, 1)).toBeNull();
+  });
+  it('angefochten zählt nicht, ehemalige Mitglieder stören nicht', () => {
+    expect(kind(['a', 'c'], 3, 1, 'disputed')).toBeNull();
+    expect(kind(['a', 'weg'], 3, 0)).toBeNull();
+  });
+  it('je das neuste der letzten sieben Tage', () => {
+    const s = season([
+      match('zu alt', '02', ['a', 'c']),
+      match('krimi alt', '11', ['a', 'b'], 3, 2),
+      match('krimi neu', '13', ['b', 'a'], 3, 2),
+    ]);
+    expect(highlights(s, players, now).map((h) => h.match.id)).toEqual(['krimi neu']);
+  });
+  it('sagt immer, wer gewonnen hat, die Sätze aus dieser Sicht', () => {
+    const text = (html) => html.replace(/<[^>]*>/g, '');
+    expect(text(render([match('x', '14', ['c', 'a'], 1, 3)]))).toContain(
+      'Überraschung in Liga 3Mika D1 gewinnt gegen Jona C93 : 1',
+    );
+    expect(text(render([match('x', '14', ['a', 'b'], 2, 3)]))).toContain(
+      'Krimi in Liga 3Noa D2 gewinnt gegen Mika D13 : 2',
+    );
+  });
+});
+
+describe('Ansicht „Resultate“', () => {
+  it('vor dem ersten Resultat', () => {
+    const html = render([match('offen', null, ['a', 'b'], null, null)]);
+    expect(html).toContain('Noch keine Resultate');
+    expect(html).toContain('0 von 1 Spielen');
+  });
+  it('zuerst acht, der Rest über „Mehr anzeigen“', () => {
+    const many = Array.from({ length: 9 }, (_, i) => match(`m${i}`, `0${i + 1}`, ['a', 'b']));
+    expect(render(many).match(/3 : 0/g)).toHaveLength(8);
+    expect(render(many)).toContain('Mehr anzeigen');
+    expect(render(many.slice(1))).not.toContain('Mehr anzeigen');
+  });
+  it('Klassierung bei beiden Namen', () => {
+    const row = render([match('x', '14', ['a', 'b'])]).replace(/<[^>]*>/g, '');
+    expect(row).toContain('MikaD1–NoaD2');
+    const estimated = { ...players, a: { ...players.a, sttClass: '≈ D-Niveau' } };
+    expect(render([match('x', '14', ['a', 'b'])], estimated)).toContain('>≈ D<');
+  });
+  it('unbekanntes Mitglied', () => expect(render([match('x', '14', ['a', 'weg'])])).toContain('Ehemaliges Mitglied'));
+});

@@ -9,7 +9,8 @@ import { SupportButton } from '../components/SupportButton';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { PlayerCard } from './PlayerCard';
 import { OpenGames } from './OpenGames';
-import { OwnResults, RecentResults } from './RecentResults';
+import { OwnResults } from './RecentResults';
+import { NewDot, ResultsTab, ResultsRow, ResultsTeaser, newResults, readSeen } from './ResultsTab';
 import { RulesModal } from './RulesModal';
 import { StandingsTab } from './StandingsTab';
 import { RecordLeagueMatchModal } from '../features/league/RecordLeagueMatchModal';
@@ -52,7 +53,7 @@ function SeasonPicker({ seasons, season, onSelect }) {
 
 /**
  * Eigene offene Spiele im laufenden Monat, ab dem 20. bis zur Resultatsperre: { missing: fehlende Pflichtspiele, open }.
- * null, wenn alles gespielt ist (dann dankt `allEnteredText`) oder man im nächsten Monat ohnehin aussetzt.
+ * null, wenn alles gespielt ist (das zeigt der Titel in OpenGames) oder man im nächsten Monat ohnehin aussetzt.
  */
 export function openGames({ me, activeSeason, phase }) {
   const league = activeSeason?.leagues.find((l) => l.playerIds.includes(me.id));
@@ -61,13 +62,6 @@ export function openGames({ me, activeSeason, phase }) {
   const open = mine.filter((m) => m.score1 === null).length;
   if (open === 0) return null;
   return { missing: Math.max(0, requiredGames(league.playerIds.length) - (mine.length - open)), open };
-}
-
-/** Alle eigenen Spiele des laufenden Monats haben ein Resultat (#16). */
-export function allMyGamesEntered(season, meId) {
-  if (!season || season.status !== 'active') return false;
-  const mine = season.matches.filter((m) => m.player1Id === meId || m.player2Id === meId);
-  return mine.length > 0 && mine.every((m) => m.score1 !== null && m.score2 !== null);
 }
 
 /**
@@ -142,22 +136,32 @@ export function notInLeagueText(me, { season, nextMonth, frozen = false }) {
 
 const isInLeague = (season, meId) => season.leagues.some((l) => l.playerIds.includes(meId));
 
-/** Dank, sobald alle eigenen Spiele des laufenden Monats eingetragen sind (#16). */
-export function allEnteredText(me, { season, nextMonth }) {
-  const next = me.status === 'active' ? ` Am 1. ${nextMonth} siehst du hier deine neuen Spiele.` : '';
-  return {
-    title: `Danke, ${me.nickname}!`,
-    text: `Alle deine Spiele im ${monthName(season.month)} sind eingetragen.${next}`,
-  };
-}
-
-/** Text oben in „Meine Spiele“: Begrüssung oder Dank; null, solange man eigene Spiele offen hat. */
+/** Text oben in „Meine Spiele“: Begrüssung; null, wenn man in einer Liga ist. */
 function greetingFor({ me, season, activeSeason, nextMonth, phase }) {
   if (!season) return beforeStartText(me, nextMonth);
   if (season.id !== activeSeason?.id) return null;
-  if (allMyGamesEntered(season, me.id)) return allEnteredText(me, { season, nextMonth });
   if (isInLeague(season, me.id)) return null;
   return notInLeagueText(me, { season, nextMonth, frozen: phase === 'rosterFrozen' || phase === 'resultsLocked' });
+}
+
+/** „45 Leute in 11 Ligen“, vor dem ersten Monat „45 Leute dabei“ (alle Angemeldeten). */
+export function peopleText(season, players) {
+  const count = season
+    ? season.leagues.reduce((sum, l) => sum + l.playerIds.length, 0)
+    : players.filter((p) => p.status === 'active').length;
+  const people = count === 1 ? '1 Person' : `${count} Leute`;
+  if (!season) return `${people} dabei`;
+  return `${people} in ${season.leagues.length === 1 ? '1 Liga' : `${season.leagues.length} Ligen`}`;
+}
+
+/** Zuoberst im Tab „Tabelle“: der Monat und wie viele mitspielen. */
+function MonthTitle({ month, people }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 px-0.5 pt-1.5">
+      <h2 className="text-lg leading-6 font-bold text-[#F3F4F6]">{month}</h2>
+      <span className="shrink-0 text-[13px] text-[#8E95A2]">{people}</span>
+    </div>
+  );
 }
 
 /** Tab „Tabelle“ vor dem ersten Monat. */
@@ -174,6 +178,8 @@ function NoSeason({ me, nextMonth }) {
 export function MainScreen({ data }) {
   const { me, players, playersById, season, activeSeason, seasons, selectSeason, reload } = data;
   const [tab, setTab] = useState('matches');
+  const [view, setView] = useState('table'); // im Tab „Tabelle“: 'table' oder 'results'
+  const [seen, setSeen] = useState(readSeen); // letzter Blick auf die Resultate
   const [recording, setRecording] = useState(null);
   const [memberId, setMemberId] = useState(null);
   const [showProfile, setShowProfile] = useState(false);
@@ -195,6 +201,8 @@ export function MainScreen({ data }) {
   const nextMonth = nextMonthName(activeSeason);
   const newTier = newLeagueTier(season, me.id);
   const phase = activeSeason ? monthPhase(new Date(), activeSeason.deadlines) : 'open';
+  const fresh = season ? newResults(season, me, seen) : [];
+  const newCount = fresh.length;
   const tabs = [
     { id: 'matches', label: 'Meine Spiele' },
     { id: 'standings', label: 'Tabelle' },
@@ -235,9 +243,9 @@ export function MainScreen({ data }) {
   };
 
   const greeting = greetingFor({ me, season, activeSeason, nextMonth, phase });
-  // Bis zum 20. zuerst die eigenen offenen Spiele, danach sind Pflichtspiele und Frist wichtiger
-  const gamesFirst =
-    phase === 'open' && Boolean(season) && season.id === activeSeason?.id && isInLeague(season, me.id) && !greeting;
+  const games = openGames({ me, activeSeason: season?.id === activeSeason?.id ? season : null, phase });
+  // Zuerst die eigenen Spiele; nur wer ab dem 20. noch offene hat, sieht zuoberst Pflichtspiele und Frist
+  const gamesFirst = Boolean(season) && season.id === activeSeason?.id && isInLeague(season, me.id) && !games;
   const nextMonthCard = (
     <NextMonthCard
       greeting={greeting}
@@ -245,7 +253,7 @@ export function MainScreen({ data }) {
       preview={nextMonthPreview(players, me)}
       phase={phase}
       nextMonth={nextMonth}
-      games={openGames({ me, activeSeason: season?.id === activeSeason?.id ? season : null, phase })}
+      games={games}
       resultLock={activeSeason?.deadlines.resultLock}
       onOpen={() => setTab('month')}
     />
@@ -259,9 +267,11 @@ export function MainScreen({ data }) {
           <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
             <PingkongLogo className="h-8 w-8 shrink-0 text-[#F4ECC2] sm:h-9 sm:w-9" />
             <div>
-              <div className="text-sm font-black tracking-[0.14em] text-[#F4ECC2] uppercase">PINGKONG</div>
+              <div className="text-sm font-black tracking-[0.14em] text-[#F4ECC2] uppercase">
+                KONG<span className="text-[#DE754B]">LEAGUE</span>
+              </div>
               <div className="text-[10px] font-bold tracking-[0.05em] whitespace-nowrap sm:tracking-[0.12em] text-[#DE754B] uppercase">
-                LEAGUE{activeSeason ? ` · ${activeSeason.label}` : ''}
+                {activeSeason ? activeSeason.label : `Ab ${nextMonth} ${FIRST_MONTH.year}`}
               </div>
             </div>
           </div>
@@ -279,7 +289,7 @@ export function MainScreen({ data }) {
         </div>
       </header>
 
-      <main className="mx-auto max-w-2xl space-y-4 px-4 pt-4">
+      <main className={`mx-auto max-w-2xl px-4 pt-4 ${tab === 'matches' ? 'space-y-5' : 'space-y-4'}`}>
         {data.error && <Notice tone="error">Daten konnten nicht geladen werden: {data.error}</Notice>}
 
         <div className="flex gap-1 rounded-xl bg-[#14161A] p-1 ring-1 ring-[#DE754B]/25">
@@ -287,16 +297,30 @@ export function MainScreen({ data }) {
             <button
               key={t.id}
               type="button"
-              onClick={() => setTab(t.id)}
+              onClick={() => {
+                setTab(t.id);
+                setView('table');
+              }}
               className={`flex-auto rounded-lg px-1.5 py-2 text-[11px] font-bold whitespace-nowrap transition sm:text-xs ${
                 tab === t.id ? 'bg-[#DE754B] text-[#060708]' : 'text-[#8E95A2] hover:text-[#F4ECC2]'
               }`}
             >
               {t.label}
+              {t.id === 'standings' && newCount > 0 && tab !== 'standings' && <NewDot className="mb-0.5 ml-1.5" />}
             </button>
           ))}
         </div>
 
+        {tab === 'matches' && (
+          <ResultsTeaser
+            results={fresh}
+            playersById={playersById}
+            onOpen={() => {
+              setTab('standings');
+              setView('results');
+            }}
+          />
+        )}
         {tab === 'matches' && <InstallHint />}
         {tab === 'matches' && newTier && <NewLeague tier={newTier} month={monthName(season.month)} />}
         {tab === 'matches' && !gamesFirst && nextMonthCard}
@@ -321,6 +345,8 @@ export function MainScreen({ data }) {
             playersById={playersById}
             describeMatch={describeMatch}
             canArrange={season.status === 'active' && phase !== 'resultsLocked'}
+            // Ab dem 20. stehen sie in der Box oben; wer nächsten Monat ohnehin aussetzt, kann nicht gesperrt werden
+            showRequired={!games && me.status === 'active'}
             onRecord={openRecord}
             onSelectMember={setMemberId}
           >
@@ -336,19 +362,27 @@ export function MainScreen({ data }) {
           </OpenGames>
         )}
         {tab === 'matches' && gamesFirst && nextMonthCard}
-        {tab === 'matches' && season && season.leagues.length > 0 && (
-          <RecentResults
-            key={`results-${season.id}`}
+        {tab === 'standings' && view === 'table' && (!season || season.leagues.length > 0) && (
+          <MonthTitle month={season ? monthName(season.month) : nextMonth} people={peopleText(season, players)} />
+        )}
+        {tab === 'standings' && view === 'table' && season && season.leagues.length > 0 && (
+          <ResultsRow newCount={newCount} onOpen={() => setView('results')} />
+        )}
+        {tab === 'standings' && view === 'results' && season && season.leagues.length > 0 && (
+          <ResultsTab
             season={season}
             me={me}
             playersById={playersById}
             onSelectMember={setMemberId}
+            onSeen={setSeen}
+            onBack={() => setView('table')}
           />
         )}
 
         {tab === 'standings' &&
           (season ? (
-            season.leagues.length > 0 && (
+            season.leagues.length > 0 &&
+            view === 'table' && (
               <StandingsTab
                 key={season.id}
                 season={season}

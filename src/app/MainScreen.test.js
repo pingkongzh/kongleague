@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  allEnteredText,
-  allMyGamesEntered,
-  beforeStartText,
-  nextMonthName,
-  notInLeagueText,
-  openGames,
-} from './MainScreen.jsx';
+import { beforeStartText, nextMonthName, notInLeagueText, openGames, peopleText } from './MainScreen.jsx';
 import { nextMonthStatus, openGamesText } from './MonthPreview.jsx';
 
 describe('„Meine Spiele“ ohne Liga (#9)', () => {
@@ -53,27 +46,6 @@ describe('vor dem ersten Monat', () => {
     expect(nextMonthName(null, new Date(2026, 11, 22))).toBe('Januar');
     expect(nextMonthName(null, new Date(2027, 0, 1, 9))).toBe('Januar');
     expect(nextMonthName({ month: '2027-01-01' }, new Date(2027, 0, 1, 12))).toBe('Februar');
-  });
-});
-
-describe('Abschlussmeldung in „Meine Spiele“ (#16)', () => {
-  const m = (p1, p2, s1, s2) => ({ player1Id: p1, player2Id: p2, score1: s1, score2: s2 });
-  const season = (matches, status = 'active') => ({ status, matches });
-  it('alle eigenen Spiele mit Resultat, egal wer eingetragen hat', () =>
-    expect(allMyGamesEntered(season([m('a', 'b', 3, 1), m('c', 'a', 0, 3), m('b', 'c', null, null)]), 'a')).toBe(true));
-  it('Dank mit Ausblick, ohne Ausblick für alle, die im nächsten Monat aussetzen', () => {
-    const text = (status) =>
-      allEnteredText({ nickname: 'Spony', status }, { season: { month: '2027-01-01' }, nextMonth: 'Februar' }).text;
-    expect(text('active')).toBe(
-      'Alle deine Spiele im Januar sind eingetragen. Am 1. Februar siehst du hier deine neuen Spiele.',
-    );
-    expect(text('paused')).toBe('Alle deine Spiele im Januar sind eingetragen.');
-  });
-  it('ein eigenes Spiel offen (z. B. nach dem Zurücksetzen) → keine Meldung', () =>
-    expect(allMyGamesEntered(season([m('a', 'b', 3, 1), m('c', 'a', null, null)]), 'a')).toBe(false));
-  it('ohne eigene Spiele oder im abgeschlossenen Monat → keine Meldung', () => {
-    expect(allMyGamesEntered(season([m('b', 'c', 3, 1)]), 'a')).toBe(false);
-    expect(allMyGamesEntered(season([m('a', 'b', 3, 1)], 'completed'), 'a')).toBe(false);
   });
 });
 
@@ -144,14 +116,26 @@ describe('Hinweis auf offene Spiele ab dem 20.', () => {
       title: 'Pflichtspiele geschafft',
       detail: 'Noch 1 Spiel offen, bis 31. Januar, 22:00',
     }));
-  it('nie zusammen mit dem Dank, wenn alles gespielt ist', () => {
-    for (const played of [0, 1, 2, 3]) {
-      expect(games(played) === null).toBe(allMyGamesEntered(seasonWith(played), 'a'));
-    }
-  });
+  it('kein Hinweis, wenn alles gespielt ist', () => expect(games(3)).toBeNull());
   it('vor dem 20., nach der Resultatsperre und für Pausierte kein Hinweis', () => {
     expect(games(1, { phase: 'open' })).toBeNull();
     expect(games(1, { phase: 'resultsLocked' })).toBeNull();
     expect(games(1, { me: { id: 'a', status: 'paused' } })).toBeNull();
+  });
+});
+
+describe('Wie viele mitspielen (Tab „Tabelle“)', () => {
+  const league = (...playerIds) => ({ playerIds });
+  it('laufender Monat: alle in den Ligen, egal wie sie für den nächsten Monat stehen', () => {
+    const players = [{ status: 'paused' }, { status: 'active' }];
+    expect(peopleText({ leagues: [league('a', 'b', 'c'), league('d', 'e', 'f', 'g')] }, players)).toBe(
+      '7 Leute in 2 Ligen',
+    );
+    expect(peopleText({ leagues: [league('a', 'b', 'c')] }, players)).toBe('3 Leute in 1 Liga');
+  });
+  it('vor dem Start: nur die Angemeldeten', () => {
+    const players = [{ status: 'active' }, { status: 'active' }, { status: 'paused' }];
+    expect(peopleText(null, players)).toBe('2 Leute dabei');
+    expect(peopleText(null, [])).toBe('0 Leute dabei');
   });
 });
