@@ -7,7 +7,6 @@ import { StartOutlook } from './StartOutlook';
 import { Card, Notice } from './ui';
 import { ParticipationConfirm } from './ParticipationConfirm';
 import { MonthPreview, formatLock } from './MonthPreview';
-import { InviteRow } from './InviteRow';
 import { inviteLink } from './invite';
 import { OutlookTeaser } from './OutlookTeaser';
 import { OwnOutlook } from './OwnOutlook';
@@ -40,14 +39,10 @@ export function participationText({ status, inCurrentLeague, season, nextMonth }
   return null;
 }
 
-/** Kleiner Hinweis unter der Auswahl „Ich spiele mit“ / „Ich pausiere“. */
-export function switchHint({ status, frozen, started = true, nextMonth }) {
-  // Den ersten Monat startet ein Admin am 1. von Hand, erst dann geht es weiter
-  if (frozen && !started) return `Sobald der ${nextMonth} gestartet ist, kannst du wieder wählen.`;
-  if (frozen) return 'Ab dem 1. kannst du wieder wählen.';
-  if (status === 'paused') return 'Deine Pause gilt, bis du wieder „Ich spiele mit“ wählst.';
-  if (status === 'active') return 'Du bist auch in den folgenden Monaten automatisch dabei, bis du pausierst.';
-  return null;
+/** Satz unter der Auswahl nach dem Anmeldeschluss. started: Läuft schon ein Monat? Den ersten startet ein Admin von Hand. */
+export function closedText({ started, nextMonth }) {
+  const reopens = started ? 'Ab dem 1.' : `Sobald der ${nextMonth} gestartet ist,`;
+  return `Anmeldung geschlossen. ${reopens} kannst du wieder wählen.`;
 }
 
 /** Aktuelle Zeit, läuft im Halbminutentakt mit, solange der Tab offen ist. */
@@ -60,25 +55,13 @@ function useNow() {
   return now;
 }
 
-/** Bis wann man wählen kann, mit Countdown; am letzten Tag orange. */
-function SignUpDeadline({ deadline, now }) {
-  const countdown = deadlineCountdown(deadline, now);
+/** Bis wann man wählen kann, mit Countdown, am letzten Tag orange: „Noch 3 Tage, bis 31. Dezember, 22:00“. */
+function SignUpCountdown({ deadline, now }) {
+  const { text, soon } = deadlineCountdown(deadline, now);
   return (
-    <div className="mt-3 flex items-center justify-between gap-2">
-      <p className="text-[13px] leading-snug text-[#8E95A2]">
-        <b className="block font-bold text-[#F3F4F6]">{countdown ? 'An- und abmelden' : 'Anmeldung geschlossen'}</b>
-        {countdown ? 'bis' : 'seit'} {formatLock(deadline)}
-      </p>
-      {countdown && (
-        <span
-          className={`shrink-0 rounded-full bg-[#24272D] px-2.5 py-1 text-[11px] font-bold whitespace-nowrap ${
-            countdown.soon ? 'text-[#DE754B]' : 'text-[#F4ECC2]'
-          }`}
-        >
-          {countdown.text}
-        </span>
-      )}
-    </div>
+    <>
+      <b className={soon ? 'text-[#DE754B]' : 'text-[#F4ECC2]'}>{text}</b>, bis {formatLock(deadline)}
+    </>
   );
 }
 
@@ -159,7 +142,6 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
     season,
     nextMonth,
   });
-  const hint = switchHint({ status: myStatus, frozen, started: Boolean(season), nextMonth });
 
   return (
     <div className="space-y-4">
@@ -192,8 +174,13 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
                 Ich pausiere
               </Choice>
             </div>
-            <SignUpDeadline deadline={deadline} now={now} />
-            {hint && <p className="mt-2 text-xs text-[#8E95A2]">{hint}</p>}
+            <p className="mt-3 text-center text-xs text-[#8E95A2]">
+              {frozen ? (
+                closedText({ started: Boolean(season), nextMonth })
+              ) : (
+                <SignUpCountdown deadline={deadline} now={now} />
+              )}
+            </p>
             {asking && (
               <ParticipationConfirm
                 target={asking}
@@ -207,12 +194,6 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
           </div>
         )}
         {error && <Notice tone="error">{error}</Notice>}
-        {/* Nach dem Anmeldeschluss wäre die Einladung ein Widerspruch zu „geschlossen“ */}
-        {myStatus !== 'excluded' && !frozen && (
-          <div className="-mb-4">
-            <InviteRow href={inviteLink({ season, nextMonth, now })} />
-          </div>
-        )}
       </Card>
       {!season && (
         <StartOutlook players={planInput.players} meId={me.id} month={nextMonth} onSelectMember={onSelectMember} />
@@ -234,6 +215,8 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
         me={me}
         preview={preview}
         nextMonth={nextMonth}
+        // Nach dem Anmeldeschluss wäre die Einladung ein Widerspruch zu „geschlossen“
+        inviteHref={myStatus === 'excluded' || frozen ? null : inviteLink({ season, nextMonth, now })}
         totals={totals}
         registered={!paused}
         onSelectMember={onSelectMember}

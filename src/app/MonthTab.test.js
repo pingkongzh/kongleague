@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MonthTab, monthName, participationText, switchHint } from './MonthTab.jsx';
+import { MonthTab, closedText, monthName, participationText } from './MonthTab.jsx';
 
 const august = { month: '2027-08-01' };
 
@@ -36,24 +36,18 @@ describe('Teilnahme-Text im Monats-Tab', () => {
   });
 });
 
-describe('Hinweis unter der Auswahl „Ich spiele mit“ / „Ich pausiere“', () => {
-  it('nach dem Anmeldeschluss: erst ab dem 1. wieder', () =>
-    expect(switchHint({ status: 'active', frozen: true })).toBe('Ab dem 1. kannst du wieder wählen.'));
-  it('nach dem Anmeldeschluss vor dem ersten Monat: erst nach dem Start wieder', () =>
-    expect(switchHint({ status: 'active', frozen: true, started: false, nextMonth: 'Januar' })).toBe(
-      'Sobald der Januar gestartet ist, kannst du wieder wählen.',
+describe('Satz nach dem Anmeldeschluss', () => {
+  it('im laufenden Monat: ab dem 1. wieder', () =>
+    expect(closedText({ started: true, nextMonth: 'Februar' })).toBe(
+      'Anmeldung geschlossen. Ab dem 1. kannst du wieder wählen.',
     ));
-  it('abgemeldet: bleibt so bis zur Wiederanmeldung', () =>
-    expect(switchHint({ status: 'paused', frozen: false })).toBe(
-      'Deine Pause gilt, bis du wieder „Ich spiele mit“ wählst.',
+  it('vor dem ersten Monat: erst nach dem Start wieder', () =>
+    expect(closedText({ started: false, nextMonth: 'Januar' })).toBe(
+      'Anmeldung geschlossen. Sobald der Januar gestartet ist, kannst du wieder wählen.',
     ));
-  it('angemeldet: automatisch auch für die weiteren Monate', () =>
-    expect(switchHint({ status: 'active', frozen: false })).toMatch(/auch in den folgenden Monaten automatisch dabei/));
-  it('gesperrt: kein Hinweis (der Grund steht über der Auswahl)', () =>
-    expect(switchHint({ status: 'blocked', frozen: false })).toBeNull());
 });
 
-describe('Einladen in der Box „Deine Teilnahme“', () => {
+describe('Einladen im Monats-Tab', () => {
   afterEach(() => vi.useRealTimers());
   const invites = (status, now) => {
     vi.useFakeTimers({ now: new Date(now) });
@@ -61,7 +55,7 @@ describe('Einladen in der Box „Deine Teilnahme“', () => {
     const html = renderToStaticMarkup(
       createElement(MonthTab, { season: null, me, players: [me], nextMonth: 'Januar', onChanged: () => {} }),
     );
-    return html.split('Wer fehlt noch?').length - 1;
+    return html.split('Wer fehlt?').length - 1;
   };
   const open = '2026-12-31T21:59:00+01:00';
 

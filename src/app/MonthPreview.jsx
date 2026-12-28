@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { PlayerAvatar } from '../components/PlayerAvatar';
+import { InviteRow } from './InviteRow';
 import { LEVEL_BANDS } from '../backend/nextMonthPreview';
 
 const lastDay = new Intl.DateTimeFormat('de-CH', { timeZone: 'Europe/Zurich', day: 'numeric', month: 'long' });
@@ -181,8 +182,9 @@ const levelTitle = (band) => (band.id === 'Hobby' ? band.label : `Niveau ${band.
  * „Wer spielt im …?“ – je Niveau eine Zeile zum Aufklappen, das eigene zuerst und offen. Darunter in eigenen Boxen
  * alle, die zum ersten Mal mitspielen, und die Pausierten, die ja nicht mitspielen.
  * totals: Leute und Ligen (siehe leagueTotals), null solange die Zahl der Ligen noch nicht feststeht.
+ * inviteHref: Link zu WhatsApp mit der Einladung, null blendet das Einladen aus.
  */
-export function MonthPreview({ me, preview, nextMonth, totals, registered, onSelectMember }) {
+export function MonthPreview({ me, preview, nextMonth, totals, registered, inviteHref, onSelectMember }) {
   // Ganz allein braucht es keinen Hinweis, dass man neu ist
   const newcomers = preview.total > 1 ? preview.newcomers : [];
   const myLevel = registered ? [me, ...preview.sameLevel] : preview.sameLevel;
@@ -213,6 +215,8 @@ export function MonthPreview({ me, preview, nextMonth, totals, registered, onSel
             )}
           </span>
         </div>
+        {inviteHref && <InviteRow month={nextMonth} href={inviteHref} />}
+
         <Group
           key={preview.myBand}
           title={`Auf deinem Niveau (${LEVEL_BANDS.find((b) => b.id === preview.myBand).label})`}

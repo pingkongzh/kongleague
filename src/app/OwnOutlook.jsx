@@ -1,4 +1,4 @@
-import { countdownText } from '../backend/monthStart';
+import { startText } from '../backend/monthStart';
 import { LeagueOutlookBox, OutlookTitle } from './LeagueOutlookBox';
 import { formatLock } from './MonthPreview';
 import { Card } from './ui';
@@ -26,7 +26,7 @@ export function OwnOutlook({ outlook, month, nextMonth, resultLock, onSelectMemb
     );
   }
   const change = CHANGE[outlook.change];
-  const countdown = countdownText(days, hours);
+  const countdown = startText(days, hours);
   return (
     <LeagueOutlookBox
       month={nextMonth}

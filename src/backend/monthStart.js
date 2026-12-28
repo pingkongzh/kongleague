@@ -58,18 +58,21 @@ export function signUpPhase(season, now = new Date()) {
   return now < signUpDeadline(null) ? 'open' : 'rosterFrozen';
 }
 
-/** Zeit bis zum Anmeldeschluss: { text, soon }, am letzten Tag in Stunden und Minuten (soon). null, wenn er vorbei ist. */
+/** Zeit bis zum Anmeldeschluss: { text, soon }, am letzten Tag in Stunden, in der letzten Stunde in Minuten (soon). null, wenn er vorbei ist. */
 export function deadlineCountdown(deadline, now) {
   if (now >= deadline) return null;
   const days = daysUntil(deadline, now);
-  if (days > 0) return { text: `noch ${days} ${days === 1 ? 'Tag' : 'Tage'}`, soon: false };
+  if (days > 0) return { text: `Noch ${days} ${days === 1 ? 'Tag' : 'Tage'}`, soon: false };
   const minutes = Math.ceil((deadline - now) / (60 * 1000));
-  const parts = [
-    [Math.floor(minutes / 60), 'Std.'],
-    [minutes % 60, 'Min.'],
-  ];
-  const text = parts.filter(([n]) => n > 0).map(([n, unit]) => `${n} ${unit}`);
-  return { text: `noch ${text.join(' ')}`, soon: true };
+  return { text: minutes < 60 ? `Noch ${minutes} Min.` : `Noch ${Math.floor(minutes / 60)} Std.`, soon: true };
+}
+
+/** Wie countdownText, aber klar als Start: Gleich darüber zählt der Anmeldeschluss, der früher ist. */
+export function startText(days, hours = null) {
+  if (days === 0) return 'bald geht es los';
+  if (days > 1) return `Start in ${days} Tagen`;
+  if (hours === null) return 'Start morgen';
+  return hours === 1 ? 'Start in 1 Stunde' : `Start in ${hours} Stunden`;
 }
 
 /**
