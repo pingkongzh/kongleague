@@ -198,7 +198,7 @@ export function MainScreen({ data }) {
   const nextMonth = nextMonthName(activeSeason);
   const newTier = newLeagueTier(season, me.id);
   const phase = activeSeason ? monthPhase(new Date(), activeSeason.deadlines) : 'open';
-  const hasNew = Boolean(season) && newResults(season, me, seen).length > 0;
+  const newCount = season ? newResults(season, me, seen).length : 0;
   const tabs = [
     { id: 'matches', label: 'Meine Spiele' },
     { id: 'standings', label: 'Tabelle' },
@@ -297,7 +297,7 @@ export function MainScreen({ data }) {
               }`}
             >
               {t.label}
-              {t.id === 'standings' && hasNew && tab !== 'standings' && <NewDot className="mb-0.5 ml-1.5" />}
+              {t.id === 'standings' && newCount > 0 && tab !== 'standings' && <NewDot className="mb-0.5 ml-1.5" />}
             </button>
           ))}
         </div>
@@ -342,7 +342,7 @@ export function MainScreen({ data }) {
         )}
         {tab === 'matches' && gamesFirst && nextMonthCard}
         {tab === 'standings' && season && season.leagues.length > 0 && (
-          <StandingsSwitch view={view} onChange={setView} hasNew={hasNew} />
+          <StandingsSwitch view={view} onChange={setView} newCount={newCount} design={window.__switch} />
         )}
         {tab === 'standings' && view === 'results' && season && season.leagues.length > 0 && (
           <ResultsTab

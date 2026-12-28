@@ -95,28 +95,75 @@ export function NewDot({ className = '' }) {
   );
 }
 
-/** Umschalter „Tabelle | Resultate“, ruhiger als die Tabs darüber. */
-export function StandingsSwitch({ view, onChange, hasNew }) {
-  return (
-    <div className="flex gap-6 border-b border-[#22252B] px-1">
-      {[
-        ['table', 'Tabelle'],
-        ['results', 'Resultate'],
-      ].map(([id, label]) => (
+/** Skizze: drei Gestaltungen für den Wechsel zwischen Tabelle und Resultaten (design 1 bis 3). */
+export function StandingsSwitch({ view, onChange, newCount, design }) {
+  const results = view === 'results';
+  const title = 'text-lg font-bold';
+  if (design === 1) {
+    return (
+      <div className="flex items-baseline gap-4 px-0.5 pt-1">
+        {[
+          ['table', 'Tabelle'],
+          ['results', 'Resultate'],
+        ].map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={view === id}
+            onClick={() => onChange(id)}
+            className={`${title} ${view === id ? 'text-[#F3F4F6]' : 'text-[#6B7280]'}`}
+          >
+            {label}
+            {id === 'results' && newCount > 0 && <NewDot className="mb-2 ml-1" />}
+          </button>
+        ))}
+      </div>
+    );
+  }
+  if (design === 2) {
+    return (
+      <div className="flex items-center justify-between px-0.5 pt-1">
+        <h2 className={`${title} text-[#F3F4F6]`}>{results ? 'Resultate' : 'Tabelle'}</h2>
         <button
-          key={id}
           type="button"
-          aria-pressed={view === id}
-          onClick={() => onChange(id)}
-          className={`-mb-px flex items-center gap-1.5 border-b-2 py-2.5 text-sm font-bold ${
-            view === id ? 'border-[#DE754B] text-[#F3F4F6]' : 'border-transparent text-[#8E95A2]'
-          }`}
+          onClick={() => onChange(results ? 'table' : 'results')}
+          className="flex items-center gap-1.5 py-1.5 text-sm font-semibold text-[#DE754B]"
         >
-          {label}
-          {id === 'results' && hasNew && <NewDot />}
+          {!results && newCount > 0 && <NewDot />}
+          {results ? 'Tabelle' : 'Resultate'}
+          <span aria-hidden="true">→</span>
         </button>
-      ))}
-    </div>
+      </div>
+    );
+  }
+  if (results) {
+    return (
+      <button
+        type="button"
+        onClick={() => onChange('table')}
+        className={`flex items-center gap-2.5 px-0.5 pt-1 ${title} text-[#F3F4F6]`}
+      >
+        <span aria-hidden="true" className="text-[#DE754B]">
+          ←
+        </span>
+        Resultate
+      </button>
+    );
+  }
+  return (
+    <button
+      type="button"
+      onClick={() => onChange('results')}
+      className="flex w-full items-center gap-2.5 rounded-2xl border border-[#24272D] bg-[#181A1E] px-3.5 py-3.5 text-left text-sm font-bold text-[#F3F4F6]"
+    >
+      {newCount > 0 && <NewDot />}
+      <span className="flex-1">
+        {newCount > 0 ? `${newCount} ${newCount === 1 ? 'neues Resultat' : 'neue Resultate'}` : 'Alle Resultate'}
+      </span>
+      <span aria-hidden="true" className="text-[#DE754B]">
+        →
+      </span>
+    </button>
   );
 }
 
