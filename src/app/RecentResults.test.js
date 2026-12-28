@@ -13,9 +13,9 @@ const match = (id, day, score1 = 3, score2 = 1) => ({
   enteredAt: day && `2027-01-${day}T12:00:00Z`,
 });
 const season = (matches) => ({ month: '2027-01-01', leagues: [{ id: 'l1', name: 'Liga 1' }], matches });
-const render = (matches) =>
+const render = (matches, me = { id: 'ich' }) =>
   renderToStaticMarkup(
-    createElement(RecentResults, { season: season(matches), playersById: { a: { id: 'a', nickname: 'Mika' } } }),
+    createElement(RecentResults, { season: season(matches), me, playersById: { a: { id: 'a', nickname: 'Mika' } } }),
   );
 
 describe('Spiele aus allen Ligen', () => {
@@ -44,6 +44,12 @@ describe('Spiele aus allen Ligen', () => {
     expect(percent(0, 0)).toBe(0);
     expect(render(list(27, 64))).toContain('42 % gespielt');
     expect(render(list(27, 64))).toContain('27 von 64 Spielen');
+  });
+  it('ohne die eigenen Partien, der Balken zählt sie mit', () => {
+    const html = render([match('x', '05'), { ...match('y', '06', 3, 0), player1Id: 'c' }], { id: 'a' });
+    expect(html).toContain('2 von 2 Spielen');
+    expect(html).toContain('3 : 0');
+    expect(html).not.toContain('3 : 1');
   });
   it('unbekanntes Mitglied', () => expect(render([match('x', '05')])).toContain('Ehemaliges Mitglied'));
 });
@@ -74,7 +80,7 @@ describe('Eigene Partien mit Resultat', () => {
         season: season(matches),
         me,
         playersById,
-        describeMatch: () => ({ label: 'Eingetragen', note: '', canRecord: false, ...state }),
+        describeMatch: () => ({ label: 'Eingetragen', canRecord: false, ...state }),
       }),
     );
   it('nur eigene und nur mit Resultat', () => {
@@ -98,11 +104,9 @@ describe('Eigene Partien mit Resultat', () => {
       canRecord: true,
       recordLabel: 'Ändern',
       canRevoke: true,
-      note: 'bis morgen',
     });
     expect(html).toContain('Ändern');
     expect(html).toContain('Zurücknehmen');
-    expect(html).toContain('bis morgen');
   });
   it('was man noch bestätigen soll, steht nicht hier, sondern zuoberst', () =>
     expect(own([match('x', '05')], { needsAnswer: true })).toBe(''));

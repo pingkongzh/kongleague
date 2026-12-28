@@ -39,7 +39,6 @@ describe('Was ein Mitglied mit einer Partie tun darf', () => {
       canRecord: true,
       recordLabel: 'Ändern',
       needsAnswer: false,
-      note: expect.stringMatching(/^Noch nicht bestätigt/),
     });
   });
 
@@ -65,7 +64,6 @@ describe('Was ein Mitglied mit einer Partie tun darf', () => {
         expect(matchState(match, { me: person, season, now: at })).toMatchObject({
           canRecord: false,
           needsAnswer: false,
-          note: '',
         });
       }
       expect(matchState(match, { me: admin, season, now: at })).toMatchObject({ recordLabel: 'Als Admin ändern' });

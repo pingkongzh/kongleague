@@ -2,15 +2,6 @@
 // (submit_result, confirm_result, dispute_result, give_forfeit, revoke_forfeit), damit die
 // App nur passende Knöpfe zeigt. Entscheiden tut am Ende immer die Datenbank.
 
-const timeFormatter = new Intl.DateTimeFormat('de-CH', {
-  timeZone: 'Europe/Zurich',
-  weekday: 'short',
-  day: 'numeric',
-  month: 'short',
-  hour: '2-digit',
-  minute: '2-digit',
-});
-
 const NONE = {
   canRecord: false,
   recordLabel: '',
@@ -20,12 +11,11 @@ const NONE = {
   rejectToAdmin: false,
   canForfeit: false,
   canRevoke: false,
-  note: '',
 };
 
 /**
  * @returns {{ label: string, tone: 'open'|'done'|'warn'|'locked', canRecord: boolean, recordLabel: string,
- *             needsAnswer: boolean, rejectToAdmin: boolean, canForfeit: boolean, canRevoke: boolean, note: string }}
+ *             needsAnswer: boolean, rejectToAdmin: boolean, canForfeit: boolean, canRevoke: boolean }}
  */
 export function matchState(match, { me, season, now = new Date() }) {
   const isPlayer = match.player1Id === me.id || match.player2Id === me.id;
@@ -41,7 +31,6 @@ export function matchState(match, { me, season, now = new Date() }) {
       ...(isAdmin ? { canRecord: true, recordLabel: 'Entscheiden' } : {}),
       label: 'Ein Admin entscheidet',
       tone: 'warn',
-      note: 'Bis dahin zählt dieses Resultat.',
     };
   }
 
@@ -83,7 +72,6 @@ export function matchState(match, { me, season, now = new Date() }) {
       label: 'Forfait',
       tone: 'done',
       canRevoke: true,
-      note: `Zurücknehmen bis ${timeFormatter.format(until)}`,
     };
   }
   if (isPlayer && pending) {
@@ -96,7 +84,6 @@ export function matchState(match, { me, season, now = new Date() }) {
       needsAnswer: !waiting,
       // In der zweiten Runde oder nach der Resultatsperre trägt niemand mehr etwas ein
       rejectToAdmin: !waiting && ((match.previousScore1 ?? null) !== null || !beforeLock),
-      note: waiting ? `Noch nicht bestätigt, gilt sonst ab ${timeFormatter.format(until)}` : '',
     };
   }
   return {

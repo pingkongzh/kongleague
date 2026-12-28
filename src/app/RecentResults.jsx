@@ -61,8 +61,8 @@ function ResultRow({ match: m, playersById, onSelectMember, children }) {
   );
 }
 
-/** Eigene Partie aus eigener Sicht: nur das Gegenüber, „Gewonnen“ oder „Verloren“ und die eigenen Sätze zuerst. */
-function OwnRow({ match: m, me, playersById, onSelectMember }) {
+/** Eigene Partie aus eigener Sicht: nur das Gegenüber, „Gewonnen“, „Verloren“ oder „Forfait“ und die eigenen Sätze zuerst. */
+function OwnRow({ match: m, me, playersById, onSelectMember, children }) {
   const isFirst = m.player1Id === me.id;
   const [mine, theirs] = isFirst ? [m.score1, m.score2] : [m.score2, m.score1];
   const won = mine > theirs;
@@ -73,13 +73,13 @@ function OwnRow({ match: m, me, playersById, onSelectMember }) {
           <Name player={playersById[isFirst ? m.player2Id : m.player1Id]} onSelect={onSelectMember} />
         </div>
         <div className="pb-2.5 text-[11px] leading-4 text-[#8E95A2]">
-          {[won ? 'Gewonnen' : 'Verloren', timeAgo(m.enteredAt)].filter(Boolean).join(' · ')}
+          {[m.forfeitBy ? 'Forfait' : won ? 'Gewonnen' : 'Verloren', timeAgo(m.enteredAt)].filter(Boolean).join(' · ')}
         </div>
       </div>
+      {children}
       <span
         className={`shrink-0 text-sm font-bold whitespace-nowrap tabular-nums ${won ? 'text-[#F4ECC2]' : 'text-[#9CA3AF]'}`}
       >
-        <ForfeitMark match={m} />
         {mine} : {theirs}
       </span>
     </div>
@@ -88,10 +88,22 @@ function OwnRow({ match: m, me, playersById, onSelectMember }) {
 
 const boxClass = 'divide-y divide-[#22252B] rounded-2xl border border-[#24272D] bg-[#181A1E] px-3.5 text-[13px]';
 
+function RowButton({ onClick, children }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="shrink-0 rounded-lg bg-[#252830] px-3 py-2 text-[11px] leading-none font-black text-[#D1D5DB]"
+    >
+      {children}
+    </button>
+  );
+}
+
 /**
- * Eigene Partien mit Resultat, kompakt unter den offenen in derselben Box (OpenGames). Ändern, Forfait zurücknehmen
- * und der Stand stehen in einer zweiten Zeile, solange es dazu etwas gibt. Was man noch bestätigen soll, steht in
- * ResultConfirm.
+ * Eigene Partien mit Resultat, kompakt in einer Box unter den offenen (OpenGames). Ändern oder ein Forfait
+ * zurücknehmen steht in der Zeile der Partie. Bis wann das geht, steht in den Regeln: Danach verschwindet der Knopf
+ * von selbst. Was man noch bestätigen soll, steht in ResultConfirm.
  */
 export function OwnResults({ season, me, playersById, describeMatch, onRecord, onRevoke, onSelectMember }) {
   const mine = recentResults(season).filter(
@@ -99,40 +111,21 @@ export function OwnResults({ season, me, playersById, describeMatch, onRecord, o
   );
   if (mine.length === 0) return null;
   return (
-    <div className="divide-y divide-[#22252B] border-t border-[#22252B] text-[13px]">
+    <div className={boxClass}>
       {mine.map((m) => {
         const st = describeMatch(m);
-        const label = ['disputed', 'decided'].includes(m.status) ? st.label : '';
         return (
           <div key={m.id}>
-            <OwnRow match={m} me={me} playersById={playersById} onSelectMember={onSelectMember} />
-            {(label || st.note || st.canRecord || st.canRevoke) && (
-              <div className="flex items-center justify-between gap-3 pb-2.5">
-                <span className="text-[10px] leading-4 text-[#8E95A2]">
-                  {label && <b className="block text-[#C9CDD3]">{label}</b>}
-                  {st.note}
-                </span>
-                <span className="flex shrink-0 gap-2">
-                  {st.canRevoke && (
-                    <button
-                      type="button"
-                      onClick={() => onRevoke(m)}
-                      className="rounded-lg bg-[#252830] px-3 py-2 text-[11px] leading-none font-black text-[#D1D5DB]"
-                    >
-                      Zurücknehmen
-                    </button>
-                  )}
-                  {st.canRecord && (
-                    <button
-                      type="button"
-                      onClick={() => onRecord(m)}
-                      className="rounded-lg bg-[#252830] px-3 py-2 text-[11px] leading-none font-black text-[#D1D5DB]"
-                    >
-                      {st.recordLabel}
-                    </button>
-                  )}
-                </span>
-              </div>
+            <OwnRow match={m} me={me} playersById={playersById} onSelectMember={onSelectMember}>
+              {st.canRevoke && <RowButton onClick={() => onRevoke(m)}>Zurücknehmen</RowButton>}
+              {st.canRecord && <RowButton onClick={() => onRecord(m)}>{st.recordLabel}</RowButton>}
+            </OwnRow>
+            {['disputed', 'decided'].includes(m.status) && (
+              <p
+                className={`-mt-1 pb-2.5 text-[11px] leading-4 ${m.status === 'disputed' ? 'text-[#DE754B]' : 'text-[#C9CDD3]'}`}
+              >
+                {st.label}
+              </p>
             )}
           </div>
         );
@@ -173,10 +166,11 @@ function ProgressBar({ season }) {
   );
 }
 
-/** „Meine Spiele“, unter den eigenen Partien: was in der ganzen KONGLeague gespielt wurde. Nur zum Ansehen. */
-export function RecentResults({ season, playersById, onSelectMember }) {
+/** „Meine Spiele“, unter den eigenen Partien: was sonst in der KONGLeague gespielt wurde. Nur zum Ansehen.
+ * Die eigenen Partien stehen schon oben; der Balken zählt sie mit. */
+export function RecentResults({ season, me, playersById, onSelectMember }) {
   const [count, setCount] = useState(FIRST);
-  const results = recentResults(season);
+  const results = recentResults(season).filter((m) => m.player1Id !== me.id && m.player2Id !== me.id);
   const leagueNames = Object.fromEntries(season.leagues.map((l) => [l.id, l.name]));
   return (
     <section className="space-y-3">
