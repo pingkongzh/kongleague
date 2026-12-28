@@ -65,9 +65,9 @@ export function deadlineCountdown(deadline, now) {
   if (now >= deadline) return null;
   const days = daysUntil(deadline, now);
   if (days > COUNTDOWN_DAYS) return null;
-  if (days > 0) return { text: `Noch ${days} ${days === 1 ? 'Tag' : 'Tage'}`, soon: false };
+  if (days > 0) return { text: `noch ${days} ${days === 1 ? 'Tag' : 'Tage'}`, soon: false };
   const minutes = Math.ceil((deadline - now) / (60 * 1000));
-  return { text: minutes < 60 ? `Noch ${minutes} Min.` : `Noch ${Math.floor(minutes / 60)} Std.`, soon: true };
+  return { text: minutes < 60 ? `noch ${minutes} Min.` : `noch ${Math.floor(minutes / 60)} Std.`, soon: true };
 }
 
 /** Wie countdownText, aber klar als Start: Gleich darüber zählt der Anmeldeschluss, der früher ist. */

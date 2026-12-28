@@ -124,18 +124,18 @@ describe('Anmeldeschluss', () => {
     const text = (iso) => deadlineCountdown(signUpDeadline(january), new Date(iso));
     expect(text('2027-01-01T12:00:00+01:00')).toBeNull();
     expect(text('2027-01-23T23:59:00+01:00')).toBeNull();
-    expect(text('2027-01-24T00:00:00+01:00')).toEqual({ text: 'Noch 7 Tage', soon: false });
+    expect(text('2027-01-24T00:00:00+01:00')).toEqual({ text: 'noch 7 Tage', soon: false });
   });
 
   it('zählt Tage, am letzten Tag Stunden, in der letzten Stunde Minuten', () => {
     const text = (iso) => deadlineCountdown(signUpDeadline(null), new Date(iso));
-    expect(text('2026-12-28T12:00:00+01:00')).toEqual({ text: 'Noch 3 Tage', soon: false });
-    expect(text('2026-12-30T23:30:00+01:00')).toEqual({ text: 'Noch 1 Tag', soon: false });
-    expect(text('2026-12-31T00:00:00+01:00')).toEqual({ text: 'Noch 22 Std.', soon: true });
-    expect(text('2026-12-31T18:40:00+01:00')).toEqual({ text: 'Noch 3 Std.', soon: true });
-    expect(text('2026-12-31T21:00:00+01:00')).toEqual({ text: 'Noch 1 Std.', soon: true });
-    expect(text('2026-12-31T21:15:00+01:00')).toEqual({ text: 'Noch 45 Min.', soon: true });
-    expect(text('2026-12-31T21:59:30+01:00')).toEqual({ text: 'Noch 1 Min.', soon: true });
+    expect(text('2026-12-28T12:00:00+01:00')).toEqual({ text: 'noch 3 Tage', soon: false });
+    expect(text('2026-12-30T23:30:00+01:00')).toEqual({ text: 'noch 1 Tag', soon: false });
+    expect(text('2026-12-31T00:00:00+01:00')).toEqual({ text: 'noch 22 Std.', soon: true });
+    expect(text('2026-12-31T18:40:00+01:00')).toEqual({ text: 'noch 3 Std.', soon: true });
+    expect(text('2026-12-31T21:00:00+01:00')).toEqual({ text: 'noch 1 Std.', soon: true });
+    expect(text('2026-12-31T21:15:00+01:00')).toEqual({ text: 'noch 45 Min.', soon: true });
+    expect(text('2026-12-31T21:59:30+01:00')).toEqual({ text: 'noch 1 Min.', soon: true });
     expect(text('2026-12-31T22:00:00+01:00')).toBeNull();
   });
 });

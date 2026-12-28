@@ -47,16 +47,17 @@ describe('Satz nach dem Anmeldeschluss', () => {
     ));
 });
 
-describe('Einladen im Monats-Tab', () => {
+describe('Einladen und Frist im Monats-Tab', () => {
   afterEach(() => vi.useRealTimers());
-  const invites = (status, now) => {
-    vi.useFakeTimers({ now: new Date(now) });
+  const render = (status, now) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(now));
     const me = { id: 'me', nickname: 'Mika', sttClass: 'C8', status };
-    const html = renderToStaticMarkup(
+    return renderToStaticMarkup(
       createElement(MonthTab, { season: null, me, players: [me], nextMonth: 'Januar', onChanged: () => {} }),
     );
-    return html.split('Wer fehlt?').length - 1;
   };
+  const invites = (status, now) => render(status, now).split('Wer fehlt?').length - 1;
   const open = '2026-12-31T21:59:00+01:00';
 
   it('genau einmal, auch wenn man pausiert', () => {
@@ -66,5 +67,11 @@ describe('Einladen im Monats-Tab', () => {
   it('nicht nach dem Anmeldeschluss und nicht für Ausgeschlossene', () => {
     expect(invites('active', '2026-12-31T22:00:00+01:00')).toBe(0);
     expect(invites('excluded', open)).toBe(0);
+  });
+  it('nennt nur, was man noch ändern kann', () => {
+    const early = '2026-12-10T12:00:00+01:00';
+    expect(render('active', early)).toContain('>Abmelden bis 31. Dezember, 22:00<');
+    expect(render('paused', early)).toContain('>Anmelden bis 31. Dezember, 22:00<');
+    expect(render('paused', open)).toContain('>noch 1 Min.<');
   });
 });
