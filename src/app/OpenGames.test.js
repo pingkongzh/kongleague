@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { OpenGames } from './OpenGames.jsx';
+import { OpenGames, gamesTitle } from './OpenGames.jsx';
 
 const match = (id, player1Id, player2Id, score1 = null, score2 = null) => ({
   id,
@@ -40,7 +40,7 @@ describe('Eigene offene Spiele', () => {
     expect(html.match(/>Resultat</g)).toHaveLength(2);
   });
   it('Titel und Liga, ohne Monat und Frist', () => {
-    expect(render()).toContain('>Deine Spiele<');
+    expect(render()).toContain('>Noch 2 Spiele<');
     expect(render()).toContain('>Liga 4<');
     expect(render()).not.toContain('22:00');
   });
@@ -51,4 +51,24 @@ describe('Eigene offene Spiele', () => {
   });
   it('ehemaliges Mitglied', () =>
     expect(render({ playersById: { a: playersById.a } })).toContain('Ehemaliges Mitglied'));
+});
+
+describe('Titel über den eigenen Spielen', () => {
+  const title = (matches, canPlay = true) => gamesTitle({ season: { matches }, meId: 'a', canPlay });
+  const open = [match('1', 'a', 'b'), match('2', 'c', 'a')];
+  it('zählt nur die eigenen Spiele', () =>
+    expect(title([...open, match('3', 'd', 'a', 3, 1), match('4', 'b', 'c')])).toEqual({
+      title: 'Noch 2 Spiele',
+      record: '',
+      played: 1,
+      total: 3,
+    }));
+  it('ein Spiel', () => expect(title([match('1', 'a', 'b')]).title).toBe('Noch 1 Spiel'));
+  it('alles gespielt: Bilanz aus eigener Sicht', () =>
+    expect(title([match('1', 'a', 'b', 3, 1), match('2', 'c', 'a', 0, 3), match('3', 'd', 'a', 3, 2)])).toMatchObject({
+      title: 'Alles gespielt!',
+      record: '2 Siege, 1 Niederlage',
+    }));
+  it('nach der Resultatsperre: kein „Noch …“ mehr', () =>
+    expect(title([...open, match('3', 'd', 'a', 3, 1)], false).title).toBe('1 von 3 gespielt'));
 });

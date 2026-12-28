@@ -53,7 +53,7 @@ function SeasonPicker({ seasons, season, onSelect }) {
 
 /**
  * Eigene offene Spiele im laufenden Monat, ab dem 20. bis zur Resultatsperre: { missing: fehlende Pflichtspiele, open }.
- * null, wenn alles gespielt ist (dann dankt `allEnteredText`) oder man im nächsten Monat ohnehin aussetzt.
+ * null, wenn alles gespielt ist (das zeigt der Titel in OpenGames) oder man im nächsten Monat ohnehin aussetzt.
  */
 export function openGames({ me, activeSeason, phase }) {
   const league = activeSeason?.leagues.find((l) => l.playerIds.includes(me.id));
@@ -62,13 +62,6 @@ export function openGames({ me, activeSeason, phase }) {
   const open = mine.filter((m) => m.score1 === null).length;
   if (open === 0) return null;
   return { missing: Math.max(0, requiredGames(league.playerIds.length) - (mine.length - open)), open };
-}
-
-/** Alle eigenen Spiele des laufenden Monats haben ein Resultat (#16). */
-export function allMyGamesEntered(season, meId) {
-  if (!season || season.status !== 'active') return false;
-  const mine = season.matches.filter((m) => m.player1Id === meId || m.player2Id === meId);
-  return mine.length > 0 && mine.every((m) => m.score1 !== null && m.score2 !== null);
 }
 
 /**
@@ -143,20 +136,10 @@ export function notInLeagueText(me, { season, nextMonth, frozen = false }) {
 
 const isInLeague = (season, meId) => season.leagues.some((l) => l.playerIds.includes(meId));
 
-/** Dank, sobald alle eigenen Spiele des laufenden Monats eingetragen sind (#16). */
-export function allEnteredText(me, { season, nextMonth }) {
-  const next = me.status === 'active' ? ` Am 1. ${nextMonth} siehst du hier deine neuen Spiele.` : '';
-  return {
-    title: `Danke, ${me.nickname}!`,
-    text: `Alle deine Spiele im ${monthName(season.month)} sind eingetragen.${next}`,
-  };
-}
-
-/** Text oben in „Meine Spiele“: Begrüssung oder Dank; null, solange man eigene Spiele offen hat. */
+/** Text oben in „Meine Spiele“: Begrüssung; null, wenn man in einer Liga ist. */
 function greetingFor({ me, season, activeSeason, nextMonth, phase }) {
   if (!season) return beforeStartText(me, nextMonth);
   if (season.id !== activeSeason?.id) return null;
-  if (allMyGamesEntered(season, me.id)) return allEnteredText(me, { season, nextMonth });
   if (isInLeague(season, me.id)) return null;
   return notInLeagueText(me, { season, nextMonth, frozen: phase === 'rosterFrozen' || phase === 'resultsLocked' });
 }
@@ -260,9 +243,9 @@ export function MainScreen({ data }) {
   };
 
   const greeting = greetingFor({ me, season, activeSeason, nextMonth, phase });
-  // Bis zum 20. zuerst die eigenen offenen Spiele, danach sind Pflichtspiele und Frist wichtiger
-  const gamesFirst =
-    phase === 'open' && Boolean(season) && season.id === activeSeason?.id && isInLeague(season, me.id) && !greeting;
+  const games = openGames({ me, activeSeason: season?.id === activeSeason?.id ? season : null, phase });
+  // Zuerst die eigenen Spiele; nur wer ab dem 20. noch offene hat, sieht zuoberst Pflichtspiele und Frist
+  const gamesFirst = Boolean(season) && season.id === activeSeason?.id && isInLeague(season, me.id) && !games;
   const nextMonthCard = (
     <NextMonthCard
       greeting={greeting}
@@ -270,7 +253,7 @@ export function MainScreen({ data }) {
       preview={nextMonthPreview(players, me)}
       phase={phase}
       nextMonth={nextMonth}
-      games={openGames({ me, activeSeason: season?.id === activeSeason?.id ? season : null, phase })}
+      games={games}
       resultLock={activeSeason?.deadlines.resultLock}
       onOpen={() => setTab('month')}
     />

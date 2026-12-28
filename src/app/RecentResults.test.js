@@ -66,7 +66,8 @@ describe('Eigene Partien mit Resultat', () => {
       }),
     );
   it('nur eigene und nur mit Resultat', () => {
-    expect(own([match('x', '05'), match('offen', null, null, null)]).match(/3 : 1/g)).toHaveLength(1);
+    expect(own([match('x', '05')]).match(/3 : 1/g)).toHaveLength(1);
+    expect(own([match('offen', null, null, null)])).toBe('');
     expect(own([match('x', '05')], {}, { id: 'z' })).toBe('');
   });
   it('aus eigener Sicht: nur das Gegenüber, eigene Sätze zuerst', () => {
@@ -91,6 +92,19 @@ describe('Eigene Partien mit Resultat', () => {
     expect(html).toContain('Korrigieren');
     expect(html).toContain('Anfechten');
     expect(html).not.toContain('bis morgen');
+  });
+  it('abgeschlossene sind eingeklappt, solange noch ein Spiel offen ist', () => {
+    const open = match('offen', null, null, null);
+    const html = own([match('x', '05'), open]);
+    expect(html).toContain('1 gespielt');
+    expect(html).not.toContain('3 : 1');
+    expect(own([match('x', '05')])).toContain('3 : 1');
+  });
+  it('was man noch korrigieren kann oder angefochten ist, bleibt sichtbar', () => {
+    const open = match('offen', null, null, null);
+    expect(own([match('x', '05'), open], { canRecord: true, recordLabel: 'Korrigieren' })).toContain('3 : 1');
+    expect(own([{ ...match('x', '05'), status: 'disputed' }, open])).toContain('3 : 1');
+    expect(own([match('x', '05'), open], { canRecord: true, recordLabel: 'Als Admin ändern' })).not.toContain('3 : 1');
   });
   it('angefochten: Stand ist sichtbar', () =>
     expect(own([{ ...match('x', '05'), status: 'disputed' }], { label: 'Angefochten', tone: 'warn' })).toContain(

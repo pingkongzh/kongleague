@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { monthName } from './MonthTab';
 import { nameLink } from './nameLink';
 
@@ -117,41 +119,71 @@ function adminNote(match, state) {
   return match.status === 'decided' ? state.label : '';
 }
 
+/** Hier kann man noch etwas tun oder wartet auf einen Entscheid: solche Partien bleiben immer sichtbar. */
+const needsAttention = (match, state) =>
+  match.status === 'disputed' || state.canDispute || (state.canRecord && state.recordLabel === 'Korrigieren');
+
 /**
- * Eigene Partien mit Resultat, kompakt in einer Box unter den offenen (OpenGames). Ein einzelner Knopf steht in der
- * Zeile der Partie, zwei (Anfechten und Korrigieren) darunter. Bis wann sie gehen, steht in den Regeln: Danach
- * verschwinden sie von selbst.
+ * Eigene Partien mit Resultat, in einer Box unter den offenen (OpenGames). Die abgeschlossenen sind hinter einer Zeile
+ * eingeklappt, ausser wenn schon alles gespielt ist. Ein einzelner Knopf steht in der Zeile der Partie, zwei (Anfechten
+ * und Korrigieren) darunter. Bis wann sie gehen, steht in den Regeln: Danach verschwinden sie von selbst.
  */
 export function OwnResults({ season, me, playersById, describeMatch, onRecord, onDispute, onSelectMember }) {
-  const mine = recentResults(season).filter((m) => m.player1Id === me.id || m.player2Id === me.id);
+  const [toggled, setToggled] = useState(null); // null: noch nicht angetippt
+  const isMine = (m) => m.player1Id === me.id || m.player2Id === me.id;
+  const mine = recentResults(season).filter(isMine);
   if (mine.length === 0) return null;
+  const shown = toggled ?? mine.length === season.matches.filter(isMine).length;
+  const fresh = mine.filter((m) => needsAttention(m, describeMatch(m)));
+  const rest = mine.filter((m) => !fresh.includes(m));
+
+  const renderRow = (m) => {
+    const st = describeMatch(m);
+    const note = adminNote(m, st);
+    const record = st.canRecord && <RowButton onClick={() => onRecord(m)}>{st.recordLabel}</RowButton>;
+    return (
+      <div key={m.id}>
+        <OwnRow match={m} me={me} playersById={playersById} onSelectMember={onSelectMember}>
+          {!st.canDispute && record}
+        </OwnRow>
+        {note && (
+          <p
+            className={`-mt-2 pb-4 text-xs leading-5 ${m.status === 'disputed' ? 'text-[#DE754B]' : 'text-[#C9CDD3]'}`}
+          >
+            {note}
+          </p>
+        )}
+        {st.canDispute && (
+          <div className="flex justify-end gap-2 pb-4">
+            <RowButton onClick={() => onDispute(m)}>Anfechten</RowButton>
+            {record}
+          </div>
+        )}
+      </div>
+    );
+  };
+
   return (
     <div className="divide-y divide-[#22252B] rounded-3xl border border-[#24272D] bg-[#181A1E] px-4">
-      {mine.map((m) => {
-        const st = describeMatch(m);
-        const note = adminNote(m, st);
-        const record = st.canRecord && <RowButton onClick={() => onRecord(m)}>{st.recordLabel}</RowButton>;
-        return (
-          <div key={m.id}>
-            <OwnRow match={m} me={me} playersById={playersById} onSelectMember={onSelectMember}>
-              {!st.canDispute && record}
-            </OwnRow>
-            {note && (
-              <p
-                className={`-mt-2 pb-4 text-xs leading-5 ${m.status === 'disputed' ? 'text-[#DE754B]' : 'text-[#C9CDD3]'}`}
-              >
-                {note}
-              </p>
-            )}
-            {st.canDispute && (
-              <div className="flex justify-end gap-2 pb-4">
-                <RowButton onClick={() => onDispute(m)}>Anfechten</RowButton>
-                {record}
-              </div>
-            )}
-          </div>
-        );
-      })}
+      {fresh.map(renderRow)}
+      {rest.length > 0 && (
+        <button
+          type="button"
+          aria-expanded={shown}
+          onClick={() => setToggled(!shown)}
+          className="flex h-14 w-full items-center justify-between text-left text-[15px] text-[#C9CDD3]"
+        >
+          <span>
+            {rest.length} {fresh.length > 0 && (rest.length === 1 ? 'weiteres ' : 'weitere ')}gespielt
+          </span>
+          <ChevronDown
+            aria-hidden="true"
+            className={`h-5 w-5 shrink-0 text-[#DE754B] ${shown ? 'rotate-180' : ''}`}
+            strokeWidth={2}
+          />
+        </button>
+      )}
+      {shown && rest.map(renderRow)}
     </div>
   );
 }

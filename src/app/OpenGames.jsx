@@ -4,11 +4,45 @@ import { buildWhatsAppLink, getContextWhatsAppMessage } from '../lib/whatsapp';
 import { monthName } from './MonthTab';
 import { nameLink } from './nameLink';
 
+/** Titel über den eigenen Spielen: wie viele noch offen sind, am Ende die Bilanz. canPlay: es sind noch Resultate möglich. */
+export function gamesTitle({ season, meId, canPlay }) {
+  const mine = season.matches.filter((m) => m.player1Id === meId || m.player2Id === meId);
+  const played = mine.filter((m) => m.score1 !== null && m.score2 !== null);
+  const total = mine.length;
+  const open = total - played.length;
+  const wins = played.filter((m) => m.score1 > m.score2 === (m.player1Id === meId)).length;
+  const losses = played.length - wins;
+  let title = `${played.length} von ${total} gespielt`;
+  if (open === 0) title = 'Alles gespielt!';
+  else if (canPlay) title = `Noch ${open} ${open === 1 ? 'Spiel' : 'Spiele'}`;
+  const record = `${wins} ${wins === 1 ? 'Sieg' : 'Siege'}, ${losses} ${losses === 1 ? 'Niederlage' : 'Niederlagen'}`;
+  return { title, record: open === 0 ? record : '', played: played.length, total };
+}
+
+/** Titel, Liga und ein Balken pro Spiel, der sich orange füllt. */
+function GamesHeader({ season, me, canPlay, leagueName }) {
+  const { title, record, played, total } = gamesTitle({ season, meId: me.id, canPlay });
+  return (
+    <div className="px-0.5 pt-1.5">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-[26px] leading-8 font-black text-[#F4ECC2]">{title}</h2>
+        <span className="shrink-0 text-base text-[#8E95A2]">{leagueName}</span>
+      </div>
+      {record && <p className="mt-1 text-[15px] text-[#C9CDD3]">{record}</p>}
+      <div aria-hidden="true" className="mt-3.5 flex gap-1.5">
+        {Array.from({ length: total }, (_, i) => (
+          <span key={i} className={`h-2 flex-1 rounded-full ${i < played ? 'bg-[#DE754B]' : 'bg-[#2B2F37]'}`} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /**
  * „Meine Spiele“: die eigenen Partien ohne Resultat. Pro Zeile nur das Gegenüber, denn man selbst
  * spielt ja immer mit; ein Tipp auf Bild oder Name öffnet die Player Card.
  * Monat und Frist stehen nicht hier: der Monat ist im Kopf der App, die Frist ab dem 20. in der Box darüber.
- * children: darunter die gespielten, zusammen in einer Box (OwnResults).
+ * children: darunter die gespielten in einer Box, ältere eingeklappt (OwnResults).
  * canArrange: false, sobald keine Resultate mehr möglich sind, dann ohne WhatsApp.
  */
 export function OpenGames({ season, me, playersById, describeMatch, canArrange, onRecord, onSelectMember, children }) {
@@ -19,10 +53,7 @@ export function OpenGames({ season, me, playersById, describeMatch, canArrange, 
   const month = monthName(season.month);
   return (
     <section className="space-y-4">
-      <div className="flex items-baseline justify-between gap-3 px-0.5 pt-1.5">
-        <h2 className="text-2xl leading-8 font-bold text-[#F3F4F6]">Deine Spiele</h2>
-        <span className="shrink-0 text-base text-[#8E95A2]">{league?.name}</span>
-      </div>
+      <GamesHeader season={season} me={me} canPlay={canArrange} leagueName={league?.name} />
       {open.map((m) => {
         const opponent = playersById[m.player1Id === me.id ? m.player2Id : m.player1Id];
         const st = describeMatch(m);
