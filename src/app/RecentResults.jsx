@@ -41,7 +41,7 @@ function Name({ player, lost, onSelect }) {
 }
 
 /** Eine Partie wie in der Tabelle: „Mika – Noa“, rechts das Resultat, darunter klein Liga und Zeitpunkt. Gewonnen ist hell. */
-function ResultRow({ match: m, playersById, onSelectMember, children }) {
+export function ResultRow({ match: m, playersById, onSelectMember, children }) {
   return (
     <div className="flex items-center gap-3">
       <div className="min-w-0 flex-1">
@@ -85,6 +85,10 @@ function OwnRow({ match: m, me, playersById, onSelectMember, children }) {
 }
 
 const boxClass = 'divide-y divide-[#22252B] rounded-2xl border border-[#24272D] bg-[#181A1E] px-3.5 text-[13px]';
+
+export function RowsBox({ children }) {
+  return <div className={boxClass}>{children}</div>;
+}
 
 function RowButton({ onClick, children }) {
   return (
@@ -151,7 +155,7 @@ export function monthProgress(season) {
   return { played, total, percent };
 }
 
-function ProgressBar({ season }) {
+export function ProgressBar({ season }) {
   const { played, total, percent } = monthProgress(season);
   return (
     <div className="py-3">

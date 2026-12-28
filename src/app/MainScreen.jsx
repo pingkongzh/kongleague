@@ -9,7 +9,8 @@ import { SupportButton } from '../components/SupportButton';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { PlayerCard } from './PlayerCard';
 import { OpenGames } from './OpenGames';
-import { OwnResults, RecentResults } from './RecentResults';
+import { OwnResults } from './RecentResults';
+import { NewDot, ResultsTab, StandingsSwitch, newResults, readSeen } from './ResultsTab';
 import { RulesModal } from './RulesModal';
 import { StandingsTab } from './StandingsTab';
 import { RecordLeagueMatchModal } from '../features/league/RecordLeagueMatchModal';
@@ -174,6 +175,8 @@ function NoSeason({ me, nextMonth }) {
 export function MainScreen({ data }) {
   const { me, players, playersById, season, activeSeason, seasons, selectSeason, reload } = data;
   const [tab, setTab] = useState('matches');
+  const [view, setView] = useState('table');
+  const [seen, setSeen] = useState(readSeen);
   const [recording, setRecording] = useState(null);
   const [memberId, setMemberId] = useState(null);
   const [showProfile, setShowProfile] = useState(false);
@@ -195,6 +198,7 @@ export function MainScreen({ data }) {
   const nextMonth = nextMonthName(activeSeason);
   const newTier = newLeagueTier(season, me.id);
   const phase = activeSeason ? monthPhase(new Date(), activeSeason.deadlines) : 'open';
+  const hasNew = Boolean(season) && newResults(season, me, seen).length > 0;
   const tabs = [
     { id: 'matches', label: 'Meine Spiele' },
     { id: 'standings', label: 'Tabelle' },
@@ -293,6 +297,7 @@ export function MainScreen({ data }) {
               }`}
             >
               {t.label}
+              {t.id === 'standings' && hasNew && tab !== 'standings' && <NewDot className="mb-0.5 ml-1.5" />}
             </button>
           ))}
         </div>
@@ -336,19 +341,24 @@ export function MainScreen({ data }) {
           </OpenGames>
         )}
         {tab === 'matches' && gamesFirst && nextMonthCard}
-        {tab === 'matches' && season && season.leagues.length > 0 && (
-          <RecentResults
-            key={`results-${season.id}`}
+        {tab === 'standings' && season && season.leagues.length > 0 && (
+          <StandingsSwitch view={view} onChange={setView} hasNew={hasNew} />
+        )}
+        {tab === 'standings' && view === 'results' && season && season.leagues.length > 0 && (
+          <ResultsTab
             season={season}
             me={me}
             playersById={playersById}
             onSelectMember={setMemberId}
+            onSeen={setSeen}
+            variant={window.__variant}
           />
         )}
 
         {tab === 'standings' &&
           (season ? (
-            season.leagues.length > 0 && (
+            season.leagues.length > 0 &&
+            view === 'table' && (
               <StandingsTab
                 key={season.id}
                 season={season}
