@@ -26,6 +26,9 @@ import { ProfileModal } from './ProfileModal';
 import { TestBanner, TestPlayerSwitcher } from './TestPlayerSwitcher';
 import { Card, Notice } from './ui';
 
+/** Frühere Monate zum Auswählen: vorerst ausgeblendet, die App zeigt nur den laufenden Monat. */
+const SHOW_SEASON_PICKER = false;
+
 function SeasonPicker({ seasons, season, onSelect }) {
   if (seasons.length < 2) return null;
   return (
@@ -298,7 +301,7 @@ export function MainScreen({ data }) {
         {tab === 'matches' && newTier && <NewLeague tier={newTier} month={monthName(season.month)} />}
         {tab === 'matches' && !gamesFirst && nextMonthCard}
 
-        {(tab === 'matches' || tab === 'standings') && (
+        {SHOW_SEASON_PICKER && (tab === 'matches' || tab === 'standings') && (
           <SeasonPicker seasons={seasons} season={season} onSelect={selectSeason} />
         )}
         {(tab === 'matches' || tab === 'standings') && season && season.status !== 'active' && (
@@ -318,8 +321,6 @@ export function MainScreen({ data }) {
             playersById={playersById}
             describeMatch={describeMatch}
             canArrange={season.status === 'active' && phase !== 'resultsLocked'}
-            // Ab dem 20. steht die Frist in der Box oben (openGames)
-            showDeadline={gamesFirst}
             onRecord={openRecord}
             onSelectMember={setMemberId}
           >
@@ -339,6 +340,7 @@ export function MainScreen({ data }) {
           <RecentResults
             key={`results-${season.id}`}
             season={season}
+            me={me}
             playersById={playersById}
             onSelectMember={setMemberId}
           />
