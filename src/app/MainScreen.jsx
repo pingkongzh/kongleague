@@ -346,7 +346,13 @@ export function MainScreen({ data }) {
           />
         )}
         {tab === 'matches' && <InstallHint />}
-        {tab === 'matches' && newTier && <NewLeague tier={newTier} month={monthName(season.month)} />}
+        {tab === 'matches' && newTier && (
+          <NewLeague
+            tier={newTier}
+            size={season.leagues.find((l) => l.tier === newTier).playerIds.length}
+            month={monthName(season.month)}
+          />
+        )}
         {tab === 'matches' && !gamesFirst && nextMonthCard}
 
         {SHOW_SEASON_PICKER && (tab === 'matches' || tab === 'standings') && (

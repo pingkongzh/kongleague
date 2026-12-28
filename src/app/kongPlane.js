@@ -50,17 +50,15 @@ export function flightAt(t, boxWidth, delay) {
     : { time: null, wait: round - time };
 }
 
-/** Höhe auf dem Rückweg am Hochhaus: Er kommt rechts tief herein und steigt hinter dem Haus, damit die Schrift frei bleibt. */
+/** Rückweg: Er kommt rechts tief herein und steigt hinter Haus oder Kong, damit die Schrift frei bleibt. */
 const LOW = 48;
-/** Höhe auf dem Rückweg, wenn Kong auf dem Dach steht: hinter seinem Bauch durch. */
-const LOW_ROOF = 40;
+const LOW_ROOF = 62;
 const CLIMB = 120;
 
-function returnHeight(fromRight, boxWidth, roof) {
-  if (roof) return { y: LOW_ROOF, slope: 0 };
+function returnHeight(fromRight, boxWidth, low) {
   // Auf ganz schmalen Handys steht das Haus weiter rechts, also steigt er früher
   const u = Math.max(0, Math.min(1, (fromRight - 15 - Math.min(0, boxWidth - 358)) / CLIMB));
-  return { y: LOW * (1 - u * u * (3 - 2 * u)), slope: (LOW * 6 * u * (1 - u)) / CLIMB };
+  return { y: low * (1 - u * u * (3 - 2 * u)), slope: (low * 6 * u * (1 - u)) / CLIMB };
 }
 
 /**
@@ -73,7 +71,7 @@ export function planePose(time, boxWidth, { back = false, roof = false } = {}) {
   const tilt = 5.5 * Math.cos(swing) + 1.5 * Math.cos(swing * 2.3);
   const way = time * SPEED;
   if (!back) return { x: way - PLANE_WIDTH, y, tilt };
-  const low = returnHeight(way - PLANE_WIDTH / 2, boxWidth, roof);
+  const low = returnHeight(way - PLANE_WIDTH / 2, boxWidth, roof ? LOW_ROOF : LOW);
   return { x: boxWidth - way, y: y + low.y, tilt: tilt - low.slope * 28 };
 }
 

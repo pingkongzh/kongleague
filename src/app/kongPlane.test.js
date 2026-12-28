@@ -25,6 +25,7 @@ describe('Flieger hinter Kong', () => {
     const lower = (time, options) => planePose(time, BOX, { back: true, ...options }).y - planePose(time, BOX).y;
     expect(lower(1)).toBeGreaterThan(40);
     expect(lower(5)).toBe(0);
-    expect(lower(5, { roof: true })).toBe(40);
+    expect(lower(1, { roof: true })).toBeGreaterThan(lower(1));
+    expect(lower(5, { roof: true })).toBe(0);
   });
 });
