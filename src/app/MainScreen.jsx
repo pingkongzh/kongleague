@@ -161,6 +161,26 @@ function greetingFor({ me, season, activeSeason, nextMonth, phase }) {
   return notInLeagueText(me, { season, nextMonth, frozen: phase === 'rosterFrozen' || phase === 'resultsLocked' });
 }
 
+/** „45 Leute in 11 Ligen“, vor dem ersten Monat „45 Leute dabei“ (alle Angemeldeten). */
+export function peopleText(season, players) {
+  const count = season
+    ? season.leagues.reduce((sum, l) => sum + l.playerIds.length, 0)
+    : players.filter((p) => p.status === 'active').length;
+  const people = count === 1 ? '1 Person' : `${count} Leute`;
+  if (!season) return `${people} dabei`;
+  return `${people} in ${season.leagues.length === 1 ? '1 Liga' : `${season.leagues.length} Ligen`}`;
+}
+
+/** Zuoberst im Tab „Tabelle“: der Monat und wie viele mitspielen. */
+function MonthTitle({ month, people }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 px-0.5 pt-1.5">
+      <h2 className="text-lg leading-6 font-bold text-[#F3F4F6]">{month}</h2>
+      <span className="shrink-0 text-[13px] text-[#8E95A2]">{people}</span>
+    </div>
+  );
+}
+
 /** Tab „Tabelle“ vor dem ersten Monat. */
 function NoSeason({ me, nextMonth }) {
   const { title, text } = beforeStartText(me, nextMonth, 'die Tabelle');
@@ -344,6 +364,9 @@ export function MainScreen({ data }) {
           </OpenGames>
         )}
         {tab === 'matches' && gamesFirst && nextMonthCard}
+        {tab === 'standings' && view === 'table' && (!season || season.leagues.length > 0) && (
+          <MonthTitle month={season ? monthName(season.month) : nextMonth} people={peopleText(season, players)} />
+        )}
         {tab === 'standings' && view === 'table' && season && season.leagues.length > 0 && (
           <ResultsRow newCount={newCount} onOpen={() => setView('results')} />
         )}

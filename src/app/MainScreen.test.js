@@ -6,6 +6,7 @@ import {
   nextMonthName,
   notInLeagueText,
   openGames,
+  peopleText,
 } from './MainScreen.jsx';
 import { nextMonthStatus, openGamesText } from './MonthPreview.jsx';
 
@@ -153,5 +154,21 @@ describe('Hinweis auf offene Spiele ab dem 20.', () => {
     expect(games(1, { phase: 'open' })).toBeNull();
     expect(games(1, { phase: 'resultsLocked' })).toBeNull();
     expect(games(1, { me: { id: 'a', status: 'paused' } })).toBeNull();
+  });
+});
+
+describe('Wie viele mitspielen (Tab „Tabelle“)', () => {
+  const league = (...playerIds) => ({ playerIds });
+  it('laufender Monat: alle in den Ligen, egal wie sie für den nächsten Monat stehen', () => {
+    const players = [{ status: 'paused' }, { status: 'active' }];
+    expect(peopleText({ leagues: [league('a', 'b', 'c'), league('d', 'e', 'f', 'g')] }, players)).toBe(
+      '7 Leute in 2 Ligen',
+    );
+    expect(peopleText({ leagues: [league('a', 'b', 'c')] }, players)).toBe('3 Leute in 1 Liga');
+  });
+  it('vor dem Start: nur die Angemeldeten', () => {
+    const players = [{ status: 'active' }, { status: 'active' }, { status: 'paused' }];
+    expect(peopleText(null, players)).toBe('2 Leute dabei');
+    expect(peopleText(null, [])).toBe('0 Leute dabei');
   });
 });
