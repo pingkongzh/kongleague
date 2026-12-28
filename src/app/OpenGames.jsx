@@ -29,9 +29,9 @@ export function OpenGames({
   const month = monthName(season.month);
   return (
     <section className="rounded-2xl border border-[#24272D] bg-[#181A1E] px-3.5">
-      <div className={open.length > 0 ? 'pt-4 pb-1.5' : 'pt-4 pb-3'}>
+      <div className={open.length > 0 ? 'pt-5 pb-3' : 'pt-5 pb-4'}>
         <h2 className="text-lg leading-6 font-bold text-[#F3F4F6]">Deine Spiele im {month}</h2>
-        <p className="text-xs text-[#8E95A2]">
+        <p className="mt-1.5 text-xs text-[#8E95A2]">
           {league?.name}
           {showDeadline && ` · bis ${formatLock(season.deadlines.resultLock)}`}
         </p>
