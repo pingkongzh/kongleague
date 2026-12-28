@@ -10,7 +10,7 @@ import { PlayerAvatar } from '../components/PlayerAvatar';
 import { PlayerCard } from './PlayerCard';
 import { OpenGames } from './OpenGames';
 import { OwnResults } from './RecentResults';
-import { NewDot, ResultsTab, StandingsSwitch, newResults, readSeen } from './ResultsTab';
+import { NewDot, ResultsTab, ResultsRow, newResults, readSeen } from './ResultsTab';
 import { RulesModal } from './RulesModal';
 import { StandingsTab } from './StandingsTab';
 import { RecordLeagueMatchModal } from '../features/league/RecordLeagueMatchModal';
@@ -175,8 +175,8 @@ function NoSeason({ me, nextMonth }) {
 export function MainScreen({ data }) {
   const { me, players, playersById, season, activeSeason, seasons, selectSeason, reload } = data;
   const [tab, setTab] = useState('matches');
-  const [view, setView] = useState('table');
-  const [seen, setSeen] = useState(readSeen);
+  const [view, setView] = useState('table'); // im Tab „Tabelle“: 'table' oder 'results'
+  const [seen, setSeen] = useState(readSeen); // letzter Blick auf die Resultate
   const [recording, setRecording] = useState(null);
   const [memberId, setMemberId] = useState(null);
   const [showProfile, setShowProfile] = useState(false);
@@ -291,7 +291,10 @@ export function MainScreen({ data }) {
             <button
               key={t.id}
               type="button"
-              onClick={() => setTab(t.id)}
+              onClick={() => {
+                setTab(t.id);
+                setView('table');
+              }}
               className={`flex-auto rounded-lg px-1.5 py-2 text-[11px] font-bold whitespace-nowrap transition sm:text-xs ${
                 tab === t.id ? 'bg-[#DE754B] text-[#060708]' : 'text-[#8E95A2] hover:text-[#F4ECC2]'
               }`}
@@ -341,8 +344,8 @@ export function MainScreen({ data }) {
           </OpenGames>
         )}
         {tab === 'matches' && gamesFirst && nextMonthCard}
-        {tab === 'standings' && season && season.leagues.length > 0 && (
-          <StandingsSwitch view={view} onChange={setView} newCount={newCount} design={window.__switch} />
+        {tab === 'standings' && view === 'table' && season && season.leagues.length > 0 && (
+          <ResultsRow newCount={newCount} onOpen={() => setView('results')} />
         )}
         {tab === 'standings' && view === 'results' && season && season.leagues.length > 0 && (
           <ResultsTab
@@ -351,7 +354,7 @@ export function MainScreen({ data }) {
             playersById={playersById}
             onSelectMember={setMemberId}
             onSeen={setSeen}
-            variant={window.__variant}
+            onBack={() => setView('table')}
           />
         )}
 

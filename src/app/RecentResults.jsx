@@ -1,9 +1,5 @@
-import { useState } from 'react';
 import { monthName } from './MonthTab';
 import { nameLink } from './nameLink';
-
-const FIRST = 5;
-const MORE = 10;
 
 /** Alle Partien des Monats mit Resultat, über alle Ligen, das zuletzt eingetragene zuerst. */
 export function recentResults(season) {
@@ -176,35 +172,5 @@ export function ProgressBar({ season }) {
         <div className="h-full rounded-full bg-[#DE754B]" style={{ width: `${percent}%` }} />
       </div>
     </div>
-  );
-}
-
-/** „Meine Spiele“, unter den eigenen Partien: was sonst in der KONGLeague gespielt wurde. Nur zum Ansehen.
- * Die eigenen Partien stehen schon oben; der Balken zählt sie mit. */
-export function RecentResults({ season, me, playersById, onSelectMember }) {
-  const [count, setCount] = useState(FIRST);
-  const results = recentResults(season).filter((m) => m.player1Id !== me.id && m.player2Id !== me.id);
-  const leagueNames = Object.fromEntries(season.leagues.map((l) => [l.id, l.name]));
-  return (
-    <section className="space-y-3">
-      <h2 className="text-xs font-bold text-[#9CA3AF]">{monthName(season.month)}-Spiele aus allen Ligen</h2>
-      <div className={boxClass}>
-        <ProgressBar season={season} />
-        {results.slice(0, count).map((m) => (
-          <ResultRow key={m.id} match={m} playersById={playersById} onSelectMember={onSelectMember}>
-            {[leagueNames[m.leagueId], timeAgo(m.enteredAt)].filter(Boolean).join(' · ')}
-          </ResultRow>
-        ))}
-        {results.length > count && (
-          <button
-            type="button"
-            onClick={() => setCount((c) => c + MORE)}
-            className="w-full py-2.5 text-xs font-extrabold text-[#DE754B]"
-          >
-            Mehr anzeigen
-          </button>
-        )}
-      </div>
-    </section>
   );
 }

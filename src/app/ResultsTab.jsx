@@ -35,6 +35,7 @@ export function newResults(season, me, seen) {
 
 /** „Krimi“ bei 3:2, „Überraschung“ beim Sieg gegen eine deutlich höhere Klassierung, sonst null. */
 export function highlightKind(m, playersById) {
+  if (m.status === 'disputed') return null; // zählt erst, wenn ein Admin entschieden hat
   const [winner, loser] = m.score1 > m.score2 ? [m.player1Id, m.player2Id] : [m.player2Id, m.player1Id];
   const [w, l] = [playersById[winner], playersById[loser]];
   if (w && l && sttRank(l.sttClass) - sttRank(w.sttClass) >= SURPRISE) return 'Überraschung';
@@ -62,104 +63,61 @@ function Name({ player, onSelect }) {
   );
 }
 
-/** Ein Höhepunkt; wer verloren hat, wird bei einer Überraschung nicht genannt. */
+/** Ein Höhepunkt: „Mika gewinnt gegen Noa“, rechts die Sätze; bei einer Überraschung mit Klassierung. */
 function Highlight({ kind, match: m, leagueName, playersById, onSelectMember }) {
-  const name = (id) => <Name player={playersById[id]} onSelect={onSelectMember} />;
-  const [winner, loser] = m.score1 > m.score2 ? [m.player1Id, m.player2Id] : [m.player2Id, m.player1Id];
+  const firstWon = m.score1 > m.score2;
+  const [winner, loser] = firstWon ? [m.player1Id, m.player2Id] : [m.player2Id, m.player1Id];
+  const person = (id) => (
+    <>
+      <Name player={playersById[id]} onSelect={onSelectMember} />
+      {kind === 'Überraschung' && ` (${playersById[id].sttClass})`}
+    </>
+  );
   return (
-    <div className="py-3">
-      <div className="text-[11px] font-bold text-[#DE754B]">
-        {kind} in {leagueName}
+    <div className="flex items-center gap-3 py-3">
+      <div className="min-w-0 flex-1">
+        <div className="text-[11px] font-bold text-[#DE754B]">
+          {kind} in {leagueName}
+        </div>
+        <p className="mt-1 text-sm leading-5 text-[#C9CDD3]">
+          {person(winner)} gewinnt gegen {person(loser)}
+        </p>
       </div>
-      <p className="mt-1 text-sm leading-5 text-[#C9CDD3]">
-        {kind === 'Krimi' ? (
-          <>
-            {name(m.player1Id)} und {name(m.player2Id)} über fünf Sätze
-          </>
-        ) : (
-          <>
-            {name(winner)} ({playersById[winner].sttClass}) gewinnt gegen {playersById[loser].sttClass}
-          </>
-        )}
-      </p>
+      <span className="shrink-0 text-sm font-bold whitespace-nowrap text-[#F4ECC2] tabular-nums">
+        {Math.max(m.score1, m.score2)} : {Math.min(m.score1, m.score2)}
+      </span>
     </div>
   );
 }
 
-export function NewDot({ className = '' }) {
+function Dot({ className = '' }) {
+  return (
+    <span aria-hidden="true" className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-[#DE754B] ${className}`} />
+  );
+}
+
+/** Oranger Punkt für Neues, mit Text für Vorleseprogramme. */
+export function NewDot({ className, label = 'neue Resultate' }) {
   return (
     <>
-      <span aria-hidden="true" className={`inline-block h-1.5 w-1.5 rounded-full bg-[#DE754B] ${className}`} />
-      <span className="sr-only"> neue Resultate</span>
+      <Dot className={className} />
+      <span className="sr-only"> {label} </span>
     </>
   );
 }
 
-/** Skizze: drei Gestaltungen für den Wechsel zwischen Tabelle und Resultaten (design 1 bis 3). */
-export function StandingsSwitch({ view, onChange, newCount, design }) {
-  const results = view === 'results';
-  const title = 'text-lg font-bold';
-  if (design === 1) {
-    return (
-      <div className="flex items-baseline gap-4 px-0.5 pt-1">
-        {[
-          ['table', 'Tabelle'],
-          ['results', 'Resultate'],
-        ].map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={view === id}
-            onClick={() => onChange(id)}
-            className={`${title} ${view === id ? 'text-[#F3F4F6]' : 'text-[#6B7280]'}`}
-          >
-            {label}
-            {id === 'results' && newCount > 0 && <NewDot className="mb-2 ml-1" />}
-          </button>
-        ))}
-      </div>
-    );
-  }
-  if (design === 2) {
-    return (
-      <div className="flex items-center justify-between px-0.5 pt-1">
-        <h2 className={`${title} text-[#F3F4F6]`}>{results ? 'Resultate' : 'Tabelle'}</h2>
-        <button
-          type="button"
-          onClick={() => onChange(results ? 'table' : 'results')}
-          className="flex items-center gap-1.5 py-1.5 text-sm font-semibold text-[#DE754B]"
-        >
-          {!results && newCount > 0 && <NewDot />}
-          {results ? 'Tabelle' : 'Resultate'}
-          <span aria-hidden="true">→</span>
-        </button>
-      </div>
-    );
-  }
-  if (results) {
-    return (
-      <button
-        type="button"
-        onClick={() => onChange('table')}
-        className={`flex items-center gap-2.5 px-0.5 pt-1 ${title} text-[#F3F4F6]`}
-      >
-        <span aria-hidden="true" className="text-[#DE754B]">
-          ←
-        </span>
-        Resultate
-      </button>
-    );
-  }
+const newText = (n) => (n === 1 ? '1 neues Resultat' : `${n} neue Resultate`);
+
+/** Zeile über der Tabelle, die zu den Resultaten führt: „2 neue Resultate“, sonst „Alle Resultate“. */
+export function ResultsRow({ newCount, onOpen }) {
   return (
     <button
       type="button"
-      onClick={() => onChange('results')}
-      className="flex w-full items-center gap-2.5 rounded-2xl border border-[#24272D] bg-[#181A1E] px-3.5 py-3.5 text-left text-sm font-bold text-[#F3F4F6]"
+      onClick={onOpen}
+      className="flex w-full items-center gap-2.5 rounded-2xl border border-[#24272D] bg-[#181A1E] px-3.5 py-3.5 text-left text-sm font-bold text-[#F3F4F6] transition hover:bg-[#1D2025]"
     >
-      {newCount > 0 && <NewDot />}
-      <span className="flex-1">
-        {newCount > 0 ? `${newCount} ${newCount === 1 ? 'neues Resultat' : 'neue Resultate'}` : 'Alle Resultate'}
-      </span>
+      {newCount > 0 && <Dot />}
+      <span className="flex-1">{newCount > 0 ? newText(newCount) : 'Alle Resultate'}</span>
       <span aria-hidden="true" className="text-[#DE754B]">
         →
       </span>
@@ -167,8 +125,8 @@ export function StandingsSwitch({ view, onChange, newCount, design }) {
   );
 }
 
-/** Alle Resultate des Monats, das neuste zuerst. variant: 'box' = Höhepunkte oben, 'tag' = Wort in der Zeile. */
-export function ResultsTab({ season, me, playersById, onSelectMember, onSeen, variant = 'box' }) {
+/** Tab „Tabelle“, Ansicht „Resultate“: Fortschritt, Höhepunkte und alle Resultate des Monats, das neuste zuerst. */
+export function ResultsTab({ season, me, playersById, onSelectMember, onSeen, onBack }) {
   const [count, setCount] = useState(FIRST);
   const [seen] = useState(readSeen); // Stand beim Öffnen, damit „Neu“ stehen bleibt, solange man schaut
   const results = recentResults(season);
@@ -181,9 +139,20 @@ export function ResultsTab({ season, me, playersById, onSelectMember, onSeen, va
 
   const leagues = Object.fromEntries(season.leagues.map((l) => [l.id, l]));
   const fresh = new Set(seen ? newResults(season, me, seen).map((m) => m.id) : []);
-  const top = variant === 'box' ? highlights(season, playersById) : [];
+  const top = highlights(season, playersById);
   return (
     <div className="space-y-3">
+      <button
+        type="button"
+        aria-label="Zurück zur Tabelle"
+        onClick={onBack}
+        className="flex items-center gap-2.5 px-0.5 py-1 text-lg font-bold text-[#F3F4F6]"
+      >
+        <span aria-hidden="true" className="text-[#DE754B]">
+          ←
+        </span>
+        Resultate
+      </button>
       <RowsBox>
         <ProgressBar season={season} />
       </RowsBox>
@@ -207,13 +176,11 @@ export function ResultsTab({ season, me, playersById, onSelectMember, onSeen, va
       ) : (
         <RowsBox>
           {results.slice(0, count).map((m) => {
-            const kind = variant === 'tag' && highlightKind(m, playersById);
             const own = leagues[m.leagueId]?.playerIds.includes(me.id);
             return (
               <ResultRow key={m.id} match={m} playersById={playersById} onSelectMember={onSelectMember}>
-                {fresh.has(m.id) && <NewDot className="mr-1.5 mb-px" />}
+                {fresh.has(m.id) && <NewDot className="mr-1.5 mb-px" label="neu" />}
                 {own ? 'Deine Liga' : leagues[m.leagueId]?.name} · {timeAgo(m.enteredAt)}
-                {kind && <span className="font-bold text-[#DE754B]"> · {kind}</span>}
               </ResultRow>
             );
           })}
