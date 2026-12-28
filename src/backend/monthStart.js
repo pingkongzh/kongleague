@@ -6,6 +6,8 @@ const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 /** So viele Tage vor dem Start erscheint die eigene Liga. */
 const OUTLOOK_DAYS = 12;
+/** So viele Tage vor dem Anmeldeschluss beginnt der Countdown, vorher reicht das Datum. */
+const COUNTDOWN_DAYS = 7;
 /** So viele Tage steht die neue Liga zuoberst in „Meine Spiele“: vom 1. bis und mit dem 3. */
 const NEW_LEAGUE_DAYS = 3;
 
@@ -58,10 +60,11 @@ export function signUpPhase(season, now = new Date()) {
   return now < signUpDeadline(null) ? 'open' : 'rosterFrozen';
 }
 
-/** Zeit bis zum Anmeldeschluss: { text, soon }, am letzten Tag in Stunden, in der letzten Stunde in Minuten (soon). null, wenn er vorbei ist. */
+/** Zeit bis zum Anmeldeschluss in den letzten sieben Tagen: { text, soon }, am letzten Tag in Stunden, in der letzten Stunde in Minuten (soon). null davor und danach. */
 export function deadlineCountdown(deadline, now) {
   if (now >= deadline) return null;
   const days = daysUntil(deadline, now);
+  if (days > COUNTDOWN_DAYS) return null;
   if (days > 0) return { text: `Noch ${days} ${days === 1 ? 'Tag' : 'Tage'}`, soon: false };
   const minutes = Math.ceil((deadline - now) / (60 * 1000));
   return { text: minutes < 60 ? `Noch ${minutes} Min.` : `Noch ${Math.floor(minutes / 60)} Std.`, soon: true };

@@ -120,6 +120,13 @@ describe('Anmeldeschluss', () => {
     expect(signUpPhase(january, new Date('2027-01-01T09:00:00+01:00'))).toBe('open');
   });
 
+  it('zählt erst in den letzten sieben Tagen', () => {
+    const text = (iso) => deadlineCountdown(signUpDeadline(january), new Date(iso));
+    expect(text('2027-01-01T12:00:00+01:00')).toBeNull();
+    expect(text('2027-01-23T23:59:00+01:00')).toBeNull();
+    expect(text('2027-01-24T00:00:00+01:00')).toEqual({ text: 'Noch 7 Tage', soon: false });
+  });
+
   it('zählt Tage, am letzten Tag Stunden, in der letzten Stunde Minuten', () => {
     const text = (iso) => deadlineCountdown(signUpDeadline(null), new Date(iso));
     expect(text('2026-12-28T12:00:00+01:00')).toEqual({ text: 'Noch 3 Tage', soon: false });

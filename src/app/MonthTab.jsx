@@ -55,12 +55,14 @@ function useNow() {
   return now;
 }
 
-/** Bis wann man wählen kann, mit Countdown, am letzten Tag orange: „Noch 3 Tage, bis 31. Dezember, 22:00“. */
-function SignUpCountdown({ deadline, now }) {
-  const { text, soon } = deadlineCountdown(deadline, now);
+/** „An- und abmelden bis 31. Januar, 22:00“, in den letzten Tagen „Noch 3 Tage, bis …“, am letzten Tag orange. */
+function SignUpUntil({ deadline, now }) {
+  const countdown = deadlineCountdown(deadline, now);
+  if (!countdown) return `An- und abmelden bis ${formatLock(deadline)}`;
   return (
     <>
-      <b className={soon ? 'text-[#DE754B]' : 'text-[#F4ECC2]'}>{text}</b>, bis {formatLock(deadline)}
+      <b className={countdown.soon ? 'text-[#DE754B]' : 'text-[#F4ECC2]'}>{countdown.text}</b>, bis{' '}
+      {formatLock(deadline)}
     </>
   );
 }
@@ -178,7 +180,7 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
               {frozen ? (
                 closedText({ started: Boolean(season), nextMonth })
               ) : (
-                <SignUpCountdown deadline={deadline} now={now} />
+                <SignUpUntil deadline={deadline} now={now} />
               )}
             </p>
             {asking && (
