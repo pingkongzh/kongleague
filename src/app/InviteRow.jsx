@@ -22,8 +22,8 @@ export function InviteRow({ href }) {
       </span>
       <span className="min-w-0 flex-1">
         <b className="block text-sm font-extrabold text-[#F4ECC2]">Wer fehlt noch?</b>
-        <span className="block text-xs text-[#9CA3AF]">
-          Frag jemanden aus dem Club<span className="sr-only"> per WhatsApp</span>
+        <span className="block text-xs text-[#9CA3AF] max-[339px]:text-[11px]">
+          Hol deinen Buddy mit in die Liga<span className="sr-only"> per WhatsApp</span>
         </span>
       </span>
       <WhatsAppIcon className="h-5 w-5 text-[#DE754B]" />
