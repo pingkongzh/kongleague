@@ -37,12 +37,12 @@ function InfoRow({ icon, title, detail, className = '' }) {
   );
 }
 
-/** Pause-Symbol im blauen Kreis. */
+/** Pause-Symbol im grauen Kreis. */
 function PauseBadge() {
   return (
     <span
       aria-hidden="true"
-      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#1E2A3A] text-[#BFD7F2]"
+      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#2B2F37] text-[#C9CDD3]"
     >
       <svg width="10" height="12" viewBox="0 0 10 12">
         <path d="M2 0v12M8 0v12" stroke="currentColor" strokeWidth="2.5" />
@@ -236,7 +236,7 @@ export function MonthPreview({ me, preview, nextMonth, totals, registered, invit
       )}
       {preview.paused.length > 0 && (
         <section className="rounded-2xl border border-[#24272D] px-4 [&>div]:border-t-0">
-          <Group title="Pausiert" titleClass="text-[#BFD7F2]" players={preview.paused} paused {...common} />
+          <Group title="Pausiert" titleClass="text-[#C9CDD3]" players={preview.paused} paused {...common} />
         </section>
       )}
     </>

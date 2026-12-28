@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 /* Schriftzug „KONG LEAGUE“ auf der Startseite (Lilita One, Lizenz: src/app/assets/lilita-one-LICENSE.txt) */
 @font-face {
@@ -9,6 +9,59 @@
 
 @theme {
   --font-kong: 'Lilita One', 'Arial Rounded MT Bold', sans-serif;
+
+  /* Sterne hinter Kong, siehe KongStars.jsx */
+  --animate-twinkle: twinkle 3s ease-in-out infinite;
+  @keyframes twinkle {
+    0%,
+    100% {
+      opacity: 0.15;
+      transform: scale(0.55);
+    }
+    50% {
+      opacity: 1;
+      transform: scale(1.15);
+    }
+  }
+  /* Ein Fenster geht aus und später wieder an */
+  --animate-window: window 19s linear infinite;
+  @keyframes window {
+    0%,
+    60% {
+      opacity: 0.85;
+    }
+    61%,
+    85% {
+      opacity: 0.12;
+    }
+    86%,
+    100% {
+      opacity: 0.85;
+    }
+  }
+  --animate-breathe: breathe 4.5s ease-in-out infinite;
+  @keyframes breathe {
+    50% {
+      transform: translateY(-2.2px);
+    }
+  }
+  /* Kong schaut kurz nach links, dann nach rechts */
+  --animate-look: look 13s ease-in-out -4s infinite;
+  @keyframes look {
+    0%,
+    60%,
+    100% {
+      transform: rotate(0);
+    }
+    65%,
+    74% {
+      transform: rotate(-13deg);
+    }
+    80%,
+    90% {
+      transform: rotate(11deg);
+    }
+  }
 }
 
 /* Niedrige Bildschirme, z. B. kleine iPhones mit eingeblendeter Browserleiste */

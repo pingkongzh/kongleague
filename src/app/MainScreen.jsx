@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { confirmResult, disputeResult, giveForfeit, revokeForfeit, submitResult } from '../backend/actions';
 import { matchState } from '../backend/matchState';
 import { monthPhase } from '../rules/deadlines';
@@ -182,7 +182,9 @@ export function MainScreen({ data }) {
   const [tab, setTab] = useState('matches');
   const [view, setView] = useState('table'); // im Tab „Tabelle“: 'table' oder 'results'
   const [seen, setSeen] = useState(readSeen); // letzter Blick auf die Resultate
-  const [recording, setRecording] = useState(null);
+  const [recording, setRecordingState] = useState(null);
+  const [saving, setSaving] = useState({ busy: false, error: '' });
+  const openMatch = useRef(null); // Partie im offenen Resultatfenster
   // Rückfrage: { type: 'forfeit' | 'admin', match }
   const [asking, setAsking] = useState(null);
   const [busyId, setBusyId] = useState(null);
@@ -201,6 +203,12 @@ export function MainScreen({ data }) {
     const t = setTimeout(() => setToast({ tone: '', text: '' }), 4000);
     return () => clearTimeout(t);
   }, [toast]);
+
+  const setRecording = (match) => {
+    openMatch.current = match?.id ?? null;
+    setSaving({ busy: false, error: '' });
+    setRecordingState(match);
+  };
 
   const isAdmin = me.role === 'admin';
   const nextMonth = nextMonthName(activeSeason);
@@ -233,10 +241,9 @@ export function MainScreen({ data }) {
   const run = async (m, action, text) => {
     setBusyId(m.id);
     try {
-      const result = await action();
-      setRecording(null);
+      await action();
       setAsking(null);
-      setToast({ tone: 'success', text: typeof text === 'function' ? text(result) : text });
+      setToast({ tone: 'success', text });
     } catch (error) {
       setToast({ tone: 'error', text: error.message });
     }
@@ -257,16 +264,27 @@ export function MainScreen({ data }) {
     setAsking({ type: 'forfeit', match: m });
   };
 
-  const saveResult = (matchId, score1, score2, forfeitBy = null) => {
-    const text = (saved) => {
+  const saveResult = async (matchId, score1, score2, forfeitBy = null) => {
+    setSaving({ busy: true, error: '' });
+    // Wurde das Fenster inzwischen geschlossen, soll die Antwort kein anderes schliessen oder ändern
+    const stillOpen = () => openMatch.current === matchId;
+    const savedText = (saved) => {
       if (!isMyMatch(recording)) return 'Resultat gespeichert';
       // Dasselbe Resultat wie das Gegenüber eingetragen gilt als Bestätigung
       return saved.confirmed_at
         ? 'Danke, das Resultat ist fix'
         : `Gespeichert, jetzt bestätigt ${opponentName(recording)}`;
     };
-    const save = () => (forfeitBy ? giveForfeit(matchId, forfeitBy) : submitResult(matchId, score1, score2));
-    return run(recording, save, text);
+    try {
+      const saved = await (forfeitBy ? giveForfeit(matchId, forfeitBy) : submitResult(matchId, score1, score2));
+      if (stillOpen()) setRecording(null);
+      setToast({ tone: 'success', text: savedText(saved) });
+    } catch (error) {
+      const text = `Nicht gespeichert: ${error.message}`;
+      if (stillOpen()) setSaving({ busy: false, error: text });
+      else setToast({ tone: 'error', text });
+    }
+    reload();
   };
 
   const greeting = greetingFor({ me, season, activeSeason, nextMonth, phase });
@@ -317,7 +335,13 @@ export function MainScreen({ data }) {
       </header>
 
       <main className={`mx-auto max-w-2xl px-4 pt-4 ${tab === 'matches' ? 'space-y-5' : 'space-y-4'}`}>
-        {data.error && <Notice tone="error">Daten konnten nicht geladen werden: {data.error}</Notice>}
+        {data.error && (
+          <Notice tone="error">
+            {data.offline
+              ? 'Keine Verbindung. Du siehst den letzten Stand.'
+              : `Daten konnten nicht geladen werden: ${data.error}`}
+          </Notice>
+        )}
 
         <div className="flex gap-1 rounded-xl bg-[#14161A] p-1 ring-1 ring-[#DE754B]/25">
           {tabs.map((t) => (
@@ -486,7 +510,8 @@ export function MainScreen({ data }) {
 
       {toast.text && (
         <div className="fixed inset-x-0 bottom-4 z-50 flex justify-center px-4">
-          <div className="max-w-md">
+          {/* Deckender Grund, sonst scheint der Text dahinter durch */}
+          <div className="max-w-md rounded-xl bg-[#181A1E] shadow-2xl">
             <Notice tone={toast.tone}>{toast.text}</Notice>
           </div>
         </div>
@@ -501,6 +526,8 @@ export function MainScreen({ data }) {
           requireChoice
           allowForfeit={isAdmin && !isMyMatch(recording)}
           onForfeit={describeMatch(recording).canForfeit ? () => askForfeit(recording) : undefined}
+          busy={saving.busy}
+          error={saving.error}
           onClose={() => setRecording(null)}
         />
       )}

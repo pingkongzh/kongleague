@@ -57,6 +57,7 @@ function GamesHeader({ season, me, canPlay, missing, leagueName }) {
  * spielt ja immer mit; ein Tipp auf Bild oder Name öffnet die Player Card.
  * Monat und Frist stehen nicht hier: der Monat ist im Kopf der App, die Frist ab dem 20. in der Box darüber.
  * children: darunter die gespielten in einer Box, ältere eingeklappt (OwnResults).
+ * Auf schmalen Handys ist alles etwas enger, damit kurze Namen nicht mitten im Wort umbrechen.
  * showRequired: Pflichtspiele unter dem Titel nennen.
  * canArrange: false, sobald keine Resultate mehr möglich sind, dann ohne WhatsApp.
  */
@@ -91,18 +92,21 @@ export function OpenGames({
         return (
           <div
             key={m.id}
-            className="flex min-h-24 items-center gap-2.5 rounded-3xl border border-[#24272D] bg-[#181A1E] px-4 py-4"
+            className="flex min-h-24 items-center gap-2.5 rounded-3xl border border-[#24272D] bg-[#181A1E] px-4 py-4 max-[379px]:gap-1.5 max-[379px]:px-3"
           >
             <button
               type="button"
               disabled={!opponent}
               onClick={() => onSelectMember(opponent.id)}
-              className="flex min-w-0 flex-1 items-center gap-3 text-left"
+              className="flex min-w-0 flex-1 items-center gap-3 text-left max-[379px]:gap-2"
             >
-              <PlayerAvatar player={opponent} sizeClass="h-14 w-14 text-lg max-[359px]:h-11 max-[359px]:w-11" />
+              <PlayerAvatar
+                player={opponent}
+                sizeClass="h-14 w-14 text-lg max-[379px]:h-11 max-[379px]:w-11 max-[359px]:h-10 max-[359px]:w-10"
+              />
               <span className="min-w-0">
                 <span
-                  className={`line-clamp-2 text-[17px] leading-6 font-semibold break-words text-[#F3F4F6] ${opponent ? nameLink : ''}`}
+                  className={`line-clamp-2 text-[17px] leading-6 font-semibold break-words text-[#F3F4F6] max-[359px]:text-base ${opponent ? nameLink : ''}`}
                 >
                   {opponent?.nickname || 'Ehemaliges Mitglied'}
                 </span>
@@ -118,7 +122,7 @@ export function OpenGames({
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`WhatsApp an ${opponent.nickname}`}
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#252830] text-[#DE754B] transition hover:bg-[#2F333C]"
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl max-[379px]:w-11 bg-[#252830] text-[#DE754B] transition hover:bg-[#2F333C]"
               >
                 <WhatsAppIcon className="h-6 w-6" />
               </a>
@@ -127,7 +131,7 @@ export function OpenGames({
               <button
                 type="button"
                 onClick={() => onRecord(m)}
-                className="h-12 shrink-0 rounded-xl bg-[#252830] px-3 text-sm font-black text-[#F4ECC2] transition hover:bg-[#2F333C]"
+                className="h-12 shrink-0 rounded-xl bg-[#252830] px-3 text-sm max-[379px]:px-2 font-black text-[#F4ECC2] transition hover:bg-[#2F333C]"
               >
                 {st.recordLabel}
               </button>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from './client';
+import { errorText, isConnectionError } from './errors';
 import { monthLabel, toActiveLeagues, toMatch, toPlayer, toSeason } from './mapping';
 import { possibleNewcomers } from './nextMonthPreview';
 
@@ -18,15 +19,18 @@ async function loadNewMemberIds(profiles, activeMemberIds, userId) {
   return ids.filter((id) => !played.has(id));
 }
 
+const failed = (error) => ({ loading: false, error: errorText(error), offline: isConnectionError(error) });
+
 /**
  * Lädt Mitglieder, die Liste der Monate und einen Monat mit Ligen und Partien
  * (standardmässig den laufenden). Lädt neu, wenn das Fenster wieder in den
- * Vordergrund kommt, und jede Minute.
+ * Vordergrund kommt, wenn die Verbindung zurück ist, und jede Minute.
  */
 export function useLeagueData(userId) {
   const [state, setState] = useState({
     loading: true,
     error: '',
+    offline: false,
     profiles: [],
     seasons: [],
     season: null,
@@ -46,7 +50,7 @@ export function useLeagueData(userId) {
     ]);
     const firstError = profiles.error || seasons.error;
     if (firstError) {
-      setState((s) => ({ ...s, loading: false, error: firstError.message }));
+      setState((s) => ({ ...s, ...failed(firstError) }));
       return;
     }
 
@@ -88,7 +92,7 @@ export function useLeagueData(userId) {
       ]);
       const error = l.error || m.error || x.error;
       if (error) {
-        setState((s) => ({ ...s, loading: false, error: error.message }));
+        setState((s) => ({ ...s, ...failed(error) }));
         return;
       }
       leagues = l.data;
@@ -99,6 +103,7 @@ export function useLeagueData(userId) {
     setState({
       loading: false,
       error: '',
+      offline: false,
       profiles: profiles.data,
       seasons: seasons.data.map((s) => ({ id: s.id, month: s.month, status: s.status, label: monthLabel(s.month) })),
       // Laufender Monat (nur Kopfdaten und Fristen), unabhängig vom angezeigten Monat
@@ -118,9 +123,11 @@ export function useLeagueData(userId) {
     reload();
     const onFocus = () => reload();
     window.addEventListener('focus', onFocus);
+    window.addEventListener('online', onFocus);
     const timer = setInterval(reload, RELOAD_EVERY_MS);
     return () => {
       window.removeEventListener('focus', onFocus);
+      window.removeEventListener('online', onFocus);
       clearInterval(timer);
     };
   }, [reload]);

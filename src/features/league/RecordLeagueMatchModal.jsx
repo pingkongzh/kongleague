@@ -15,6 +15,9 @@ export function RecordLeagueMatchModal({
   allowForfeit = false,
   // Optional (neue App): selbst Forfait geben, klein unter dem Speichern
   onForfeit,
+  // Optional (neue App): läuft das Speichern gerade, und was schiefging
+  busy = false,
+  error = '',
 }) {
   const startEmpty = requireChoice && match.score1 === null;
   const initialWinner = match.score1 !== null && match.score2 !== null && match.score2 > match.score1 ? 'p2' : 'p1';
@@ -51,7 +54,7 @@ export function RecordLeagueMatchModal({
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!complete) return;
+    if (!complete || busy) return;
     const forfeit = scorePreset === 'Forfait';
     const [winSets, loseSets] = (forfeit ? '3:0' : scorePreset).split(':').map(Number);
     const finalScore1 = winnerSide === 'p1' ? winSets : loseSets;
@@ -132,12 +135,21 @@ export function RecordLeagueMatchModal({
           </div>
         </div>
 
+        {error && (
+          <p
+            role="alert"
+            className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200"
+          >
+            {error}
+          </p>
+        )}
+
         <button
           type="submit"
-          disabled={!complete}
+          disabled={!complete || busy}
           className="w-full rounded-xl bg-[#DE754B] py-2.5 text-xs font-black text-[#060708] disabled:cursor-not-allowed disabled:bg-[#252830] disabled:text-[#9CA3AF]"
         >
-          {texts.save}
+          {busy ? 'Speichern …' : texts.save}
         </button>
         {onForfeit && (
           <p className="text-center text-xs text-[#8E95A2]">
@@ -145,6 +157,7 @@ export function RecordLeagueMatchModal({
             <button
               type="button"
               onClick={onForfeit}
+              disabled={busy}
               className="py-1.5 font-bold text-[#D1D5DB] underline underline-offset-2"
             >
               Forfait geben

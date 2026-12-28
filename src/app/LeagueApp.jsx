@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 import { supabase } from '../backend/client';
 import { RESET_NOTICE, endExpiredSession, logout } from '../backend/auth';
 import { useLeagueData } from '../backend/useLeagueData';
@@ -11,7 +12,37 @@ import { UpdateHint } from './UpdateHint';
 import { Button, Card, Notice } from './ui';
 
 function Loading() {
-  return <div className="py-20 text-center text-sm text-[#8E95A2]">Lädt …</div>;
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), 5000);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <div className="px-4 py-20 text-center text-sm text-[#8E95A2]">
+      Lädt …{slow && <p className="mt-2 text-xs">Das dauert länger als sonst. Hast du Empfang?</p>}
+    </div>
+  );
+}
+
+/** Ohne Empfang geöffnet: Man bleibt angemeldet, es fehlt nur die Verbindung. */
+function NoConnection({ onRetry }) {
+  const [busy, setBusy] = useState(false);
+  const retry = async () => {
+    setBusy(true);
+    await onRetry();
+    setBusy(false);
+  };
+  return (
+    <div className="mx-auto max-w-md px-4 py-10">
+      <Card className="space-y-3">
+        <h1 className="text-sm font-black text-[#F4ECC2]">Keine Verbindung</h1>
+        <p className="text-sm text-[#E5E7EB]">Sobald du wieder Empfang hast, geht es hier weiter.</p>
+        <Button className="w-full" onClick={retry} disabled={busy}>
+          {busy ? 'Verbinden …' : 'Nochmal versuchen'}
+        </Button>
+      </Card>
+    </div>
+  );
 }
 
 const SKIP_KEY = 'kongleague-test-skip-avatar';
@@ -57,6 +88,7 @@ function SignedIn({ userId }) {
   const [skipAvatar, setSkipAvatar] = useState(readSkip);
 
   if (data.loading) return <Loading />;
+  if (!data.me && data.offline) return <NoConnection onRetry={data.reload} />;
   if (!data.me) {
     return (
       <div className="mx-auto max-w-md space-y-3 px-4 py-10">
@@ -113,12 +145,31 @@ function SignedIn({ userId }) {
 /** Neue Version der App mit Login über Telefonnummer und PIN. */
 export default function LeagueApp() {
   const [session, setSession] = useState(undefined);
+  // Die Anmeldung ist gespeichert, liess sich aber ohne Verbindung nicht verlängern
+  const [offline, setOffline] = useState(false);
+
+  const loadSession = useCallback(async () => {
+    const { data, error } = await supabase.auth.getSession();
+    const noConnection = !data.session && isAuthRetryableFetchError(error);
+    setOffline(noConnection);
+    // Wer schon drin ist, bleibt auch ohne Verbindung drin
+    setSession((current) => (noConnection && current) || data.session);
+  }, []);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setSession(data.session));
-    const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
-    return () => data.subscription.unsubscribe();
-  }, []);
+    loadSession();
+    const { data } = supabase.auth.onAuthStateChange((event, next) => {
+      // Den Anfang macht loadSession: Hier hiesse «keine Verbindung» dasselbe wie «nicht angemeldet»
+      if (event === 'INITIAL_SESSION') return;
+      setOffline(false);
+      setSession(next);
+    });
+    window.addEventListener('online', loadSession);
+    return () => {
+      data.subscription.unsubscribe();
+      window.removeEventListener('online', loadSession);
+    };
+  }, [loadSession]);
 
   return (
     <div className="min-h-screen bg-[#060708] text-[#F3F4F6] antialiased">
@@ -126,6 +177,8 @@ export default function LeagueApp() {
         <Loading />
       ) : session ? (
         <SignedIn key={session.user.id} userId={session.user.id} />
+      ) : offline ? (
+        <NoConnection onRetry={loadSession} />
       ) : (
         <SignInScreen />
       )}

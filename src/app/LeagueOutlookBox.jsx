@@ -39,7 +39,7 @@ export function LeagueOutlookBox({
         <div className="absolute inset-y-0 -right-5 w-[250px] max-[379px]:-right-12 max-[339px]:-right-[72px]">
           <ClimbingKong days={days} />
         </div>
-        <div className="relative flex h-full flex-col items-start justify-center gap-1.5 pl-4">
+        <div className="relative flex h-full flex-col items-start justify-center gap-1.5 pt-5 pl-4">
           <OutlookTitle month={month} />
           <span className="text-3xl leading-none font-black text-[#F4ECC2]">
             Liga {tier}{' '}

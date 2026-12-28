@@ -10,7 +10,7 @@ export function OutlookTeaser({ month, from, now }) {
       <div className="absolute -right-5 bottom-0 h-[176px] w-[250px] max-[379px]:-right-12 max-[339px]:-right-[72px]">
         <KongScene floors={0} step={0.9} />
       </div>
-      <div className="relative flex h-full flex-col items-start justify-center gap-2 pl-4">
+      <div className="relative flex h-full flex-col items-start justify-center gap-2 pt-4 pl-4">
         <OutlookTitle month={month} />
         <span className="text-xl leading-none font-black text-[#F4ECC2]">Ab {formatDay(from)}</span>
         <span className="rounded-full bg-[#24272D] px-2.5 py-1 text-[11px] font-bold text-[#F4ECC2]">

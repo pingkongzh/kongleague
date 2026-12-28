@@ -1,9 +1,10 @@
 import { callFunction, supabase } from './client';
+import { errorText } from './errors';
 
 export async function login(phone, pin) {
   const { session, mustChangePin } = await callFunction('login', { phone, pin });
   const { error } = await supabase.auth.setSession(session);
-  if (error) throw error;
+  if (error) throw new Error(errorText(error));
   return { mustChangePin };
 }
 
@@ -21,7 +22,7 @@ export async function checkClubCode(clubCode) {
 export async function register({ displayName, phone, sttClass, pin, clubCode }) {
   const { session } = await callFunction('register', { displayName, phone, sttClass, pin, clubCode });
   const { error } = await supabase.auth.setSession(session);
-  if (error) throw error;
+  if (error) throw new Error(errorText(error));
 }
 
 export async function logout() {
@@ -32,9 +33,7 @@ const NOTICE_KEY = 'kongleague-login-notice';
 
 /** Fehler, die heissen: Die Anmeldung auf diesem Gerät gilt nicht mehr (z. B. nach einem PIN-Reset). */
 export function isSessionError(error) {
-  return /session missing|refresh token|session not found|session_not_found|invalid jwt/i.test(
-    error?.message || ''
-  );
+  return /session missing|refresh token|session not found|session_not_found|invalid jwt/i.test(error?.message || '');
 }
 
 /**
@@ -76,13 +75,10 @@ export async function changePin(userId, newPin) {
     if (/different from the old/i.test(error.message)) {
       throw new Error('Bitte einen anderen PIN als den bisherigen wählen');
     }
-    throw error;
+    throw new Error(errorText(error));
   }
-  const { error: flagError } = await supabase
-    .from('profiles')
-    .update({ must_change_pin: false })
-    .eq('id', userId);
-  if (flagError) throw flagError;
+  const { error: flagError } = await supabase.from('profiles').update({ must_change_pin: false }).eq('id', userId);
+  if (flagError) throw new Error(errorText(flagError));
 }
 
 /** Admin: temporären PIN für ein Mitglied setzen. */
@@ -94,5 +90,5 @@ export async function resetPin(profileId) {
 export async function testSwitchTo(profileId) {
   const { session } = await callFunction('test-login', { profileId });
   const { error } = await supabase.auth.setSession(session);
-  if (error) throw error;
+  if (error) throw new Error(errorText(error));
 }
