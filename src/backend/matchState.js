@@ -17,7 +17,8 @@ const timeFormatter = new Intl.DateTimeFormat('de-CH', {
  */
 export function matchState(match, { me, season, now = new Date() }) {
   const isPlayer = match.player1Id === me.id || match.player2Id === me.id;
-  const isAdmin = me.role === 'admin';
+  // Bei eigenen Partien ist ein Admin ein normaler Spieler; entscheiden tut dann ein anderer Admin (Issue #19)
+  const isAdmin = me.role === 'admin' && !isPlayer;
   const seasonOpen = season.status === 'active';
   const resultLock = season.deadlines.resultLock;
   const beforeLock = now < resultLock;

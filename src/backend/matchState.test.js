@@ -24,6 +24,25 @@ describe('Was ein Mitglied mit einer Partie tun darf', () => {
     expect(matchState(base, { me, season, now })).toMatchObject({ canRecord: true, recordLabel: 'Resultat' });
   });
 
+  it('Admin, der selbst mitspielt: wie ein Spieler, auch ohne Admin-Knöpfe (Issue #19)', () => {
+    const playingAdmin = { id: 'a', role: 'admin' };
+    expect(matchState(base, { me: playingAdmin, season, now })).toMatchObject({
+      canRecord: true,
+      recordLabel: 'Resultat',
+    });
+    expect(matchState(entered({ enteredBy: 'b' }), { me: playingAdmin, season, now })).toMatchObject({
+      canRecord: true,
+      recordLabel: 'Korrigieren',
+    });
+    // Eigene angefochtene Partie: entscheidet ein anderer Admin
+    expect(matchState(entered({ status: 'disputed' }), { me: playingAdmin, season, now })).toMatchObject({
+      canRecord: false,
+    });
+    // Nach der Korrekturfrist auch bei der eigenen Partie nichts mehr
+    const later = new Date('2027-01-11T10:00:00Z');
+    expect(matchState(entered(), { me: playingAdmin, season, now: later })).toMatchObject({ canRecord: false });
+  });
+
   it('fremde offene Partie: nichts', () => {
     expect(matchState(base, { me: { id: 'c', role: 'player' }, season, now })).toMatchObject({ canRecord: false });
   });

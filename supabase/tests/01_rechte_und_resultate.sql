@@ -14,6 +14,8 @@ declare
   m12 uuid;
   m13 uuid;
   m23 uuid;
+  m_admin uuid;
+  v_league2 uuid;
   v_n integer;
   i integer;
   v_row public.matches;
@@ -82,6 +84,13 @@ begin
   values (v_season, v_league, v_p1, v_p3) returning id into m13;
   insert into public.matches (season_id, league_id, player1_id, player2_id)
   values (v_season, v_league, v_p2, v_p3) returning id into m23;
+  -- Ein Admin, der selbst mitspielt (Issue #19): eigene kleine Liga mit dem Admin
+  insert into public.leagues (season_id, tier, name) values (v_season, 2, 'Liga 2')
+  returning id into v_league2;
+  insert into public.league_members (season_id, league_id, profile_id)
+  select v_season, v_league2, unnest(array[v_admin, v_outsider]);
+  insert into public.matches (season_id, league_id, player1_id, player2_id)
+  values (v_season, v_league2, v_admin, v_outsider) returning id into m_admin;
 
   -- ------------------------------------------------------------------
   -- Fristen
@@ -309,6 +318,25 @@ begin
   perform pg_temp.as_user(v_admin);
   v_row := public.submit_result(m12, 3, 2);
   assert v_row.status = 'decided' and v_row.score1 = 3, 'Admin entscheidet';
+  -- Spielt der Admin selbst mit, trägt er wie ein Spieler ein (Issue #19)
+  v_row := public.submit_result(m_admin, 3, 1);
+  assert v_row.status = 'entered' and v_row.entered_by = v_admin, 'Admin als Spieler: ' || v_row.status;
+  perform pg_temp.as_user(v_outsider);
+  v_row := public.submit_result(m_admin, 1, 3);
+  assert v_row.status = 'entered' and v_row.score2 = 3, 'Gegner korrigiert das Resultat des Admins';
+  -- Eigene angefochtene Partie: Der Admin entscheidet nicht selbst
+  perform pg_temp.as_system();
+  update public.matches set correction_until = now() - interval '1 minute' where id = m_admin;
+  perform pg_temp.as_user(v_admin);
+  v_row := public.dispute_result(m_admin);
+  assert v_row.status = 'disputed', 'Admin ficht als Spieler an';
+  begin
+    perform public.submit_result(m_admin, 3, 0);
+    raise exception 'FAIL';
+  exception when others then
+    assert sqlerrm like '%ein Admin entscheidet%', 'eigene Anfechtung entscheiden: ' || sqlerrm;
+  end;
+  v_ok := array_append(v_ok, 'Ein Admin, der selbst mitspielt, trägt wie jeder Spieler ein; über die eigene Anfechtung entscheidet ein anderer Admin');
   perform pg_temp.as_user(v_p1);
   begin
     perform public.submit_result(m12, 0, 3);
