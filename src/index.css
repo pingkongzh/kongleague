@@ -11,25 +11,16 @@
   --font-kong: 'Lilita One', 'Arial Rounded MT Bold', sans-serif;
 
   /* Sterne hinter Kong, siehe KongStars.jsx */
-  --animate-twinkle: twinkle 5s ease-in-out infinite;
+  --animate-twinkle: twinkle 3s ease-in-out infinite;
   @keyframes twinkle {
     0%,
     100% {
-      opacity: 0.2;
+      opacity: 0.15;
+      transform: scale(0.55);
     }
     50% {
-      opacity: 0.95;
-    }
-  }
-  /* Der Flieger der Startseite: 9 Sekunden Flug, dann eine lange Pause. --from: Start links vom Bild */
-  --animate-flyby: flyby 36s linear 3s infinite backwards;
-  @keyframes flyby {
-    0% {
-      transform: translateX(var(--from));
-    }
-    25%,
-    100% {
-      transform: translateX(260px);
+      opacity: 1;
+      transform: scale(1.15);
     }
   }
   /* Ein Fenster geht aus und später wieder an */

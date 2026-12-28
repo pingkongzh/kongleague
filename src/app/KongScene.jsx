@@ -1,4 +1,4 @@
-import planeImage from './assets/flieger-klein.webp';
+import { KongPlane } from './KongPlane';
 import { KongStars } from './KongStars';
 import { FLOORS } from './kongMotion';
 
@@ -108,11 +108,7 @@ export function KongScene({ floors, top = false, step = 0, l, r, jump = 0, squas
           <circle key={sx} cx={sx} cy={sy} r="1" fill="#F4ECC2" opacity=".45" />
         ))}
       </svg>
-      {!top && (
-        <div className="absolute top-1.5 left-0 [--from:-190px] motion-safe:animate-flyby motion-reduce:hidden sm:[--from:-500px]">
-          <img src={planeImage} alt="" className="w-[46px] -rotate-3 max-w-none motion-safe:animate-breathe" />
-        </div>
-      )}
+      {!top && <KongPlane />}
       <svg
         viewBox={`0 0 ${W} ${height}`}
         className="absolute right-0 bottom-0 h-full overflow-visible"
