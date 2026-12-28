@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { backendConfig } from './config';
+import { errorText } from './errors';
 
 // Die Sitzung bleibt im Browser gespeichert und wird automatisch verlängert,
 // man muss sich also selten neu anmelden.
@@ -20,6 +21,8 @@ export async function callFunction(name, body) {
       ...(data.session ? { Authorization: `Bearer ${data.session.access_token}` } : {}),
     },
     body: JSON.stringify(body),
+  }).catch((error) => {
+    throw new Error(errorText(error));
   });
   const payload = await res.json().catch(() => ({}));
   if (!res.ok) {

@@ -142,7 +142,7 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
               </Choice>
               <Choice
                 selected={paused}
-                selectedClass="bg-[#1E2A3A] text-[#BFD7F2]"
+                selectedClass="bg-[#2B2F37] text-[#F3F4F6]"
                 icon={<Pause aria-hidden="true" className="h-4 w-4 shrink-0" fill="currentColor" strokeWidth={0} />}
                 disabled={busy || frozen}
                 onClick={() => !paused && setAsking('paused')}

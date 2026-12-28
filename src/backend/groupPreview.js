@@ -3,6 +3,7 @@
 import { leagueMonthOf, monthPhase } from '../rules/deadlines';
 import { planNextMonth } from '../rules/rollover';
 import { supabase } from './client';
+import { errorText } from './errors';
 import { toMatch } from './mapping';
 
 /** Erste Runde der Liga. */
@@ -70,7 +71,7 @@ export function groupPreview({ players, activeSeason, running = {}, now = new Da
 }
 
 function unwrap({ data, error }) {
-  if (error) throw error;
+  if (error) throw new Error(errorText(error));
   return data;
 }
 

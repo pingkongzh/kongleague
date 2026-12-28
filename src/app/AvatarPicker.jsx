@@ -44,6 +44,7 @@ export function AvatarPicker({ me, onDone, label = 'Bild auswählen', compact = 
       onDone?.();
     } catch (err) {
       setError(err.message);
+      setPreview(null);
     } finally {
       setBusy(false);
     }
