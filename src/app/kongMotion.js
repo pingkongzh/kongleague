@@ -9,13 +9,16 @@ const clamp = (x) => Math.max(0, Math.min(1, x));
 const ease = (x) => (x < 0.5 ? 2 * x * x : 1 - (2 - 2 * x) ** 2 / 2);
 const REST_STEP = 0.9;
 
-export const CLIMB_SECONDS = 1.3;
-/** Kong klettert von etwas weiter unten bis zum Stand des Tages. days: Tage bis zum neuen Monat, t in Sekunden. */
+/** Tief genug, dass Kong unter dem Bildrand ist. */
+const BELOW = -12;
+/** Immer gleich lang: Je näher der neue Monat, desto flinker klettert er. */
+export const CLIMB_SECONDS = 2.2;
+/** Kong klettert von unten ins Bild bis zum Stand des Tages. days: Tage bis zum neuen Monat, t in Sekunden. */
 export function climbAt(days, t) {
   // Am letzten Tag greift er schon über das Dach
   const target = days <= 0 ? FLOORS + 2 : Math.max(0, FLOORS - days);
   const u = ease(clamp(t / CLIMB_SECONDS));
-  return { floors: target - 3 * (1 - u), step: REST_STEP + Math.PI * 3 * (u - 1) };
+  return { floors: BELOW + (target - BELOW) * u, step: REST_STEP + Math.PI * 7 * (u - 1) };
 }
 
 const BEAT = 0.17;
