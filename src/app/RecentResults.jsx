@@ -104,7 +104,7 @@ export function OwnResults({ season, me, playersById, describeMatch, onRecord, o
               <div className="flex items-center justify-between gap-3 pb-2.5">
                 <span className="text-[10px] leading-4 text-[#8E95A2]">
                   {label && (
-                    <b className={`block ${st.tone === 'warn' ? 'text-amber-300' : 'text-[#C9CDD3]'}`}>{label}</b>
+                    <b className={`block ${st.tone === 'warn' ? 'text-[#DE754B]' : 'text-[#C9CDD3]'}`}>{label}</b>
                   )}
                   {st.note}
                 </span>

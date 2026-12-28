@@ -47,6 +47,27 @@ function SeasonPicker({ seasons, season, onSelect }) {
   );
 }
 
+/** Zuoberst, wenn man in einen früheren Monat schaut: Alles darunter gehört zu ihm; ein Tipp führt zurück zum laufenden. */
+function PastMonth({ season, activeSeason, onSelect }) {
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#DE754B]/70 bg-[#181A1E] px-4 py-3">
+      <div className="min-w-0">
+        <b className="block text-sm text-[#F3F4F6]">Du siehst {season.label}</b>
+        <span className="block text-xs text-[#9CA3AF]">Abgeschlossen, nur zum Ansehen</span>
+      </div>
+      {activeSeason && (
+        <button
+          type="button"
+          onClick={() => onSelect(activeSeason.id)}
+          className="h-10 shrink-0 rounded-lg bg-[#252830] px-3.5 text-xs font-black text-[#F4ECC2] transition hover:bg-[#2F333C]"
+        >
+          Zum {monthName(activeSeason.month)}
+        </button>
+      )}
+    </div>
+  );
+}
+
 /**
  * Eigene offene Spiele im laufenden Monat, ab dem 20. bis zur Resultatsperre: { missing: fehlende Pflichtspiele, open }.
  * null, wenn alles gespielt ist (dann dankt `allEnteredText`) oder man im nächsten Monat ohnehin aussetzt.
@@ -235,6 +256,9 @@ export function MainScreen({ data }) {
   // Bis zum 20. zuerst die eigenen offenen Spiele, danach sind Pflichtspiele und Frist wichtiger
   const gamesFirst =
     phase === 'open' && Boolean(season) && season.id === activeSeason?.id && isInLeague(season, me.id) && !greeting;
+  // In einem früheren Monat steht der Folgemonat unter den eigenen Spielen
+  const isPast = Boolean(season) && season.status !== 'active';
+  const cardBelow = gamesFirst || isPast;
   const nextMonthCard = (
     <NextMonthCard
       greeting={greeting}
@@ -296,15 +320,11 @@ export function MainScreen({ data }) {
 
         {tab === 'matches' && <InstallHint />}
         {tab === 'matches' && newTier && <NewLeague tier={newTier} month={monthName(season.month)} />}
-        {tab === 'matches' && !gamesFirst && nextMonthCard}
+        {tab === 'matches' && !cardBelow && nextMonthCard}
 
-        {(tab === 'matches' || tab === 'standings') && (
-          <SeasonPicker seasons={seasons} season={season} onSelect={selectSeason} />
-        )}
-        {(tab === 'matches' || tab === 'standings') && season && season.status !== 'active' && (
-          <Notice>
-            Du siehst den abgeschlossenen Monat {season.label}. Resultate können nicht mehr geändert werden.
-          </Notice>
+        {tab === 'standings' && <SeasonPicker seasons={seasons} season={season} onSelect={selectSeason} />}
+        {(tab === 'matches' || tab === 'standings') && isPast && (
+          <PastMonth season={season} activeSeason={activeSeason} onSelect={selectSeason} />
         )}
 
         {(tab === 'matches' || tab === 'standings') && season && season.leagues.length === 0 && (
@@ -334,13 +354,25 @@ export function MainScreen({ data }) {
             />
           </OpenGames>
         )}
-        {tab === 'matches' && gamesFirst && nextMonthCard}
+        {tab === 'matches' && cardBelow && nextMonthCard}
         {tab === 'matches' && season && season.leagues.length > 0 && (
           <RecentResults
             key={`results-${season.id}`}
             season={season}
             playersById={playersById}
             onSelectMember={setMemberId}
+          />
+        )}
+
+        {/* Zuunterst, weil man meist den laufenden Monat will. Die Auswahl gilt für den ganzen Tab, darum zurück nach oben */}
+        {tab === 'matches' && (
+          <SeasonPicker
+            seasons={seasons}
+            season={season}
+            onSelect={(id) => {
+              selectSeason(id);
+              window.scrollTo(0, 0);
+            }}
           />
         )}
 
