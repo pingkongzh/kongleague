@@ -26,6 +26,9 @@ import { ProfileModal } from './ProfileModal';
 import { TestBanner, TestPlayerSwitcher } from './TestPlayerSwitcher';
 import { Card, Notice } from './ui';
 
+/** Frühere Monate zum Auswählen: vorerst ausgeblendet, die App zeigt nur den laufenden Monat. */
+const SHOW_SEASON_PICKER = false;
+
 function SeasonPicker({ seasons, season, onSelect }) {
   if (seasons.length < 2) return null;
   return (
@@ -44,27 +47,6 @@ function SeasonPicker({ seasons, season, onSelect }) {
         ))}
       </select>
     </label>
-  );
-}
-
-/** Zuoberst, wenn man in einen früheren Monat schaut: Alles darunter gehört zu ihm; ein Tipp führt zurück zum laufenden. */
-function PastMonth({ season, activeSeason, onSelect }) {
-  return (
-    <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#DE754B]/70 bg-[#181A1E] px-4 py-3">
-      <div className="min-w-0">
-        <b className="block text-sm text-[#F3F4F6]">Du siehst {season.label}</b>
-        <span className="block text-xs text-[#9CA3AF]">Abgeschlossen, nur zum Ansehen</span>
-      </div>
-      {activeSeason && (
-        <button
-          type="button"
-          onClick={() => onSelect(activeSeason.id)}
-          className="h-10 shrink-0 rounded-lg bg-[#252830] px-3.5 text-xs font-black text-[#F4ECC2] transition hover:bg-[#2F333C]"
-        >
-          Zum {monthName(activeSeason.month)}
-        </button>
-      )}
-    </div>
   );
 }
 
@@ -256,13 +238,6 @@ export function MainScreen({ data }) {
   // Bis zum 20. zuerst die eigenen offenen Spiele, danach sind Pflichtspiele und Frist wichtiger
   const gamesFirst =
     phase === 'open' && Boolean(season) && season.id === activeSeason?.id && isInLeague(season, me.id) && !greeting;
-  const isPast = Boolean(season) && season.status !== 'active';
-  // „Meine Spiele“ zeigt nur den laufenden Monat; einen früheren wählt man in der Tabelle
-  const showMonth = tab === 'standings' || (tab === 'matches' && (!isPast || !activeSeason));
-  const openTab = (id) => {
-    if (id === 'matches') selectSeason(null);
-    setTab(id);
-  };
   const nextMonthCard = (
     <NextMonthCard
       greeting={greeting}
@@ -312,7 +287,7 @@ export function MainScreen({ data }) {
             <button
               key={t.id}
               type="button"
-              onClick={() => openTab(t.id)}
+              onClick={() => setTab(t.id)}
               className={`flex-auto rounded-lg px-1.5 py-2 text-[11px] font-bold whitespace-nowrap transition sm:text-xs ${
                 tab === t.id ? 'bg-[#DE754B] text-[#060708]' : 'text-[#8E95A2] hover:text-[#F4ECC2]'
               }`}
@@ -326,12 +301,20 @@ export function MainScreen({ data }) {
         {tab === 'matches' && newTier && <NewLeague tier={newTier} month={monthName(season.month)} />}
         {tab === 'matches' && !gamesFirst && nextMonthCard}
 
-        {tab === 'standings' && <SeasonPicker seasons={seasons} season={season} onSelect={selectSeason} />}
-        {showMonth && isPast && <PastMonth season={season} activeSeason={activeSeason} onSelect={selectSeason} />}
+        {SHOW_SEASON_PICKER && (tab === 'matches' || tab === 'standings') && (
+          <SeasonPicker seasons={seasons} season={season} onSelect={selectSeason} />
+        )}
+        {(tab === 'matches' || tab === 'standings') && season && season.status !== 'active' && (
+          <Notice>
+            Du siehst den abgeschlossenen Monat {season.label}. Resultate können nicht mehr geändert werden.
+          </Notice>
+        )}
 
-        {showMonth && season && season.leagues.length === 0 && <TooFewPlayers season={season} />}
+        {(tab === 'matches' || tab === 'standings') && season && season.leagues.length === 0 && (
+          <TooFewPlayers season={season} />
+        )}
 
-        {tab === 'matches' && showMonth && season && isInLeague(season, me.id) && (
+        {tab === 'matches' && season && isInLeague(season, me.id) && (
           <OpenGames
             season={season}
             me={me}
@@ -353,7 +336,7 @@ export function MainScreen({ data }) {
           </OpenGames>
         )}
         {tab === 'matches' && gamesFirst && nextMonthCard}
-        {tab === 'matches' && showMonth && season && season.leagues.length > 0 && (
+        {tab === 'matches' && season && season.leagues.length > 0 && (
           <RecentResults
             key={`results-${season.id}`}
             season={season}
