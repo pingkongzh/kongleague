@@ -326,6 +326,16 @@ export function MainScreen({ data }) {
           ))}
         </div>
 
+        {tab === 'matches' && (
+          <ResultsTeaser
+            results={fresh}
+            playersById={playersById}
+            onOpen={() => {
+              setTab('standings');
+              setView('results');
+            }}
+          />
+        )}
         {tab === 'matches' && <InstallHint />}
         {tab === 'matches' && newTier && <NewLeague tier={newTier} month={monthName(season.month)} />}
         {tab === 'matches' && !gamesFirst && nextMonthCard}
@@ -363,17 +373,6 @@ export function MainScreen({ data }) {
               onSelectMember={setMemberId}
             />
           </OpenGames>
-        )}
-        {tab === 'matches' && (
-          <ResultsTeaser
-            results={fresh}
-            playersById={playersById}
-            onOpen={() => {
-              setTab('standings');
-              setView('results');
-              window.scrollTo(0, 0);
-            }}
-          />
         )}
         {tab === 'matches' && gamesFirst && nextMonthCard}
         {tab === 'standings' && view === 'table' && (!season || season.leagues.length > 0) && (

@@ -122,7 +122,7 @@ export function ResultsRow({ newCount, onOpen }) {
   );
 }
 
-/** Teaser in „Meine Spiele“, nur wenn es Neues gibt: wie viele Resultate und darunter das neuste. */
+/** Teaser zuoberst in „Meine Spiele“, nur wenn es Neues gibt: eine flache Zeile mit Anzahl und neustem Resultat. */
 export function ResultsTeaser({ results, playersById, onOpen }) {
   if (results.length === 0) return null;
   const [m] = results;
@@ -132,18 +132,16 @@ export function ResultsTeaser({ results, playersById, onOpen }) {
     <button
       type="button"
       onClick={onOpen}
-      className="flex w-full items-center gap-3 rounded-3xl border border-[#24272D] bg-[#181A1E] px-4 py-4 text-left transition hover:bg-[#1D2025]"
+      className="flex h-11 w-full items-center gap-2.5 rounded-xl border border-[#24272D] bg-[#181A1E] px-3.5 text-left text-[13px] transition hover:bg-[#1D2025]"
     >
-      <span className="flex w-7 shrink-0 justify-center">
-        <Dot className="h-2 w-2" />
-      </span>
-      <span className="min-w-0 flex-1">
-        <b className="block text-base text-[#F3F4F6]">{newText(results.length)}</b>
-        <span className="mt-0.5 block truncate text-sm text-[#9CA3AF]">
-          {name(winner)} gewinnt gegen {name(loser)}
+      <Dot />
+      <span className="flex min-w-0 flex-1 items-baseline gap-2.5">
+        <b className="shrink-0 text-[#F3F4F6]">{newText(results.length)}</b>
+        <span className="truncate text-xs text-[#9CA3AF]">
+          {name(winner)} schlägt {name(loser)}
         </span>
       </span>
-      <span aria-hidden="true" className="text-xs font-extrabold text-[#DE754B]">
+      <span aria-hidden="true" className="font-extrabold text-[#DE754B]">
         →
       </span>
     </button>

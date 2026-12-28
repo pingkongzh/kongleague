@@ -61,7 +61,7 @@ describe('Teaser in „Meine Spiele“', () => {
   it('ohne Neues steht nichts da', () => expect(teaser([])).toBe(''));
   it('Anzahl und das neuste, wer gewonnen hat zuerst', () =>
     expect(teaser([match('x', '14', ['a', 'b'], 1, 3), match('y', '13', ['a', 'c'])])).toBe(
-      '2 neue ResultateNoa gewinnt gegen Mika→',
+      '2 neue ResultateNoa schlägt Mika→',
     ));
 });
 
