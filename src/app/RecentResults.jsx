@@ -105,7 +105,7 @@ function adminNote(match, state) {
 }
 
 /**
- * Eigene Partien mit Resultat, kompakt unter den offenen in derselben Box (OpenGames). Ein einzelner Knopf steht in der
+ * Eigene Partien mit Resultat, kompakt in einer Box unter den offenen (OpenGames). Ein einzelner Knopf steht in der
  * Zeile der Partie, zwei (Anfechten und Korrigieren) darunter. Bis wann sie gehen, steht in den Regeln: Danach
  * verschwinden sie von selbst.
  */
@@ -113,7 +113,7 @@ export function OwnResults({ season, me, playersById, describeMatch, onRecord, o
   const mine = recentResults(season).filter((m) => m.player1Id === me.id || m.player2Id === me.id);
   if (mine.length === 0) return null;
   return (
-    <div className="divide-y divide-[#22252B] border-t border-[#22252B] text-[13px]">
+    <div className={boxClass}>
       {mine.map((m) => {
         const st = describeMatch(m);
         const note = adminNote(m, st);

@@ -8,7 +8,7 @@ import { nameLink } from './nameLink';
  * „Meine Spiele“: die eigenen Partien ohne Resultat. Pro Zeile nur das Gegenüber, denn man selbst
  * spielt ja immer mit; ein Tipp auf Bild oder Name öffnet die Player Card.
  * Monat und Frist stehen nicht hier: der Monat ist im Kopf der App, die Frist ab dem 20. in der Box darüber.
- * children: darunter in derselben Box die gespielten (OwnResults).
+ * children: darunter die gespielten, zusammen in einer Box (OwnResults).
  * canArrange: false, sobald keine Resultate mehr möglich sind, dann ohne WhatsApp.
  */
 export function OpenGames({ season, me, playersById, describeMatch, canArrange, onRecord, onSelectMember, children }) {
@@ -18,8 +18,8 @@ export function OpenGames({ season, me, playersById, describeMatch, canArrange, 
   );
   const month = monthName(season.month);
   return (
-    <section className="rounded-2xl border border-[#24272D] bg-[#181A1E] px-3.5">
-      <div className={`flex items-baseline justify-between gap-3 pt-5 ${open.length > 0 ? 'pb-3' : 'pb-4'}`}>
+    <section className="space-y-3">
+      <div className="flex items-baseline justify-between gap-3 px-0.5 pt-1.5">
         <h2 className="text-lg leading-6 font-bold text-[#F3F4F6]">Deine Spiele</h2>
         <span className="shrink-0 text-[13px] text-[#8E95A2]">{league?.name}</span>
       </div>
@@ -27,7 +27,10 @@ export function OpenGames({ season, me, playersById, describeMatch, canArrange, 
         const opponent = playersById[m.player1Id === me.id ? m.player2Id : m.player1Id];
         const st = describeMatch(m);
         return (
-          <div key={m.id} className="flex min-h-16 items-center gap-2.5 py-2">
+          <div
+            key={m.id}
+            className="flex min-h-17 items-center gap-2.5 rounded-2xl border border-[#24272D] bg-[#181A1E] px-3.5 py-2"
+          >
             <button
               type="button"
               disabled={!opponent}
