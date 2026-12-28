@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import { monthName, participationText, switchHint } from './MonthTab.jsx';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { MonthTab, monthName, participationText, switchHint } from './MonthTab.jsx';
 
 const august = { month: '2027-08-01' };
 
@@ -49,4 +51,26 @@ describe('Hinweis unter der Auswahl „Ich spiele mit“ / „Ich pausiere“', 
     expect(switchHint({ status: 'active', frozen: false })).toMatch(/auch in den folgenden Monaten automatisch dabei/));
   it('gesperrt: kein Hinweis (der Grund steht über der Auswahl)', () =>
     expect(switchHint({ status: 'blocked', frozen: false })).toBeNull());
+});
+
+describe('Einladen in der Box „Deine Teilnahme“', () => {
+  afterEach(() => vi.useRealTimers());
+  const invites = (status, now) => {
+    vi.useFakeTimers({ now: new Date(now) });
+    const me = { id: 'me', nickname: 'Mika', sttClass: 'C8', status };
+    const html = renderToStaticMarkup(
+      createElement(MonthTab, { season: null, me, players: [me], nextMonth: 'Januar', onChanged: () => {} }),
+    );
+    return html.split('Wer fehlt noch?').length - 1;
+  };
+  const open = '2026-12-31T21:59:00+01:00';
+
+  it('genau einmal, auch wenn man pausiert', () => {
+    expect(invites('active', open)).toBe(1);
+    expect(invites('paused', open)).toBe(1);
+  });
+  it('nicht nach dem Anmeldeschluss und nicht für Ausgeschlossene', () => {
+    expect(invites('active', '2026-12-31T22:00:00+01:00')).toBe(0);
+    expect(invites('excluded', open)).toBe(0);
+  });
 });

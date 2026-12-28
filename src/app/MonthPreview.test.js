@@ -5,14 +5,13 @@ import { MonthPreview } from './MonthPreview.jsx';
 import { nextMonthPreview } from '../backend/nextMonthPreview';
 
 const person = (id, sttClass, status = 'active') => ({ id, nickname: id, sttClass, status });
-const render = (me, others, newIds, inviteHref) =>
+const render = (me, others, newIds) =>
   renderToStaticMarkup(
     createElement(MonthPreview, {
       me,
       preview: nextMonthPreview([me, ...others], me, undefined, newIds),
       nextMonth: 'Februar',
       registered: me.status === 'active',
-      inviteHref,
     }),
   );
 
@@ -47,15 +46,6 @@ describe('Monatsvorschau nach Niveau', () => {
     const level = (n) => Array.from({ length: n }, (_, i) => person(`p${i}`, 'C7'));
     expect(render(person('Mika', 'C8'), level(8))).not.toContain('weitere zeigen');
     expect(render(person('Mika', 'C8'), level(14))).toContain('7 weitere zeigen');
-  });
-  it('mit Einladung: eine Zeile vor den Niveaus, auch wenn man pausiert', () => {
-    const href = 'https://wa.me/?text=Hoi';
-    [person('Mika', 'C8'), person('Mika', 'C8', 'paused')].forEach((me) => {
-      const html = render(me, [person('Noa', 'D2')], undefined, href);
-      expect(html.split(`href="${href}"`)).toHaveLength(2);
-      expect(html.indexOf('Wer fehlt noch?')).toBeLessThan(html.indexOf('Auf deinem Niveau'));
-    });
-    expect(render(person('Mika', 'C8'), [person('Noa', 'D2')])).not.toContain('Wer fehlt noch?');
   });
   it('angemeldet und allein: keine Frage', () => {
     expect(render(person('Mika', 'C8'), [])).toContain('Bisher bist nur du dabei.');

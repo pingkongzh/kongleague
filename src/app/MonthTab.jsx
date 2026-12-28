@@ -7,6 +7,7 @@ import { StartOutlook } from './StartOutlook';
 import { Card, Notice } from './ui';
 import { ParticipationConfirm } from './ParticipationConfirm';
 import { MonthPreview, formatLock } from './MonthPreview';
+import { InviteRow } from './InviteRow';
 import { inviteLink } from './invite';
 import { OutlookTeaser } from './OutlookTeaser';
 import { OwnOutlook } from './OwnOutlook';
@@ -206,6 +207,12 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
           </div>
         )}
         {error && <Notice tone="error">{error}</Notice>}
+        {/* Nach dem Anmeldeschluss wäre die Einladung ein Widerspruch zu „geschlossen“ */}
+        {myStatus !== 'excluded' && !frozen && (
+          <div className="-mb-4">
+            <InviteRow href={inviteLink({ season, nextMonth, now })} />
+          </div>
+        )}
       </Card>
       {!season && (
         <StartOutlook players={planInput.players} meId={me.id} month={nextMonth} onSelectMember={onSelectMember} />
@@ -227,7 +234,6 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
         me={me}
         preview={preview}
         nextMonth={nextMonth}
-        inviteHref={myStatus === 'excluded' ? null : inviteLink({ season, nextMonth })}
         totals={totals}
         registered={!paused}
         onSelectMember={onSelectMember}

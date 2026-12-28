@@ -1,7 +1,7 @@
 import { WhatsAppIcon } from '../components/WhatsApp';
 
 /**
- * „Wer fehlt noch?“ – erste Zeile der Liste „Wer spielt im …?“, mit einem freien Platz.
+ * „Wer fehlt noch?“ – letzte Zeile der Box „Deine Teilnahme im …“, mit einem freien Platz.
  * href: WhatsApp mit dem fertigen Einladungstext; dort wählt man selbst, wem man ihn schickt.
  */
 export function InviteRow({ href }) {
