@@ -10,8 +10,8 @@ describe('climbAt', () => {
     expect(end(0)).toBeGreaterThan(end(1));
     expect(end(12)).toBe(0);
   });
-  it('beginnt tiefer und bleibt danach stehen', () => {
-    expect(climbAt(5, 0).floors).toBeLessThan(end(5));
+  it('kommt jeden Tag von ausserhalb des Bildes und bleibt danach stehen', () => {
+    for (const days of [12, 5, 0]) expect(climbAt(days, 0).floors).toBe(-12);
     expect(climbAt(5, 99)).toEqual(climbAt(5, CLIMB_SECONDS));
   });
 });

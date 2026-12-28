@@ -83,7 +83,7 @@ export function KongScene({ floors, top = false, step = 0, l, r, jump = 0, squas
   const height = top ? 108 : 140;
   const roof = top ? 88 : 30;
   const moon = top ? { y: 50, r: 46 } : { y: 24, r: 34 };
-  const glow = top ? 1 : 0.15 + 0.45 * (floors / FLOORS);
+  const glow = top ? 1 : 0.15 + 0.45 * Math.max(0, floors / FLOORS);
   const y = 112 - floors * (51 / FLOORS);
   // Ab seinen Beinen abwärts ist das Licht an, über ihm noch aus: So leuchten vom ersten Tag an Fenster
   const litBelow = top ? 0 : y + 8;
