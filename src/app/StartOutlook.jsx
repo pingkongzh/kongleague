@@ -6,12 +6,6 @@ export function StartOutlook({ players, meId, month, onSelectMember }) {
   const outlook = startOutlook({ players, meId });
   if (!outlook) return null;
   return (
-    <LeagueOutlookBox
-      month={month}
-      {...outlook}
-      pill={`Stand heute, ${startText(outlook.days)}`}
-      footer="Bis zum Start kann sich noch alles ändern."
-      onSelectMember={onSelectMember}
-    />
+    <LeagueOutlookBox month={month} {...outlook} countdown={startText(outlook.days)} onSelectMember={onSelectMember} />
   );
 }

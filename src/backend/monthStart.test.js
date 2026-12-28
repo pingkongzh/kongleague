@@ -101,7 +101,7 @@ it('daysUntil zählt Kalendertage in Schweizer Zeit', () => {
 });
 
 it('nennt in der eigenen Vorschau den Start', () => {
-  expect([startText(4), startText(1), startText(0)]).toEqual(['Start in 4 Tagen', 'Start morgen', 'bald geht es los']);
+  expect([startText(4), startText(1), startText(0)]).toEqual(['Start in 4 Tagen', 'Start morgen', 'Bald geht es los']);
   expect([startText(1, 5), startText(1, 1)]).toEqual(['Start in 5 Stunden', 'Start in 1 Stunde']);
 });
 

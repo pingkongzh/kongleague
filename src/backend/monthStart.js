@@ -72,7 +72,7 @@ export function deadlineCountdown(deadline, now) {
 
 /** Wie countdownText, aber klar als Start: Gleich darüber zählt der Anmeldeschluss, der früher ist. */
 export function startText(days, hours = null) {
-  if (days === 0) return 'bald geht es los';
+  if (days === 0) return 'Bald geht es los';
   if (days > 1) return `Start in ${days} Tagen`;
   if (hours === null) return 'Start morgen';
   return hours === 1 ? 'Start in 1 Stunde' : `Start in ${hours} Stunden`;
