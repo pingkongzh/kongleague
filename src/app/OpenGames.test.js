@@ -59,7 +59,7 @@ describe('Titel über den eigenen Spielen', () => {
   it('zählt nur die eigenen Spiele', () =>
     expect(title([...open, match('3', 'd', 'a', 3, 1), match('4', 'b', 'c')])).toEqual({
       title: 'Noch 2 Spiele',
-      record: '',
+      note: '',
       played: 1,
       total: 3,
     }));
@@ -67,8 +67,19 @@ describe('Titel über den eigenen Spielen', () => {
   it('alles gespielt: Bilanz aus eigener Sicht', () =>
     expect(title([match('1', 'a', 'b', 3, 1), match('2', 'c', 'a', 0, 3), match('3', 'd', 'a', 3, 2)])).toMatchObject({
       title: 'Alles gespielt!',
-      record: '2 Siege, 1 Niederlage',
+      note: '2 Siege, 1 Niederlage',
     }));
+  it('Pflichtspiele: wie viele noch fehlen, dann geschafft', () => {
+    const note = (played, canPlay = true) => {
+      const matches = ['b', 'c', 'd'].map((p, i) => (i < played ? match(p, 'a', p, 3, 0) : match(p, 'a', p)));
+      return gamesTitle({ season: { matches }, meId: 'a', canPlay, required: 2 }).note;
+    };
+    expect(note(0)).toBe('2 davon Pflicht');
+    expect(note(1)).toBe('1 davon Pflicht');
+    expect(note(2)).toBe('Pflichtspiele geschafft');
+    expect(note(3)).toBe('3 Siege, 0 Niederlagen');
+    expect(note(1, false)).toBe('');
+  });
   it('nach der Resultatsperre: kein „Noch …“ mehr', () =>
     expect(title([...open, match('3', 'd', 'a', 3, 1)], false).title).toBe('1 von 3 gespielt'));
 });

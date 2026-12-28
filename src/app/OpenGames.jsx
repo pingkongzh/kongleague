@@ -3,9 +3,13 @@ import { WhatsAppIcon } from '../components/WhatsApp';
 import { buildWhatsAppLink, getContextWhatsAppMessage } from '../lib/whatsapp';
 import { monthName } from './MonthTab';
 import { nameLink } from './nameLink';
+import { requiredGames } from '../rules/ranking';
 
-/** Titel über den eigenen Spielen: wie viele noch offen sind, am Ende die Bilanz. canPlay: es sind noch Resultate möglich. */
-export function gamesTitle({ season, meId, canPlay }) {
+/**
+ * Titel über den eigenen Spielen: wie viele noch offen sind, darunter (note) wie viele davon Pflicht sind, am Ende die
+ * Bilanz. canPlay: es sind noch Resultate möglich. required: Pflichtspiele im Monat, 0 = nichts dazu schreiben.
+ */
+export function gamesTitle({ season, meId, canPlay, required = 0 }) {
   const mine = season.matches.filter((m) => m.player1Id === meId || m.player2Id === meId);
   const played = mine.filter((m) => m.score1 !== null && m.score2 !== null);
   const total = mine.length;
@@ -15,20 +19,26 @@ export function gamesTitle({ season, meId, canPlay }) {
   let title = `${played.length} von ${total} gespielt`;
   if (open === 0) title = 'Alles gespielt!';
   else if (canPlay) title = `Noch ${open} ${open === 1 ? 'Spiel' : 'Spiele'}`;
-  const record = `${wins} ${wins === 1 ? 'Sieg' : 'Siege'}, ${losses} ${losses === 1 ? 'Niederlage' : 'Niederlagen'}`;
-  return { title, record: open === 0 ? record : '', played: played.length, total };
+  let note = '';
+  if (open === 0)
+    note = `${wins} ${wins === 1 ? 'Sieg' : 'Siege'}, ${losses} ${losses === 1 ? 'Niederlage' : 'Niederlagen'}`;
+  else if (canPlay && required > 0) {
+    const missing = required - played.length;
+    note = missing > 0 ? `${missing} davon Pflicht` : 'Pflichtspiele geschafft';
+  }
+  return { title, note, played: played.length, total };
 }
 
 /** Titel, Liga und ein Balken pro Spiel, der sich orange füllt. */
-function GamesHeader({ season, me, canPlay, leagueName }) {
-  const { title, record, played, total } = gamesTitle({ season, meId: me.id, canPlay });
+function GamesHeader({ season, me, canPlay, required, leagueName }) {
+  const { title, note, played, total } = gamesTitle({ season, meId: me.id, canPlay, required });
   return (
     <div className="px-0.5 pt-1.5">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="text-[26px] leading-8 font-black text-[#F4ECC2]">{title}</h2>
         <span className="shrink-0 text-base text-[#8E95A2]">{leagueName}</span>
       </div>
-      {record && <p className="mt-1 text-[15px] text-[#C9CDD3]">{record}</p>}
+      {note && <p className="mt-1 text-[15px] text-[#8E95A2]">{note}</p>}
       <div aria-hidden="true" className="mt-3.5 flex gap-1.5">
         {Array.from({ length: total }, (_, i) => (
           <span key={i} className={`h-2 flex-1 rounded-full ${i < played ? 'bg-[#DE754B]' : 'bg-[#2B2F37]'}`} />
@@ -43,9 +53,20 @@ function GamesHeader({ season, me, canPlay, leagueName }) {
  * spielt ja immer mit; ein Tipp auf Bild oder Name öffnet die Player Card.
  * Monat und Frist stehen nicht hier: der Monat ist im Kopf der App, die Frist ab dem 20. in der Box darüber.
  * children: darunter die gespielten in einer Box, ältere eingeklappt (OwnResults).
+ * showRequired: Pflichtspiele unter dem Titel nennen.
  * canArrange: false, sobald keine Resultate mehr möglich sind, dann ohne WhatsApp.
  */
-export function OpenGames({ season, me, playersById, describeMatch, canArrange, onRecord, onSelectMember, children }) {
+export function OpenGames({
+  season,
+  me,
+  playersById,
+  describeMatch,
+  canArrange,
+  showRequired,
+  onRecord,
+  onSelectMember,
+  children,
+}) {
   const league = season.leagues.find((l) => l.playerIds.includes(me.id));
   const open = season.matches.filter(
     (m) => (m.player1Id === me.id || m.player2Id === me.id) && (m.score1 === null || m.score2 === null),
@@ -53,7 +74,13 @@ export function OpenGames({ season, me, playersById, describeMatch, canArrange, 
   const month = monthName(season.month);
   return (
     <section className="space-y-4">
-      <GamesHeader season={season} me={me} canPlay={canArrange} leagueName={league?.name} />
+      <GamesHeader
+        season={season}
+        me={me}
+        canPlay={canArrange}
+        required={showRequired && league ? requiredGames(league.playerIds.length) : 0}
+        leagueName={league?.name}
+      />
       {open.map((m) => {
         const opponent = playersById[m.player1Id === me.id ? m.player2Id : m.player1Id];
         const st = describeMatch(m);

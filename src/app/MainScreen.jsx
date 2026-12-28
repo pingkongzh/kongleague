@@ -343,6 +343,8 @@ export function MainScreen({ data }) {
             playersById={playersById}
             describeMatch={describeMatch}
             canArrange={season.status === 'active' && phase !== 'resultsLocked'}
+            // Ab dem 20. stehen sie in der Box oben; wer nächsten Monat ohnehin aussetzt, kann nicht gesperrt werden
+            showRequired={!games && me.status === 'active'}
             onRecord={openRecord}
             onSelectMember={setMemberId}
           >
