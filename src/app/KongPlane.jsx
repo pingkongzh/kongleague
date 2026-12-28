@@ -27,8 +27,7 @@ function distance(inner, outer) {
  * Der kleine Flieger im Himmel hinter Kong. Gezeichnet wird nur, solange er fliegt, dazwischen ruht alles.
  * Wer auf dem Handy Bewegungen reduziert hat, sieht ihn nicht.
  * Er fliegt durch die ganze Breite der Box (`section`), nicht nur durch das Bild mit Kong.
- * roof: Kong steht auf dem Dach, der Himmel beginnt erst neben der Schrift. Dort taucht der Flieger aus dem Dunkeln auf,
- * und zwar erst, wenn Kong fertig getrommelt hat.
+ * roof: Kong steht auf dem Dach, der Flieger wartet, bis er fertig getrommelt hat.
  */
 export function KongPlane({ roof = false }) {
   const ref = useRef(null);
@@ -36,7 +35,7 @@ export function KongPlane({ roof = false }) {
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
     const canvas = ref.current;
-    const sky = roof ? canvas.parentElement : canvas.closest('section');
+    const sky = canvas.closest('section');
     const delay = roof ? DRUM_SECONDS + 0.5 : 2.5;
     const ctx = canvas.getContext('2d');
     const image = new Image();
@@ -100,7 +99,7 @@ export function KongPlane({ roof = false }) {
     };
   }, [roof]);
 
-  const plane = (
+  return (
     <canvas
       ref={ref}
       aria-hidden="true"
@@ -109,11 +108,5 @@ export function KongPlane({ roof = false }) {
       className="invisible absolute top-0 left-0 max-w-none"
       style={{ width: PLANE_WIDTH, height: PLANE_HEIGHT }}
     />
-  );
-  if (!roof) return plane;
-  return (
-    <div className="absolute inset-y-0 right-0 left-0 overflow-hidden mask-[linear-gradient(to_right,transparent,black_56px)] sm:left-[-290px]">
-      {plane}
-    </div>
   );
 }

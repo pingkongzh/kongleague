@@ -31,7 +31,7 @@ export const DRUM_SECONDS = SECOND_ROLL + BEATS * BEAT;
 export function drumAt(t) {
   const rest = { floors: FLOORS, top: true, l: 0, r: 1, jump: 0, squash: 0, waves: 1 };
   if (t >= DRUM_SECONDS) return rest;
-  if (t < LAND) return { ...rest, l: 1, jump: 95 * (1 - (t / LAND) ** 2), waves: 0 };
+  if (t < LAND) return { ...rest, l: 1, jump: 130 * (1 - (t / LAND) ** 2), waves: 0 };
   const squash = Math.sin(Math.PI * clamp((t - LAND) / 0.2));
   const start = [SECOND_ROLL, FIRST_ROLL].find((s) => t >= s && t < s + BEATS * BEAT);
   if (start === undefined) return { ...rest, l: t < FIRST_ROLL ? 1 - clamp((t - LAND) / 0.25) : 0, squash, waves: 0 };
