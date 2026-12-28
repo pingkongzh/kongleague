@@ -23,7 +23,7 @@ export function gamesTitle({ season, meId, canPlay, missing = null }) {
   if (open === 0) title = missing > 0 ? 'Alles eingetragen' : 'Alles gespielt!';
   else if (canPlay) title = `Noch ${open} ${open === 1 ? 'Spiel' : 'Spiele'}`;
   let note = '';
-  if (missing > open) note = `Pflichtspiele nicht mehr möglich, im ${monthName(season.month, 1)} gesperrt`;
+  if (missing > open) note = 'Pflichtspiele nicht mehr möglich';
   else if (open === 0) {
     note = `${wins} ${wins === 1 ? 'Sieg' : 'Siege'}, ${losses} ${losses === 1 ? 'Niederlage' : 'Niederlagen'}`;
     if (forfeits > 0) note += `, ${forfeits} ${forfeits === 1 ? 'Forfait' : 'Forfaits'}`;

@@ -84,7 +84,7 @@ describe('Titel über den eigenen Spielen', () => {
     const forfeit = (p) => ({ ...match(p, 'a', p, 0, 3), forfeitBy: 'a' });
     const of = (matches, missing) =>
       gamesTitle({ season: { month: '2027-02-01', matches }, meId: 'a', canPlay: true, missing });
-    const text = 'Pflichtspiele nicht mehr möglich, im März gesperrt';
+    const text = 'Pflichtspiele nicht mehr möglich';
     expect(of([forfeit('b'), forfeit('c'), match('d', 'a', 'd')], 2)).toMatchObject({
       title: 'Noch 1 Spiel',
       note: text,

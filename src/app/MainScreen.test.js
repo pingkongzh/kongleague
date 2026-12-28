@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { beforeStartText, nextMonthName, notInLeagueText, openGames, peopleText } from './MainScreen.jsx';
+import { bannedUntil, beforeStartText, nextMonthName, notInLeagueText, openGames, peopleText } from './MainScreen.jsx';
 import { nextMonthStatus, openGamesText } from './MonthPreview.jsx';
 
 describe('„Meine Spiele“ ohne Liga (#9)', () => {
@@ -87,6 +87,17 @@ describe('Stand für den nächsten Monat in „Meine Spiele“', () => {
     expect(st({ status: 'paused' }).detail).toBe('45 Leute dabei, 19 auf deinem Niveau');
     expect(st({ status: 'paused', sameLevel: 0 }).detail).toBe('45 Leute dabei, niemand auf deinem Niveau');
   });
+  it('Pflichtspiele nicht mehr möglich: gesperrt statt angemeldet, nur solange man sonst dabei wäre', () => {
+    expect(st({ bannedUntil: 'März' })).toMatchObject({
+      registered: false,
+      banned: true,
+      title: 'Du bist im Februar gesperrt',
+      detail: 'Im März kannst du wieder mitspielen',
+      action: 'Ansehen',
+    });
+    expect(st({ status: 'paused', bannedUntil: 'März' }).title).toBe('Du pausierst im Februar');
+    expect(st({ status: 'excluded', bannedUntil: 'März' })).toBeNull();
+  });
   it('ausgeschlossen: keine Zeile', () => expect(st({ status: 'excluded' })).toBeNull());
 });
 
@@ -133,7 +144,21 @@ describe('Hinweis auf offene Spiele ab dem 20.', () => {
     expect(lost).toEqual({ missing: 2, open: 1 });
     expect(openGamesText(lost, { resultLock: new Date('2027-01-31T21:00:00Z'), nextMonth: 'Februar' })).toMatchObject({
       title: 'Pflichtspiele nicht mehr möglich',
+      detail: 'Noch 1 Spiel offen, bis 31. Januar, 22:00',
     });
+  });
+  it('gesperrt erst ab dem zweiten eigenen Forfait, nach dem Zurücknehmen nicht mehr', () => {
+    const until = (...by) => {
+      const s = { ...seasonWith(by.length), month: '2027-01-01' };
+      by.forEach((id, i) => (s.matches[i].forfeitBy = id));
+      return bannedUntil({ me: { id: 'a' }, activeSeason: s });
+    };
+    expect(until()).toBeNull();
+    expect(until('a')).toBeNull();
+    expect(until('a', 'b', 'c')).toBeNull();
+    expect(until('a', 'a')).toBe('März');
+    expect(bannedUntil({ me: { id: 'x' }, activeSeason: seasonWith(0) })).toBeNull();
+    expect(bannedUntil({ me: { id: 'a' }, activeSeason: null })).toBeNull();
   });
   it('kein Hinweis, wenn alles gespielt ist', () => expect(games(3)).toBeNull());
   it('vor dem 20., nach der Resultatsperre und für Pausierte kein Hinweis', () => {

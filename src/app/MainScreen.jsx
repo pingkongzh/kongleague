@@ -66,6 +66,15 @@ export function openGames({ me, activeSeason, phase }) {
 }
 
 /**
+ * Reichen die offenen Spiele nach eigenen Forfaits nicht mehr für die Pflichtspiele, ist man im nächsten Monat gesperrt:
+ * Name des Monats danach, sonst null. Nimmt man ein Forfait zurück, fällt das von selbst wieder weg.
+ */
+export function bannedUntil({ me, activeSeason }) {
+  const status = requiredStatus(activeSeason, me.id);
+  return status && status.missing > status.open.length ? monthName(activeSeason.month, 2) : null;
+}
+
+/**
  * Name des kommenden Monats, z. B. „Januar“ (läuft gerade Dezember). Den ersten Monat legt ein Admin
  * am 1. von Hand an; bis dahin ist es noch der Startmonat und nicht schon der Folgemonat.
  */
@@ -293,7 +302,8 @@ export function MainScreen({ data }) {
   };
 
   const greeting = greetingFor({ me, season, activeSeason, nextMonth, phase });
-  const games = openGames({ me, activeSeason: season?.id === activeSeason?.id ? season : null, phase });
+  const running = season?.id === activeSeason?.id ? season : null;
+  const games = openGames({ me, activeSeason: running, phase });
   // Zuerst die eigenen Spiele; nur wer ab dem 20. noch offene hat, sieht zuoberst Pflichtspiele und Frist
   const gamesFirst = Boolean(season) && season.id === activeSeason?.id && isInLeague(season, me.id) && !games;
   const nextMonthCard = (
@@ -305,6 +315,7 @@ export function MainScreen({ data }) {
       nextMonth={nextMonth}
       games={games}
       resultLock={activeSeason?.deadlines.resultLock}
+      bannedUntil={bannedUntil({ me, activeSeason: running })}
       onOpen={() => setTab('month')}
     />
   );
