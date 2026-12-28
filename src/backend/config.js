@@ -16,11 +16,15 @@
 export const DEV_PROJECT = {
   url: 'https://yvfhbrfkqfgrwhyqjfpu.supabase.co',
   publishableKey: 'sb_publishable_nHkOM3_qoznVpkHOs8D_Ig_MIbjAccI',
+  // Öffentlicher Schlüssel für Benachrichtigungen; der private liegt als Secret VAPID_PRIVATE_KEY im Projekt
+  vapidPublicKey: 'BF30-SM-87quS2PIwVQN6AwliA-7nb1MRBERRm_4eDMmJL1ssDkt0KmtqYbQEgVgd2LL0IFQJLEulii41eRltd0',
 };
 
 export const LIVE_PROJECT = {
   url: 'https://fgaubohhujettaklrvla.supabase.co',
   publishableKey: 'sb_publishable_7UTEjqLO-5UfnCqMWtv-Qw_cUz7m7Ex',
+  // Leer: Benachrichtigungen sind live noch nicht eingerichtet, die App zeigt sie dort nicht an
+  vapidPublicKey: '',
 };
 
 const env = import.meta.env;
@@ -34,7 +38,7 @@ export function chooseMode({ override }) {
 /** Live-Projekt nur in Vercel Production; Vorschau und lokal immer das Entwicklungsprojekt. */
 export function chooseBackend({ deployEnv: target, url, publishableKey }) {
   const project = target === 'production' ? LIVE_PROJECT : DEV_PROJECT;
-  const chosen = url && publishableKey ? { url, publishableKey } : project;
+  const chosen = url && publishableKey ? { url, publishableKey, vapidPublicKey: '' } : project;
   return { ...chosen, isDevProject: chosen.url === DEV_PROJECT.url };
 }
 

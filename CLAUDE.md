@@ -41,7 +41,7 @@ Live: https://app.pingkong.club (Vercel Production). Erste Runde: Januar 2027.
 | `src/rules/` | Ligaregeln (Fristen, Einteilung, Rangliste, Monatswechsel) – laufen auch auf dem Server in der Funktion `rollover` |
 | `src/features/league/` | gemeinsame Komponenten (Spiele, Tabelle) – auch von der alten Version genutzt, Änderungen für die neue App per Prop einschalten |
 | `supabase/migrations/` | Datenbank-Migrationen (nur neue Dateien anlegen, nie alte ändern) |
-| `supabase/functions/` | Edge Functions: `register`, `login`, `admin-reset-pin`, `admin-exclude`, `rollover`, `test-login` (nur Test) |
+| `supabase/functions/` | Edge Functions: `register`, `login`, `admin-reset-pin`, `admin-exclude`, `rollover`, `push` (Benachrichtigungen), `test-login` (nur Test) |
 | `supabase/tests/` | Datenbank-Tests (ein DO-Block, der am Ende absichtlich abbricht und so alles zurückrollt) |
 | `supabase/README.md` | ausführliche Doku zu Tabellen, Status, Login, Monatswechsel, Secrets |
 

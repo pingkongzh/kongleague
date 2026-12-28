@@ -25,9 +25,11 @@ import { MonthTab, monthName } from './MonthTab';
 import { NextMonthCard } from './MonthPreview';
 import { nextMonthPreview } from '../backend/nextMonthPreview';
 import { FIRST_MONTH } from '../backend/groupPreview';
+import { NotificationHint } from './Notifications';
 import { ProfileModal } from './ProfileModal';
 import { TestBanner, TestPlayerSwitcher } from './TestPlayerSwitcher';
 import { Card, Notice } from './ui';
+import { tabFromUrl, useNotifications } from './useNotifications';
 
 /** Frühere Monate zum Auswählen: vorerst ausgeblendet, die App zeigt nur den laufenden Monat. */
 const SHOW_SEASON_PICKER = false;
@@ -193,7 +195,8 @@ function NoSeason({ me, nextMonth }) {
 
 export function MainScreen({ data }) {
   const { me, players, playersById, season, activeSeason, seasons, selectSeason, reload } = data;
-  const [tab, setTab] = useState('matches');
+  const [tab, setTab] = useState(() => tabFromUrl(window.location.search, me.role === 'admin') || 'matches');
+  const notifications = useNotifications(me.id);
   const [view, setView] = useState('table'); // im Tab „Tabelle“: 'table' oder 'results'
   const [seen, setSeen] = useState(readSeen); // letzter Blick auf die Resultate
   const [recording, setRecordingState] = useState(null);
@@ -217,6 +220,21 @@ export function MainScreen({ data }) {
     const t = setTimeout(() => setToast({ tone: '', text: '' }), 4000);
     return () => clearTimeout(t);
   }, [toast]);
+
+  // Angetippte Benachrichtigung: Die Adresse wieder aufräumen, damit Neuladen nicht denselben Tab öffnet.
+  // Ist die App schon offen, meldet sich stattdessen der Service Worker (public/sw.js).
+  useEffect(() => {
+    if (window.location.search.includes('tab=')) window.history.replaceState(null, '', window.location.pathname);
+    const worker = navigator.serviceWorker;
+    if (!worker) return undefined;
+    const onMessage = ({ data: message }) => {
+      if (message?.type !== 'open-tab') return;
+      setTab(tabFromUrl(`?tab=${message.tab}`, me.role === 'admin') || 'matches');
+      reload();
+    };
+    worker.addEventListener('message', onMessage);
+    return () => worker.removeEventListener('message', onMessage);
+  }, [me.role, reload]);
 
   const setRecording = (match) => {
     openMatch.current = match?.id ?? null;
@@ -389,6 +407,7 @@ export function MainScreen({ data }) {
           />
         )}
         {tab === 'matches' && <InstallHint />}
+        {tab === 'matches' && <NotificationHint notifications={notifications} onMessage={setToast} />}
         {tab === 'matches' && newTier && (
           <NewLeague
             tier={newTier}
@@ -585,6 +604,7 @@ export function MainScreen({ data }) {
         <ProfileModal
           me={me}
           leagueName={data.activeLeagues.find((l) => l.playerIds.includes(me.id))?.name}
+          notifications={notifications}
           onClose={() => setShowProfile(false)}
           onSaved={reload}
           onOpenCard={() => setMemberId(me.id)}

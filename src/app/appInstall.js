@@ -32,23 +32,29 @@ export function mayShowHint({ dismissals = 0, dismissedAt = 0, installed = false
   return dismissals === 0 || now - dismissedAt >= PAUSE_MS;
 }
 
-function readState() {
+/** Wie oft und wann ein Hinweis weggetippt wurde (auch für den Hinweis zu den Benachrichtigungen). */
+export function readHint(key) {
   try {
-    return JSON.parse(window.localStorage.getItem(STORE_KEY)) || {};
+    return JSON.parse(window.localStorage.getItem(key)) || {};
   } catch {
     return {};
   }
 }
 
-function saveState(state) {
+function saveHint(key, state) {
   try {
-    window.localStorage.setItem(STORE_KEY, JSON.stringify(state));
+    window.localStorage.setItem(key, JSON.stringify(state));
   } catch {
     // Ohne Speicher gilt das Wegtippen nur bis zum Neuladen
   }
 }
 
-function isStandalone() {
+export function dismissHint(key) {
+  const state = readHint(key);
+  saveHint(key, { ...state, dismissals: (state.dismissals || 0) + 1, dismissedAt: Date.now() });
+}
+
+export function isStandalone() {
   return (
     window.navigator.standalone === true ||
     ['standalone', 'fullscreen', 'minimal-ui'].some((mode) => window.matchMedia(`(display-mode: ${mode})`).matches)
@@ -74,22 +80,23 @@ if (typeof window !== 'undefined') {
   window.addEventListener('appinstalled', () => {
     promptEvent = null;
     installed = true;
-    saveState({ ...readState(), installed: true });
+    saveHint(STORE_KEY, { ...readHint(STORE_KEY), installed: true });
     notify();
   });
 }
 
+export function currentInstallGuide() {
+  return installGuideFor({ userAgent: window.navigator.userAgent, standalone: isStandalone() });
+}
+
 export function useInstallHint() {
-  const [guide] = useState(() =>
-    installGuideFor({ userAgent: window.navigator.userAgent, standalone: isStandalone() }),
-  );
-  const [allowed, setAllowed] = useState(() => mayShowHint(readState()));
+  const [guide] = useState(currentInstallGuide);
+  const [allowed, setAllowed] = useState(() => mayShowHint(readHint(STORE_KEY)));
   const prompt = useSyncExternalStore(subscribe, () => promptEvent);
   const justInstalled = useSyncExternalStore(subscribe, () => installed);
 
   const dismiss = () => {
-    const state = readState();
-    saveState({ ...state, dismissals: (state.dismissals || 0) + 1, dismissedAt: Date.now() });
+    dismissHint(STORE_KEY);
     setAllowed(false);
   };
 

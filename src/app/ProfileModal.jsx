@@ -7,6 +7,7 @@ import { CloseButton } from '../components/CloseButton';
 import { AvatarPicker } from './AvatarPicker';
 import { ChangePinForm } from './ChangePinForm';
 import { ListRow, rowClass } from './ListRow';
+import { NotificationSetting } from './Notifications';
 import { Button, Notice, TextInput } from './ui';
 
 /** Zeile, die nur ein Club-Admin ändern kann. */
@@ -64,7 +65,7 @@ function NicknameForm({ me, onDone, onCancel }) {
   );
 }
 
-export function ProfileModal({ me, leagueName, onClose, onSaved, onOpenCard }) {
+export function ProfileModal({ me, leagueName, notifications, onClose, onSaved, onOpenCard }) {
   const [editing, setEditing] = useState(null); // 'name' | 'pin' | null
   const [saved, setSaved] = useState('');
 
@@ -144,6 +145,8 @@ export function ProfileModal({ me, leagueName, onClose, onSaved, onOpenCard }) {
           <LockedRow label="Level" value={me.sttClass} />
         </div>
         <p className="mt-2 px-1 text-xs text-[#8E95A2]">Nummer und Level ändert ein Club-Admin.</p>
+
+        <NotificationSetting notifications={notifications} />
 
         <button
           type="button"

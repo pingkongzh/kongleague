@@ -17,6 +17,7 @@ const BLOCKS = [
       'Nickname, Level und Profilbild',
       'Deine Teilnahme (angemeldet, pausiert, gesperrt), deine Ligen, Partien und Resultate',
       'Wann du dich registriert hast und zuletzt in der App warst',
+      'Falls du Benachrichtigungen einschaltest: die Empfangsadresse deines Geräts, bis du sie ausschaltest oder dich abmeldest',
       'Fehlversuche beim Anmelden, für die Sperre nach 5 falschen PINs',
       'Falsche Club-Codes pro Internet-Anschluss, verschlüsselt und nur vorübergehend, für die Sperre nach 5 falschen Codes',
     ],
@@ -31,7 +32,7 @@ const BLOCKS = [
   },
   {
     title: 'Wo liegen die Daten?',
-    text: 'Datenbank bei Supabase mit Servern in Zürich, die Webseite bei Vercel. Diese Anbieter können Daten auch ausserhalb der Schweiz bearbeiten.',
+    text: 'Datenbank bei Supabase mit Servern in Zürich, die Webseite bei Vercel. Benachrichtigungen stellt der Dienst deines Handys oder Browsers zu (z. B. Apple oder Google), der Inhalt ist verschlüsselt. Diese Anbieter können Daten auch ausserhalb der Schweiz bearbeiten.',
   },
   {
     title: 'Wie lange?',
