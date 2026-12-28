@@ -102,10 +102,10 @@ describe('Eigene Partien mit Resultat', () => {
     });
     expect(html).toContain('Korrigieren');
     expect(html).toContain('Anfechten');
-    expect(html).toContain('bis morgen');
+    expect(html).not.toContain('bis morgen');
   });
   it('angefochten: Stand ist sichtbar', () =>
     expect(own([{ ...match('x', '05'), status: 'disputed' }], { label: 'Angefochten', tone: 'warn' })).toContain(
-      'Angefochten',
+      'Angefochten, ein Admin entscheidet',
     ));
 });

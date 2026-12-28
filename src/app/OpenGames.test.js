@@ -26,7 +26,6 @@ const render = (props) =>
       playersById,
       describeMatch: () => ({ label: 'Offen', canRecord: true, recordLabel: 'Resultat' }),
       canArrange: true,
-      showDeadline: true,
       ...props,
     }),
   );
@@ -40,10 +39,10 @@ describe('Eigene offene Spiele', () => {
     expect(html).not.toContain('>Jona<');
     expect(html.match(/>Resultat</g)).toHaveLength(2);
   });
-  it('Titel mit Monat, Liga und Frist', () => {
-    expect(render()).toContain('Deine Spiele im Januar');
-    expect(render()).toContain('Liga 4 · bis 31. Januar, 22:00');
-    expect(render({ showDeadline: false })).not.toContain('22:00');
+  it('Titel und Liga, ohne Monat und Frist', () => {
+    expect(render()).toContain('>Deine Spiele<');
+    expect(render()).toContain('>Liga 4<');
+    expect(render()).not.toContain('22:00');
   });
   it('nach der Resultatsperre ohne WhatsApp, mit dem Stand statt dem Knopf', () => {
     const html = render({ canArrange: false, describeMatch: () => ({ label: 'Nicht gespielt', canRecord: false }) });

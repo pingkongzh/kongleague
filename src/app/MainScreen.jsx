@@ -338,8 +338,6 @@ export function MainScreen({ data }) {
             playersById={playersById}
             describeMatch={describeMatch}
             canArrange={season.status === 'active' && phase !== 'resultsLocked'}
-            // Ab dem 20. steht die Frist in der Box oben (openGames)
-            showDeadline={gamesFirst}
             onRecord={openRecord}
             onSelectMember={setMemberId}
           >

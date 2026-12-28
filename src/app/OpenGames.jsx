@@ -1,27 +1,17 @@
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { WhatsAppIcon } from '../components/WhatsApp';
 import { buildWhatsAppLink, getContextWhatsAppMessage } from '../lib/whatsapp';
-import { formatLock } from './MonthPreview';
 import { monthName } from './MonthTab';
 import { nameLink } from './nameLink';
 
 /**
  * „Meine Spiele“: die eigenen Partien ohne Resultat. Pro Zeile nur das Gegenüber, denn man selbst
  * spielt ja immer mit; ein Tipp auf Bild oder Name öffnet die Player Card.
+ * Monat und Frist stehen nicht hier: der Monat ist im Kopf der App, die Frist ab dem 20. in der Box darüber.
  * children: darunter in derselben Box die gespielten (OwnResults).
  * canArrange: false, sobald keine Resultate mehr möglich sind, dann ohne WhatsApp.
  */
-export function OpenGames({
-  season,
-  me,
-  playersById,
-  describeMatch,
-  canArrange,
-  showDeadline,
-  onRecord,
-  onSelectMember,
-  children,
-}) {
+export function OpenGames({ season, me, playersById, describeMatch, canArrange, onRecord, onSelectMember, children }) {
   const league = season.leagues.find((l) => l.playerIds.includes(me.id));
   const open = season.matches.filter(
     (m) => (m.player1Id === me.id || m.player2Id === me.id) && (m.score1 === null || m.score2 === null),
@@ -29,12 +19,9 @@ export function OpenGames({
   const month = monthName(season.month);
   return (
     <section className="rounded-2xl border border-[#24272D] bg-[#181A1E] px-3.5">
-      <div className={open.length > 0 ? 'pt-5 pb-3' : 'pt-5 pb-4'}>
-        <h2 className="text-lg leading-6 font-bold text-[#F3F4F6]">Deine Spiele im {month}</h2>
-        <p className="mt-1.5 text-xs text-[#8E95A2]">
-          {league?.name}
-          {showDeadline && ` · bis ${formatLock(season.deadlines.resultLock)}`}
-        </p>
+      <div className={`flex items-baseline justify-between gap-3 pt-5 ${open.length > 0 ? 'pb-3' : 'pb-4'}`}>
+        <h2 className="text-lg leading-6 font-bold text-[#F3F4F6]">Deine Spiele</h2>
+        <span className="shrink-0 text-[13px] text-[#8E95A2]">{league?.name}</span>
       </div>
       {open.map((m) => {
         const opponent = playersById[m.player1Id === me.id ? m.player2Id : m.player1Id];

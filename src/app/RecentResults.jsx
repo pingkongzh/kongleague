@@ -60,7 +60,7 @@ function ResultRow({ match: m, playersById, onSelectMember, children }) {
 }
 
 /** Eigene Partie aus eigener Sicht: nur das Gegenüber, „Gewonnen“ oder „Verloren“ und die eigenen Sätze zuerst. */
-function OwnRow({ match: m, me, playersById, onSelectMember }) {
+function OwnRow({ match: m, me, playersById, onSelectMember, children }) {
   const isFirst = m.player1Id === me.id;
   const [mine, theirs] = isFirst ? [m.score1, m.score2] : [m.score2, m.score1];
   const won = mine > theirs;
@@ -74,6 +74,7 @@ function OwnRow({ match: m, me, playersById, onSelectMember }) {
           {[won ? 'Gewonnen' : 'Verloren', timeAgo(m.enteredAt)].filter(Boolean).join(' · ')}
         </div>
       </div>
+      {children}
       <span
         className={`shrink-0 text-sm font-bold whitespace-nowrap tabular-nums ${won ? 'text-[#F4ECC2]' : 'text-[#9CA3AF]'}`}
       >
@@ -85,9 +86,28 @@ function OwnRow({ match: m, me, playersById, onSelectMember }) {
 
 const boxClass = 'divide-y divide-[#22252B] rounded-2xl border border-[#24272D] bg-[#181A1E] px-3.5 text-[13px]';
 
+function RowButton({ onClick, children }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="shrink-0 rounded-lg bg-[#252830] px-3 py-2 text-[11px] leading-none font-black text-[#D1D5DB]"
+    >
+      {children}
+    </button>
+  );
+}
+
+/** Stand einer Partie, über die ein Admin entscheidet oder entschieden hat; sonst leer. */
+function adminNote(match, state) {
+  if (match.status === 'disputed') return 'Angefochten, ein Admin entscheidet';
+  return match.status === 'decided' ? state.label : '';
+}
+
 /**
- * Eigene Partien mit Resultat, kompakt unter den offenen in derselben Box (OpenGames). Korrigieren, Anfechten und der
- * Stand eines Einspruchs stehen in einer zweiten Zeile, solange es dazu etwas gibt.
+ * Eigene Partien mit Resultat, kompakt unter den offenen in derselben Box (OpenGames). Ein einzelner Knopf steht in der
+ * Zeile der Partie, zwei (Anfechten und Korrigieren) darunter. Bis wann sie gehen, steht in den Regeln: Danach
+ * verschwinden sie von selbst.
  */
 export function OwnResults({ season, me, playersById, describeMatch, onRecord, onDispute, onSelectMember }) {
   const mine = recentResults(season).filter((m) => m.player1Id === me.id || m.player2Id === me.id);
@@ -96,38 +116,24 @@ export function OwnResults({ season, me, playersById, describeMatch, onRecord, o
     <div className="divide-y divide-[#22252B] border-t border-[#22252B] text-[13px]">
       {mine.map((m) => {
         const st = describeMatch(m);
-        const label = ['disputed', 'decided'].includes(m.status) ? st.label : '';
+        const note = adminNote(m, st);
+        const record = st.canRecord && <RowButton onClick={() => onRecord(m)}>{st.recordLabel}</RowButton>;
         return (
           <div key={m.id}>
-            <OwnRow match={m} me={me} playersById={playersById} onSelectMember={onSelectMember} />
-            {(label || st.note || st.canRecord || st.canDispute) && (
-              <div className="flex items-center justify-between gap-3 pb-2.5">
-                <span className="text-[10px] leading-4 text-[#8E95A2]">
-                  {label && (
-                    <b className={`block ${st.tone === 'warn' ? 'text-[#DE754B]' : 'text-[#C9CDD3]'}`}>{label}</b>
-                  )}
-                  {st.note}
-                </span>
-                <span className="flex shrink-0 gap-2">
-                  {st.canDispute && (
-                    <button
-                      type="button"
-                      onClick={() => onDispute(m)}
-                      className="rounded-lg bg-[#252830] px-3 py-2 text-[11px] leading-none font-black text-[#D1D5DB]"
-                    >
-                      Anfechten
-                    </button>
-                  )}
-                  {st.canRecord && (
-                    <button
-                      type="button"
-                      onClick={() => onRecord(m)}
-                      className="rounded-lg bg-[#252830] px-3 py-2 text-[11px] leading-none font-black text-[#D1D5DB]"
-                    >
-                      {st.recordLabel}
-                    </button>
-                  )}
-                </span>
+            <OwnRow match={m} me={me} playersById={playersById} onSelectMember={onSelectMember}>
+              {!st.canDispute && record}
+            </OwnRow>
+            {note && (
+              <p
+                className={`-mt-1 pb-2.5 text-[11px] leading-4 ${m.status === 'disputed' ? 'text-[#DE754B]' : 'text-[#C9CDD3]'}`}
+              >
+                {note}
+              </p>
+            )}
+            {st.canDispute && (
+              <div className="flex justify-end gap-2 pb-2.5">
+                <RowButton onClick={() => onDispute(m)}>Anfechten</RowButton>
+                {record}
               </div>
             )}
           </div>
