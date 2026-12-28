@@ -256,9 +256,13 @@ export function MainScreen({ data }) {
   // Bis zum 20. zuerst die eigenen offenen Spiele, danach sind Pflichtspiele und Frist wichtiger
   const gamesFirst =
     phase === 'open' && Boolean(season) && season.id === activeSeason?.id && isInLeague(season, me.id) && !greeting;
-  // In einem früheren Monat steht der Folgemonat unter den eigenen Spielen
   const isPast = Boolean(season) && season.status !== 'active';
-  const cardBelow = gamesFirst || isPast;
+  // „Meine Spiele“ zeigt nur den laufenden Monat; einen früheren wählt man in der Tabelle
+  const showMonth = tab === 'standings' || (tab === 'matches' && (!isPast || !activeSeason));
+  const openTab = (id) => {
+    if (id === 'matches') selectSeason(null);
+    setTab(id);
+  };
   const nextMonthCard = (
     <NextMonthCard
       greeting={greeting}
@@ -308,7 +312,7 @@ export function MainScreen({ data }) {
             <button
               key={t.id}
               type="button"
-              onClick={() => setTab(t.id)}
+              onClick={() => openTab(t.id)}
               className={`flex-auto rounded-lg px-1.5 py-2 text-[11px] font-bold whitespace-nowrap transition sm:text-xs ${
                 tab === t.id ? 'bg-[#DE754B] text-[#060708]' : 'text-[#8E95A2] hover:text-[#F4ECC2]'
               }`}
@@ -320,18 +324,14 @@ export function MainScreen({ data }) {
 
         {tab === 'matches' && <InstallHint />}
         {tab === 'matches' && newTier && <NewLeague tier={newTier} month={monthName(season.month)} />}
-        {tab === 'matches' && !cardBelow && nextMonthCard}
+        {tab === 'matches' && !gamesFirst && nextMonthCard}
 
         {tab === 'standings' && <SeasonPicker seasons={seasons} season={season} onSelect={selectSeason} />}
-        {(tab === 'matches' || tab === 'standings') && isPast && (
-          <PastMonth season={season} activeSeason={activeSeason} onSelect={selectSeason} />
-        )}
+        {showMonth && isPast && <PastMonth season={season} activeSeason={activeSeason} onSelect={selectSeason} />}
 
-        {(tab === 'matches' || tab === 'standings') && season && season.leagues.length === 0 && (
-          <TooFewPlayers season={season} />
-        )}
+        {showMonth && season && season.leagues.length === 0 && <TooFewPlayers season={season} />}
 
-        {tab === 'matches' && season && isInLeague(season, me.id) && (
+        {tab === 'matches' && showMonth && season && isInLeague(season, me.id) && (
           <OpenGames
             season={season}
             me={me}
@@ -352,25 +352,13 @@ export function MainScreen({ data }) {
             />
           </OpenGames>
         )}
-        {tab === 'matches' && cardBelow && nextMonthCard}
-        {tab === 'matches' && season && season.leagues.length > 0 && (
+        {tab === 'matches' && gamesFirst && nextMonthCard}
+        {tab === 'matches' && showMonth && season && season.leagues.length > 0 && (
           <RecentResults
             key={`results-${season.id}`}
             season={season}
             playersById={playersById}
             onSelectMember={setMemberId}
-          />
-        )}
-
-        {/* Zuunterst, weil man meist den laufenden Monat will. Die Auswahl gilt für den ganzen Tab, darum zurück nach oben */}
-        {tab === 'matches' && (
-          <SeasonPicker
-            seasons={seasons}
-            season={season}
-            onSelect={(id) => {
-              selectSeason(id);
-              window.scrollTo(0, 0);
-            }}
           />
         )}
 
