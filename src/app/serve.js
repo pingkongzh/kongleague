@@ -10,7 +10,7 @@ const DROP = 0.7; // Ball fällt von oben
 const HIT = 1.05; // trifft auf den Hintern
 const LANDED = 1.9; // erster Aufsprung rechts vom Schriftzug
 const RESTED = 2.8; // Ball liegt beim Monat
-const GRIN = 0.98;
+const GRIN = 1; // Auge und Mund kommen und gehen zusammen
 const WINK = 1.75;
 const WINK_END = 2.25;
 const FACE_GONE = 2.95;
@@ -66,14 +66,12 @@ function bodyAt(t) {
 /** Haltung und Gesicht von Kong nach `t` Sekunden. */
 export function kongAt(t) {
   const [hipTurn, hipX, hipY, frontTurn] = bodyAt(t);
-  const grin = clamp((t - GRIN) / 0.22);
   return {
     hipTurn,
     hipX,
     hipY,
     frontTurn,
-    face: Math.min(clamp((t - 0.05) / 0.2), clamp((FACE_GONE - t) / 0.3)), // Deckkraft von Auge und Mund
-    grin: grin * (1.25 - 0.25 * grin),
+    face: Math.min(clamp((t - GRIN) / 0.12), clamp((FACE_GONE - t) / 0.3)), // Deckkraft von Auge und Mund
     wink: t > WINK && t < WINK_END,
     sparkle: t > WINK && t < WINK_END + 0.1 ? Math.sin(((t - WINK) / (WINK_END + 0.1 - WINK)) * Math.PI) : 0,
   };

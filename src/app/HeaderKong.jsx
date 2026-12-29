@@ -35,7 +35,7 @@ export const HeaderKong = forwardRef(function HeaderKong({ className }, ref) {
             strokeWidth="3"
             strokeLinecap="round"
           />
-          <g data-part="grin">
+          <g>
             <path d="M17.4 28.2 Q23.5 31 30.4 28 Q28.6 38.6 22.6 38.4 Q18.2 36.6 17.4 28.2Z" fill={BACKGROUND} />
             <path d="M19.6 31.1 Q23.8 32.9 28.4 31 L27.5 33.6 Q23.8 35 20.5 33.6Z" />
           </g>
@@ -59,6 +59,5 @@ export function poseKong(svg, k) {
   svg.querySelector('[data-part="face"]').setAttribute('opacity', k.face);
   set('eye', '', !k.wink);
   set('wink', '', k.wink);
-  set('grin', `translate(24 29) scale(${0.35 + 0.65 * k.grin} ${k.grin}) translate(-24 -29)`, k.grin > 0);
   set('sparkle', `translate(2 8) rotate(${(k.sparkle * 30).toFixed(1)}) scale(${k.sparkle * 1.15})`, k.sparkle > 0);
 }

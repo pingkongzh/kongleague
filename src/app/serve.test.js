@@ -32,11 +32,10 @@ describe('Booty-Aufschlag im Header', () => {
     }
   });
 
-  it('grinst erst beim Hüftschwung und zwinkert danach', () => {
-    expect(kongAt(0.9).grin).toBe(0);
-    expect(kongAt(1.3).grin).toBeCloseTo(1);
-    expect(kongAt(1.3).wink).toBe(false);
-    expect(kongAt(2)).toMatchObject({ wink: true, face: 1 });
+  it('beim Wackeln hat er noch kein Gesicht, dann grinst er und zwinkert', () => {
+    for (let t = 0; t < 1; t += 0.01) expect(kongAt(t)).toMatchObject({ face: 0, wink: false });
+    expect(kongAt(1.3)).toMatchObject({ face: 1, wink: false });
+    expect(kongAt(2)).toMatchObject({ face: 1, wink: true });
   });
 
   it('hat die gleichen Formen wie das Logo', () => {
