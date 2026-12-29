@@ -4,7 +4,7 @@ import { computeStandings, initiallyOpenLeague, promotionCandidateIndex } from '
 import { MatchScore } from './MatchScore';
 import { nameLink } from './nameLink';
 
-const boxClass = 'overflow-hidden rounded-2xl border bg-[#181A1E]';
+const boxClass = 'overflow-hidden rounded-3xl border bg-[#181A1E]';
 
 function Chevron({ open }) {
   return (

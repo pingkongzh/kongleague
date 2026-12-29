@@ -138,7 +138,7 @@ export function RecordLeagueMatchModal({
         {error && (
           <p
             role="alert"
-            className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200"
+            className="rounded-xl border border-[#DE754B] bg-[#291711] px-4 py-3 text-sm font-bold text-[#F4ECC2]"
           >
             {error}
           </p>

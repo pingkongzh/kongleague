@@ -4,6 +4,7 @@ import { supabase } from '../backend/client';
 import { RESET_NOTICE, endExpiredSession, logout } from '../backend/auth';
 import { useLeagueData } from '../backend/useLeagueData';
 import { backendConfig } from '../backend/config';
+import { PingkongLogo } from '../components/Logo';
 import { AvatarPicker } from './AvatarPicker';
 import { ChangePinForm } from './ChangePinForm';
 import { MainScreen } from './MainScreen';
@@ -18,7 +19,8 @@ function Loading() {
     return () => clearTimeout(timer);
   }, []);
   return (
-    <div className="px-4 py-20 text-center text-sm text-[#8E95A2]">
+    <div className="flex min-h-[90dvh] flex-col items-center justify-center px-4 text-center text-sm text-[#8E95A2]">
+      <PingkongLogo className="mb-4 h-20 w-20 text-[#DE754B] motion-safe:animate-pulse" />
       Lädt …{slow && <p className="mt-2 text-xs">Das dauert länger als sonst. Hast du Empfang?</p>}
     </div>
   );
@@ -109,15 +111,17 @@ function SignedIn({ userId }) {
   if (!data.me.avatarUrl && !(backendConfig.isDevProject && skipAvatar)) {
     return (
       <div className="mx-auto max-w-md space-y-4 px-4 py-10">
-        <Card className="space-y-3">
-          <h1 className="text-sm font-black text-[#F4ECC2]">Foto von dir hochladen</h1>
-          <p className="text-sm font-bold text-[#F3F4F6]">Bitte lade ein Foto hoch, auf dem man dich klar erkennt.</p>
-          <p className="text-xs text-[#E5E7EB]">So erkennen wir uns in der Halle, und die Liga wird weniger anonym.</p>
-          <ul className="space-y-1 text-xs text-[#E5E7EB]">
-            <li>✅ Nur du auf dem Bild, dein Gesicht gut sichtbar</li>
-            <li>❌ Bitte kein Logo, Tier, Landschafts- oder Gruppenbild</li>
-          </ul>
-          <AvatarPicker me={data.me} label="Foto auswählen" onDone={data.reload} />
+        <Card className="space-y-6 text-center">
+          <div className="space-y-2 pt-4">
+            <h1 className="text-[26px] leading-8 font-black text-[#F4ECC2]">Zeig dich!</h1>
+            <p className="text-[15px] leading-normal text-[#E5E7EB]">
+              Bitte lade ein Foto hoch, auf dem man dich klar erkennt.
+            </p>
+          </div>
+          <AvatarPicker me={data.me} label="Foto auswählen" large onDone={data.reload} />
+          <p className="pb-2 text-[13px] leading-normal text-balance text-[#8E95A2]">
+            Nur du, Gesicht gut sichtbar. Kein Logo, Tier oder Gruppenbild.
+          </p>
         </Card>
         {backendConfig.isDevProject && (
           <button

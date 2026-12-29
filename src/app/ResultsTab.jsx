@@ -112,7 +112,7 @@ export function ResultsRow({ newCount, onOpen }) {
     <button
       type="button"
       onClick={onOpen}
-      className="flex w-full items-center gap-2.5 rounded-2xl border border-[#24272D] bg-[#181A1E] px-3.5 py-3.5 text-left text-sm font-bold text-[#F3F4F6] transition hover:bg-[#1D2025]"
+      className="flex w-full items-center gap-2.5 rounded-3xl border border-[#24272D] bg-[#181A1E] px-3.5 py-3.5 text-left text-sm font-bold text-[#F3F4F6] transition hover:bg-[#1D2025]"
     >
       {newCount > 0 && <Dot />}
       <span className="flex-1">{newCount > 0 ? newText(newCount) : 'Alle Resultate'}</span>

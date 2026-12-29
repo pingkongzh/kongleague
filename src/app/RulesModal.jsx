@@ -281,11 +281,11 @@ export function RulesModal({ onClose }) {
 
           <RulesVideo language={language} t={t} />
 
-          <div className="rounded-[20px] bg-[#DE754B] px-[18px] py-5 text-[#060708]">
-            <p className="m-0 mb-2 text-[22px] leading-[1.2] font-black">
+          <div className="rounded-2xl border border-[#23262D] bg-[#14161A] px-4 py-4">
+            <p className="m-0 mb-2 text-[20px] leading-[1.25] font-black text-[#F4ECC2]">
               {t('Für alle Levels – auch für komplette Anfänger.', 'For all levels – complete beginners too.')}
             </p>
-            <p className="m-0 text-[15px] leading-normal font-medium">
+            <p className="m-0 text-[15px] leading-normal text-[#F3F4F6]">
               {t(
                 'Du lernst schnell neue Leute kennen und kannst dich mit ihnen messen.',
                 'You quickly get to know new people and can compete with them.',
@@ -313,7 +313,7 @@ export function RulesModal({ onClose }) {
           </div>
 
           <div className="grid grid-cols-3 gap-2">
-            <Tile value="3–5" label={t('Spieler pro Liga', 'people per league')} />
+            <Tile value="3–5" label={t('Leute pro Liga', 'people per league')} />
             <Tile value="Best-of-5" label="3:0, 3:1, 3:2" small />
             <Tile value="2 / 0" label={t('Punkte Sieg / Niederlage', 'points win / loss')} />
           </div>

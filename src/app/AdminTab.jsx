@@ -36,7 +36,7 @@ function DisputedMatch({ match: m, me, playersById, onDecide, onChanged, onMessa
   };
 
   return (
-    <section className="rounded-2xl border border-[#DE754B]/70 bg-[#181A1E] p-4">
+    <section className="rounded-3xl border border-[#DE754B]/70 bg-[#181A1E] p-4">
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="text-sm font-black text-[#F3F4F6]">Welches Resultat stimmt?</h2>
         <span className="text-xs text-[#8E95A2]">{m.seasonLabel}</span>
@@ -226,7 +226,7 @@ function RolloverNotice({ delay, nextMonth }) {
   if (delay === 'pending')
     return <Notice>Der {nextMonth} startet gerade. Das dauert meist nur ein paar Minuten.</Notice>;
   return (
-    <section role="alert" className="rounded-2xl border border-[#DE754B] bg-[#291711] p-4">
+    <section role="alert" className="rounded-3xl border border-[#DE754B] bg-[#291711] p-4">
       <h2 className="text-sm font-black text-[#F4ECC2]">Der {nextMonth} ist nicht gestartet</h2>
       <p className="mt-1 text-xs leading-relaxed text-[#E5E7EB]">
         Der Wechsel hätte am 1. um 00:00 laufen sollen. Bitte sag Zizou Bescheid. Es geht nichts verloren, die App

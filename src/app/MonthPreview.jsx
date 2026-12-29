@@ -161,7 +161,7 @@ function Group({ title, titleClass = 'text-[#F3F4F6]', players, meId, note, mine
 function Newcomers({ players, month, meId, onSelect }) {
   const swipe = players.length > 3;
   return (
-    <section className="rounded-2xl border border-[#24272D] bg-[#181A1E] p-4">
+    <section className="rounded-3xl border border-[#24272D] bg-[#181A1E] p-4">
       <div className="flex items-baseline justify-between">
         <span className="text-xs font-black tracking-wide text-[#DE754B] uppercase">Neu im {month} dabei</span>
         <span className="text-sm font-bold text-[#8E95A2]">{players.length}</span>
@@ -203,7 +203,7 @@ export function MonthPreview({ me, preview, nextMonth, totals, registered, invit
   const common = { meId: me.id, onSelect: onSelectMember };
   return (
     <>
-      <section className="rounded-2xl border border-[#24272D] bg-[#181A1E] p-4">
+      <section className="rounded-3xl border border-[#24272D] bg-[#181A1E] p-4">
         <div className="text-xs font-black tracking-wide text-[#DE754B] uppercase">Wer spielt im {nextMonth}?</div>
         <div className="mt-3 mb-4 flex items-baseline gap-2">
           <span className="text-3xl leading-none font-black text-[#F4ECC2]">{totals?.people ?? preview.total}</span>
@@ -242,7 +242,7 @@ export function MonthPreview({ me, preview, nextMonth, totals, registered, invit
         <Newcomers players={newcomers} month={nextMonth} meId={me.id} onSelect={onSelectMember} />
       )}
       {preview.paused.length > 0 && (
-        <section className="rounded-2xl border border-[#24272D] px-4 [&>div]:border-t-0">
+        <section className="rounded-3xl border border-[#24272D] px-4 [&>div]:border-t-0">
           <Group title="Pausiert" titleClass="text-[#C9CDD3]" players={preview.paused} paused {...common} />
         </section>
       )}

@@ -5,7 +5,7 @@ import { DRUM_SECONDS, drumAt, useMotionTime } from './kongMotion';
 export function NewLeague({ tier, size, month }) {
   const t = useMotionTime(DRUM_SECONDS);
   return (
-    <section className="relative h-[176px] overflow-hidden rounded-2xl border border-[#24272D] bg-[#0C0D10]">
+    <section className="relative h-[176px] overflow-hidden rounded-3xl border border-[#24272D] bg-[#0C0D10]">
       <div className="absolute inset-y-0 right-0 w-[218px] max-[359px]:-right-12">
         <KongScene {...drumAt(t)} />
       </div>

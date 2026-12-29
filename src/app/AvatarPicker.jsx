@@ -9,8 +9,9 @@ import { Button, Notice } from './ui';
 /**
  * Profilbild wählen (Kamera oder Galerie), zuschneiden und hochladen.
  * `compact`: grosses Bild mit Kamera-Knopf am Rand statt eines Knopfs daneben.
+ * `large`: grosser Kreis zum Antippen und ein breiter Knopf, für das erste Foto.
  */
-export function AvatarPicker({ me, onDone, label = 'Bild auswählen', compact = false }) {
+export function AvatarPicker({ me, onDone, label = 'Bild auswählen', compact = false, large = false }) {
   const input = useRef(null);
   const [preview, setPreview] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -80,6 +81,31 @@ export function AvatarPicker({ me, onDone, label = 'Bild auswählen', compact = 
         </div>
         {fileInput}
         {error && <Notice tone="error">{error}</Notice>}
+      </div>
+    );
+  }
+
+  if (large) {
+    return (
+      <div className="space-y-6">
+        <button
+          type="button"
+          onClick={choose}
+          disabled={busy}
+          aria-label={label}
+          className="mx-auto flex h-32 w-32 items-center justify-center overflow-hidden rounded-full border-2 border-dashed border-[#DE754B] text-[#DE754B]"
+        >
+          {preview ? (
+            <img src={preview} alt="Vorschau" className={`h-full w-full object-cover ${busy ? 'opacity-60' : ''}`} />
+          ) : (
+            <Camera aria-hidden="true" className="h-10 w-10" strokeWidth={1.8} />
+          )}
+        </button>
+        {fileInput}
+        {error && <Notice tone="error">{error}</Notice>}
+        <Button className="w-full py-3.5 text-base" disabled={busy} onClick={choose}>
+          {busy ? 'Hochladen …' : label}
+        </Button>
       </div>
     );
   }

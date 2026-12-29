@@ -96,7 +96,7 @@ function OwnRow({ match: m, me, playersById, onSelectMember, children }) {
   );
 }
 
-const boxClass = 'divide-y divide-[#22252B] rounded-2xl border border-[#24272D] bg-[#181A1E] px-3.5 text-[13px]';
+const boxClass = 'divide-y divide-[#22252B] rounded-3xl border border-[#24272D] bg-[#181A1E] px-3.5 text-[13px]';
 
 export function RowsBox({ children }) {
   return <div className={boxClass}>{children}</div>;

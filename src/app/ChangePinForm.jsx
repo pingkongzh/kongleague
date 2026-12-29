@@ -1,22 +1,17 @@
 import { useState } from 'react';
 import { changePin } from '../backend/auth';
 import { useHoldUpdate } from './appUpdate';
-import { Button, Label, Notice, PinInput } from './ui';
+import { Button, NewPinInput, Notice } from './ui';
 
 /** Neuen PIN wählen, z. B. nach einem Reset durch einen Admin. */
 export function ChangePinForm({ userId, onDone, onCancel, submitLabel = 'PIN speichern' }) {
   const [pin, setPin] = useState('');
-  const [repeat, setRepeat] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-  useHoldUpdate(Boolean(pin || repeat || busy));
+  useHoldUpdate(true); // solange das Formular offen ist, nicht neu laden
 
   const submit = async (e) => {
     e.preventDefault();
-    if (pin !== repeat) {
-      setMessage('Die beiden PINs stimmen nicht überein');
-      return;
-    }
     setBusy(true);
     setMessage('');
     try {
@@ -31,16 +26,7 @@ export function ChangePinForm({ userId, onDone, onCancel, submitLabel = 'PIN spe
 
   return (
     <form onSubmit={submit} className="space-y-3">
-      <div className="grid grid-cols-2 gap-2">
-        <div className="space-y-1">
-          <Label htmlFor="new-pin">Neuer PIN (6-stellig)</Label>
-          <PinInput id="new-pin" autoComplete="new-password" value={pin} onChange={setPin} required />
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="new-pin2">Wiederholen</Label>
-          <PinInput id="new-pin2" autoComplete="new-password" value={repeat} onChange={setRepeat} required />
-        </div>
-      </div>
+      <NewPinInput id="new-pin" value={pin} onChange={setPin} />
       {message && <Notice tone="error">{message}</Notice>}
       <div className="flex gap-2">
         {onCancel && (
@@ -48,7 +34,7 @@ export function ChangePinForm({ userId, onDone, onCancel, submitLabel = 'PIN spe
             Abbrechen
           </Button>
         )}
-        <Button type="submit" className="flex-1" disabled={busy || pin.length !== 6 || repeat.length !== 6}>
+        <Button type="submit" className="flex-1" disabled={busy || pin.length !== 6}>
           {busy ? 'Speichern …' : submitLabel}
         </Button>
       </div>

@@ -36,7 +36,7 @@ export function LeagueOutlookBox({
   const games = mates.length;
   const required = requiredGames(games + 1);
   return (
-    <section className="overflow-hidden rounded-2xl border border-[#24272D] bg-[#181A1E]">
+    <section className="overflow-hidden rounded-3xl border border-[#24272D] bg-[#181A1E]">
       <div className="relative h-[176px] overflow-hidden border-b border-[#24272D] bg-[#0C0D10]">
         <div className="absolute inset-y-0 -right-5 w-[250px] max-[379px]:-right-12 max-[339px]:-right-[72px]">
           <ClimbingKong days={days} />

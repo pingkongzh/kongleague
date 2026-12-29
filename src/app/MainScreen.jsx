@@ -176,7 +176,7 @@ export function peopleText(season, players) {
 function MonthTitle({ month, people }) {
   return (
     <div className="flex items-baseline justify-between gap-3 px-0.5 pt-1.5">
-      <h2 className="text-lg leading-6 font-bold text-[#F3F4F6]">{month}</h2>
+      <h2 className="text-[26px] leading-8 font-black text-[#F4ECC2]">{month}</h2>
       <span className="shrink-0 text-[13px] text-[#8E95A2]">{people}</span>
     </div>
   );
