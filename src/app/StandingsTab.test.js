@@ -52,6 +52,24 @@ describe('Tab „Tabelle“', () => {
     expect([...names(render('e'))].sort().join('')).toBe('abcdefghi');
   });
 
+  it('Klassierung hinter dem Namen, ohne Lizenz nur der Buchstabe', () => {
+    const html = renderToStaticMarkup(
+      createElement(StandingsTab, {
+        season: { id: 's', status: 'active', leagues: [leagues[1]], matches: [] },
+        playersById: {
+          a: { id: 'a', nickname: 'Nick-a', sttClass: 'B13' },
+          b: { id: 'b', nickname: 'Nick-b', sttClass: 'C-Niveau' },
+        },
+        me: playersById.a,
+        canRecord: () => false,
+        onRecord: noop,
+        onSelectMember: noop,
+      }),
+    );
+    expect(html).toMatch(/Nick-a<\/span><span[^>]*>B13</);
+    expect(html).toMatch(/Nick-b<\/span><span[^>]*>C</);
+  });
+
   it('Chevron hinter dem Namen, wer letzten Monat auf- oder abgestiegen ist', () => {
     const html = render('e', [], { moves: { e: 'up', a: 'down' } });
     expect(html.match(/letzten Monat aufgestiegen/g)).toHaveLength(1);

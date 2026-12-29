@@ -75,6 +75,11 @@ function StandingRow({ row, rank, possible, isMe, isUp, isDown, move, large, onS
         >
           {row.player?.nickname || 'Ehemaliges Mitglied'}
         </span>
+        {row.player?.sttClass && (
+          <span className="ml-1.5 shrink-0 text-[11px] font-normal text-[#8E95A2]">
+            {row.player.sttClass.replace('-Niveau', '')}
+          </span>
+        )}
         <LastMove move={move} />
       </span>
       <span className={`w-11 shrink-0 text-right text-[#8E95A2] tabular-nums ${large ? 'text-sm' : 'text-xs'}`}>
