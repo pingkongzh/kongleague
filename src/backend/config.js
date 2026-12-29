@@ -23,8 +23,8 @@ export const DEV_PROJECT = {
 export const LIVE_PROJECT = {
   url: 'https://fgaubohhujettaklrvla.supabase.co',
   publishableKey: 'sb_publishable_7UTEjqLO-5UfnCqMWtv-Qw_cUz7m7Ex',
-  // Leer: Benachrichtigungen sind live noch nicht eingerichtet, die App zeigt sie dort nicht an
-  vapidPublicKey: '',
+  // Nie mehr ändern, sonst müssen alle die Benachrichtigungen neu einschalten
+  vapidPublicKey: 'BJ7VrADC7LsGNuhrQ2r-lOc-qlQ7RYMUgHKdH8pdPKF1jQfEI2TI7P9IaG1CZtApPLKyBLN2zQrA0uJjF52gGtc',
 };
 
 const env = import.meta.env;

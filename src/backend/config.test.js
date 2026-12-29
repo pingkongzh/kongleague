@@ -19,6 +19,12 @@ describe('Welche Datenbank verbunden ist', () => {
     expect(b.isDevProject).toBe(false);
   });
 
+  it('Benachrichtigungen: jedes Projekt hat ein eigenes, gültiges Schlüsselpaar', () => {
+    // 65 Byte (unkomprimierter Punkt auf P-256), beginnt immer mit 0x04
+    [DEV_PROJECT, LIVE_PROJECT].forEach((p) => expect(p.vapidPublicKey).toMatch(/^B[\w-]{86}$/));
+    expect(LIVE_PROJECT.vapidPublicKey).not.toBe(DEV_PROJECT.vapidPublicKey);
+  });
+
   it('Vorschau und lokal: Entwicklungsprojekt mit Test-Hinweis', () => {
     for (const deployEnv of ['preview', 'development', 'local']) {
       const b = chooseBackend({ deployEnv });

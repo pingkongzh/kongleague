@@ -119,7 +119,7 @@ Ablauf: Trigger auf `matches` und `league_members` legen Meldungen in `private.p
 
 Funktion und Job verwenden dieselben Einträge im Vault und dasselbe `ROLLOVER_SECRET` wie der Monatswechsel.
 
-**Live einschalten** (noch nicht gemacht): Migration einspielen, eigenes VAPID-Schlüsselpaar als Secrets setzen, Funktion `push` bereitstellen, öffentlichen Schlüssel bei `LIVE_PROJECT` in `src/backend/config.js` eintragen. Solange er dort leer ist, zeigt die Live-App nichts davon.
+Live eingerichtet am 29. Dezember 2026. Ist `vapidPublicKey` in `src/backend/config.js` leer, zeigt die App nichts von den Benachrichtigungen; so lassen sie sich ausblenden.
 
 **Testen mit einem Handy:** in der Testversion als A einschalten, mit „Spieler wechseln“ zu B wechseln (das Gerät gehört weiter A) und ein Resultat gegen A eintragen.
 
