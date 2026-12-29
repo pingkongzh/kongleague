@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { computeStandings, initiallyOpenLeague, promotionCandidateIndex } from '../lib/league';
-import { ForfeitMark } from './ForfeitMark';
+import { MatchScore } from './MatchScore';
 import { nameLink } from './nameLink';
 
 const boxClass = 'overflow-hidden rounded-2xl border bg-[#181A1E]';
@@ -16,19 +16,34 @@ function Chevron({ open }) {
   );
 }
 
-/** Hinter dem Namen: letzten Monat auf- oder abgestiegen. */
-function LastMove({ move }) {
-  if (!move) return null;
-  const Icon = move === 'up' ? ChevronUp : ChevronDown;
+/** Letzten Monat auf- oder abgestiegen: aus welcher Liga jemand kommt. */
+function FromLeague({ tier }) {
+  if (!tier) return null;
   return (
-    <>
-      <Icon
-        aria-hidden="true"
-        className={`ml-1 h-3.5 w-3.5 shrink-0 ${move === 'up' ? 'text-[#DE754B]' : 'text-[#8E95A2]'}`}
-        strokeWidth={2.75}
-      />
-      <span className="sr-only"> letzten Monat {move === 'up' ? 'aufgestiegen' : 'abgestiegen'}</span>
-    </>
+    <span className="shrink-0 rounded-md bg-[#2A2E35] px-1.5 py-px text-[10px] leading-3.5 font-semibold text-[#C9CDD3]">
+      aus Liga {tier}
+    </span>
+  );
+}
+
+/** Erklärt die farbigen Zeilen, nur was in dieser Liga vorkommt. */
+function ColorLegend({ up, down }) {
+  if (!up && !down) return null;
+  return (
+    <p className="flex gap-4 px-3.5 pt-1.5 pb-3 text-[11px] text-[#8E95A2]">
+      {up && (
+        <span className="flex items-center gap-1.5">
+          <i aria-hidden="true" className="h-2.5 w-2.5 rounded-sm bg-[#DE754B]" />
+          steigt auf
+        </span>
+      )}
+      {down && (
+        <span className="flex items-center gap-1.5">
+          <i aria-hidden="true" className="h-2.5 w-2.5 rounded-sm bg-[#8E95A2]" />
+          steigt ab
+        </span>
+      )}
+    </p>
   );
 }
 
@@ -52,9 +67,9 @@ const DOWN_ROW = 'bg-[#8E95A2]/10 shadow-[inset_3px_0_#8E95A2]';
 
 /**
  * Eine Zeile der Tabelle; ein Tipp irgendwo darauf öffnet die Player Card. large: eigene Liga.
- * Farbige Zeile: steigt nach heutigem Stand auf oder ab. move: letzten Monat auf- oder abgestiegen.
+ * Farbige Zeile: steigt nach heutigem Stand auf oder ab. fromTier: Liga im letzten Monat, falls eine andere.
  */
-function StandingRow({ row, rank, possible, isMe, isUp, isDown, move, large, onSelectMember }) {
+function StandingRow({ row, rank, possible, isMe, isUp, isDown, fromTier, large, onSelectMember }) {
   const rankColor = isUp ? 'text-[#DE754B]' : isDown ? 'text-[#C9CDD3]' : 'text-[#6B7280]';
   return (
     <button
@@ -69,18 +84,21 @@ function StandingRow({ row, rank, possible, isMe, isUp, isDown, move, large, onS
         {rank}
         {(isUp || isDown) && <span className="sr-only"> {isUp ? 'Aufstieg' : 'Abstieg'}</span>}
       </span>
-      <span className="flex min-w-0 flex-1 items-center">
-        <span
-          className={`truncate font-semibold ${row.player ? nameLink : ''} ${isMe ? 'text-[#DE754B]' : 'text-[#F3F4F6]'}`}
-        >
-          {row.player?.nickname || 'Ehemaliges Mitglied'}
-        </span>
-        {row.player?.sttClass && (
-          <span className="ml-1.5 shrink-0 text-[11px] font-normal text-[#8E95A2]">
-            {row.player.sttClass.replace('-Niveau', '')}
+      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2">
+        <span className="flex max-w-full min-w-0 items-center">
+          <span
+            className={`truncate font-semibold ${row.player ? nameLink : ''} ${isMe ? 'text-[#DE754B]' : 'text-[#F3F4F6]'}`}
+          >
+            {row.player?.nickname || 'Ehemaliges Mitglied'}
           </span>
-        )}
-        <LastMove move={move} />
+          {row.player?.sttClass && (
+            <span className="ml-1.5 shrink-0 text-[11px] font-normal text-[#8E95A2]">
+              {row.player.sttClass.replace('-Niveau', '')}
+            </span>
+          )}
+        </span>
+        {/* rutscht unter den Namen, wenn der Platz nicht reicht */}
+        <FromLeague tier={fromTier} />
       </span>
       <span className={`w-11 shrink-0 text-right text-[#8E95A2] tabular-nums ${large ? 'text-sm' : 'text-xs'}`}>
         {row.played}/{possible}
@@ -169,8 +187,7 @@ export function LeagueGames({
                 </button>
               )}
               <span className="shrink-0 font-bold text-[#D1D5DB] tabular-nums">
-                <ForfeitMark match={m} />
-                {m.score1} : {m.score2}
+                <MatchScore match={m} />
               </span>
             </GameRow>
           ))}
@@ -187,15 +204,15 @@ function toggled(set, id) {
 }
 
 /**
- * Tab „Tabelle“: die eigene Liga zuoberst, die anderen darunter. Alle sind offen, damit man Auf- und Abstieg überall
- * sieht; zugeklappt bleibt eine Zeile (Liga und wer führt). Wer in keiner Liga ist, sieht alle der Reihe nach.
+ * Tab „Tabelle“: die eigene Liga zuoberst, die anderen darunter und zugeklappt: eine Zeile mit Liga, wer führt
+ * und wie viele Partien noch offen sind. Wer in keiner Liga ist, sieht alle der Reihe nach.
  */
 export function StandingsTab({ season, playersById, me, isAdmin, canRecord, onRecord, onSelectMember }) {
   const leagues = [...season.leagues].sort((a, b) => a.tier - b.tier);
   const home = initiallyOpenLeague(leagues, me.id);
   const isOwn = home.playerIds.includes(me.id);
   const others = isOwn ? leagues.filter((l) => l.id !== home.id) : leagues;
-  const [openIds, setOpenIds] = useState(() => new Set(leagues.map((l) => l.id)));
+  const [openIds, setOpenIds] = useState(() => new Set([home.id]));
   const [gamesIds, setGamesIds] = useState(() => new Set());
 
   const renderLeague = (league) => {
@@ -220,6 +237,11 @@ export function StandingsTab({ season, playersById, me, isAdmin, canRecord, onRe
           <span className="min-w-0 flex-1 truncate text-[#9CA3AF]">
             {played.length > 0 && (rows[0].player?.nickname || 'Ehemaliges Mitglied')}
           </span>
+          {season.status !== 'completed' && (
+            <span className="shrink-0 text-xs text-[#8E95A2]">
+              {open.length > 0 ? `${open.length} offen` : 'fertig'}
+            </span>
+          )}
           <Chevron />
         </button>
       );
@@ -263,12 +285,13 @@ export function StandingsTab({ season, playersById, me, isAdmin, canRecord, onRe
               isMe={row.playerId === me.id}
               isUp={i === up}
               isDown={i === down}
-              move={season.moves?.[row.playerId]}
+              fromTier={season.moves?.[row.playerId]}
               large={large}
               onSelectMember={onSelectMember}
             />
           ))}
         </div>
+        {large && <ColorLegend up={up !== -1} down={down !== -1} />}
         <button
           type="button"
           aria-expanded={showGames}

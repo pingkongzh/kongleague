@@ -15,7 +15,7 @@ describe('ourMatchText', () => {
     expect(ourMatchText({ ...empty, status: 'open' }, 'me')).toBe('noch offen');
     expect(ourMatchText({ ...empty, status: 'locked' }, 'me')).toBe('nicht gespielt');
     expect(ourMatchText({ ...match, status: 'disputed' }, 'me')).toBe('3:1, ein Admin entscheidet');
-    expect(ourMatchText({ ...match, forfeitBy: 'a' }, 'me')).toBe('3:1, Forfait');
+    expect(ourMatchText({ ...match, forfeitBy: 'a' }, 'me')).toBe('Forfait, gewonnen');
   });
 });
 

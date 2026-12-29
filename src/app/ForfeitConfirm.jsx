@@ -28,7 +28,7 @@ export function ForfeitConfirm({ match, me, season, playersById, busy, onCancel,
       onCancel={onCancel}
       onConfirm={onConfirm}
     >
-      <p>{opponent} gewinnt 3:0. Für dich zählt es nicht als Pflichtspiel.</p>
+      <p>{opponent} bekommt den Sieg. Für dich zählt es nicht als Pflichtspiel.</p>
       {note && <p className="font-bold text-[#F3F4F6]">{note}</p>}
     </ConfirmDialog>
   );

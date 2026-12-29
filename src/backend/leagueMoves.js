@@ -1,4 +1,4 @@
-// Wer gegenüber dem Vormonat die Liga gewechselt hat, für die kleinen Zeichen in der Tabelle.
+// Wer gegenüber dem Vormonat die Liga gewechselt hat, für das Schildchen „aus Liga 5“ in der Tabelle.
 
 /** Der Monat direkt vor dem gezeigten, oder null beim ersten. */
 export function previousSeason(seasons, season) {
@@ -7,7 +7,7 @@ export function previousSeason(seasons, season) {
 }
 
 /**
- * Auf- und Absteiger: { [profil-id]: 'up' | 'down' }. Es zählt die Liga, nicht der Grund: Auch wer nur wegen der
+ * Auf- und Absteiger: { [profil-id]: Nummer der Liga im Vormonat }. Es zählt die Liga, nicht der Grund: Auch wer nur wegen der
  * Gruppengrösse verschoben wurde, erscheint. Wer im Vormonat nicht dabei war (neu, Pause, Sperre), fehlt.
  * @param leagues       Ligen des gezeigten Monats
  * @param previousRows  Zeilen aus league_members des Vormonats, mit leagues(tier)
@@ -18,7 +18,7 @@ export function leagueMoves(leagues, previousRows) {
   leagues.forEach((league) =>
     league.playerIds.forEach((id) => {
       const tier = before.get(id);
-      if (tier !== undefined && tier !== league.tier) moves[id] = league.tier < tier ? 'up' : 'down';
+      if (tier !== undefined && tier !== league.tier) moves[id] = tier;
     }),
   );
   return moves;
