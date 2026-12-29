@@ -1,13 +1,12 @@
 import { useLayoutEffect, useRef } from 'react';
-import { SERVE_MS, ballFrames, kongFrames } from './serve';
+import { poseKong } from './HeaderKong';
+import { SERVE_S, ballAt, kongAt, rememberServe, servedToday } from './serve';
 
-const WAIT_MS = 500; // kurz warten, bis die Seite steht
-
-let served = false; // Kong schlägt nur einmal pro Öffnen der App auf
+const WAIT_S = 0.5; // kurz warten, bis die Seite steht
 
 /**
  * Heller Ball neben dem Monat: Er läuft gerade. Orange heisst dagegen „neue Resultate“.
- * Beim Öffnen schlägt Kong ihn über den Schriftzug, danach pulsiert er beim Monat weiter.
+ * Beim ersten Öffnen am Tag spielt Kong ihn über den Schriftzug, danach pulsiert er beim Monat weiter.
  * Bei reduzierter Bewegung liegt er still dort. `kong` und `word`: Refs auf Logo und Schriftzug.
  */
 export function LiveBall({ kong, word }) {
@@ -15,26 +14,58 @@ export function LiveBall({ kong, word }) {
   const pulse = useRef(null);
 
   useLayoutEffect(() => {
-    if (served || !ball.current.animate || !window.matchMedia?.('(prefers-reduced-motion: no-preference)').matches)
-      return;
-    const spot = ball.current.getBoundingClientRect();
-    const logo = kong.current.getBoundingClientRect();
-    const x = spot.left + spot.width / 2;
-    const y = spot.top + spot.height / 2;
-    const path = {
-      from: { x: logo.left + 27 - x, y: logo.top + 2 - y },
-      bounceX: Math.max(0, word.current.getBoundingClientRect().right + 9 - x),
+    const dot = ball.current;
+    const ring = pulse.current;
+    const svg = kong.current;
+    let frame = 0;
+
+    const rest = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      poseKong(svg, kongAt(0));
+      dot.style.transform = '';
+      dot.style.opacity = '';
+      ring.style.animation = '';
     };
-    const timing = { duration: SERVE_MS, delay: WAIT_MS, fill: 'backwards' };
-    pulse.current.style.animationDelay = `${WAIT_MS + SERVE_MS}ms`;
-    const flight = ball.current.animate(ballFrames(path), timing);
-    const swing = kong.current.animate(kongFrames(), timing);
-    flight.onfinish = () => {
-      served = true;
+
+    const serve = () => {
+      const logo = svg.getBoundingClientRect();
+      const calm = !window.matchMedia?.('(prefers-reduced-motion: no-preference)').matches;
+      // Weggescrollt oder im Hintergrund: später, wenn man es sieht
+      if (frame || calm || document.hidden || logo.bottom <= 0 || servedToday()) return;
+      const spot = dot.getBoundingClientRect();
+      const x = spot.left + spot.width / 2;
+      const y = spot.top + spot.height / 2;
+      const path = {
+        hip: { x: logo.left + 33.5 - x, y: logo.top + 9 - y },
+        bounceX: Math.max(0, word.current.getBoundingClientRect().right + 9 - x),
+      };
+      let start = null;
+      const draw = (now) => {
+        start ??= now;
+        const t = (now - start) / 1000 - WAIT_S;
+        if (t >= SERVE_S) {
+          rememberServe();
+          rest();
+          return;
+        }
+        const b = ballAt(t, path);
+        dot.style.transform = `translate(${b.x}px, ${b.y}px)`;
+        dot.style.opacity = b.visible ? '1' : '0';
+        poseKong(svg, kongAt(t));
+        frame = requestAnimationFrame(draw);
+      };
+      ring.style.animation = 'none';
+      dot.style.opacity = '0';
+      frame = requestAnimationFrame(draw);
     };
+
+    serve();
+    // Die App bleibt oft tagelang offen: Am nächsten Tag zählt das Zurückkommen als Öffnen
+    document.addEventListener('visibilitychange', serve);
     return () => {
-      flight.cancel();
-      swing.cancel();
+      document.removeEventListener('visibilitychange', serve);
+      rest();
     };
   }, [kong, word]);
 

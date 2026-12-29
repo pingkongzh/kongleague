@@ -3,7 +3,6 @@ import { confirmResult, disputeResult, giveForfeit, revokeForfeit, submitResult 
 import { matchState } from '../backend/matchState';
 import { requiredStatus } from '../backend/requiredStatus';
 import { backendConfig } from '../backend/config';
-import { PingkongLogo } from '../components/Logo';
 import { SupportButton } from '../components/SupportButton';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { PlayerCard } from './PlayerCard';
@@ -18,6 +17,7 @@ import { ConfirmDialog } from './ConfirmDialog';
 import { ForfeitConfirm } from './ForfeitConfirm';
 import { ResultConfirm } from './ResultConfirm';
 import { useHoldUpdate } from './appUpdate';
+import { HeaderKong } from './HeaderKong';
 import { InstallHint } from './InstallHint';
 import { LiveBall } from './LiveBall';
 import { NewLeague } from './NewLeague';
@@ -353,9 +353,7 @@ export function MainScreen({ data }) {
       <header ref={header}>
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 py-2.5">
           <div className="flex min-w-0 items-center gap-2.5">
-            <span ref={kong} className="shrink-0 origin-[30%_100%]">
-              <PingkongLogo className="block h-9 w-9 text-[#F4ECC2]" />
-            </span>
+            <HeaderKong ref={kong} className="h-9 w-9 shrink-0 text-[#F4ECC2]" />
             <div>
               <div
                 ref={word}

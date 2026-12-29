@@ -1,37 +1,68 @@
-import { describe, expect, it } from 'vitest';
-import { SERVE_MS, ballAt, ballFrames, kongAt, kongFrames } from './serve';
+import { readFileSync } from 'node:fs';
+import { describe, expect, it, vi } from 'vitest';
+import { SERVE_S, ballAt, kongAt, rememberServe, servedToday } from './serve';
 
-const path = { from: { x: -123, y: -26 }, bounceX: 28 };
+const path = { hip: { x: -113, y: -21 }, bounceX: 32 };
 
-describe('Aufschlag im Header', () => {
-  it('beginnt unsichtbar bei Kong und endet genau neben dem Monat', () => {
-    expect(ballAt(0, path)).toEqual({ x: -123, y: -26, opacity: 0 });
-    const end = ballAt(SERVE_MS / 1000, path);
+describe('Booty-Aufschlag im Header', () => {
+  it('der Ball endet genau neben dem Monat', () => {
+    expect(ballAt(0, path).visible).toBe(false);
+    const end = ballAt(SERVE_S, path);
     expect(end.x).toBeCloseTo(0);
     expect(end.y).toBeCloseTo(0);
-    expect(end.opacity).toBe(1);
+    expect(end.visible).toBe(true);
   });
 
-  it('fliegt über den Schriftzug und springt rechts davon auf', () => {
-    // Der Schriftzug reicht bis 19 px rechts vom Platz des Balls, seine Oberkante liegt rund 24 px darüber
-    for (let t = 0.45; t < 1.3; t += 0.01) {
-      const { x, y } = ballAt(t, path);
-      if (x > -104 && x < 16) expect(y).toBeLessThan(-24);
-    }
-    expect(ballAt(1.3, path).x).toBeCloseTo(28);
+  it('der Ball trifft den Hintern und springt rechts vom Schriftzug auf', () => {
+    expect(ballAt(1.05, path)).toMatchObject(path.hip);
+    expect(ballAt(1.9, path).x).toBeCloseTo(32);
   });
 
-  it('springt nirgends', () => {
-    for (let t = 0; t < 2.2; t += 0.01) {
+  it('der Ball springt nirgends', () => {
+    for (let t = 0.7; t < SERVE_S; t += 0.01) {
       const a = ballAt(t, path);
       const b = ballAt(t + 0.01, path);
       expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeLessThan(8);
     }
   });
 
-  it('Kong steht am Anfang und am Schluss gerade', () => {
-    expect(kongAt(0)).toBe(0);
-    expect(kongAt(SERVE_MS / 1000)).toBe(0);
-    expect(kongFrames()).toHaveLength(ballFrames(path).length);
+  it('Kong ist am Anfang und am Schluss das normale Logo', () => {
+    for (const t of [-0.5, 0, SERVE_S]) {
+      expect(kongAt(t)).toMatchObject({ hipTurn: 0, hipX: 0, hipY: 0, frontTurn: 0, front: false, sparkle: 0 });
+      expect(kongAt(t).sideWidth).toBeCloseTo(1);
+    }
+  });
+
+  it('grinst und zwinkert erst, wenn er nach vorne schaut', () => {
+    for (let t = 0; t <= SERVE_S; t += 0.01) {
+      const k = kongAt(t);
+      if (t < 1.48) expect(k).toMatchObject({ front: false, grin: 0, wink: false, sparkle: 0 });
+      if (k.wink) {
+        expect(k.front).toBe(true);
+        expect(k.grin).toBeCloseTo(1);
+      }
+    }
+    expect(kongAt(2.2).wink).toBe(true);
+  });
+
+  it('hat die gleichen Formen wie das Logo', () => {
+    const shapes = (file) =>
+      readFileSync(new URL(file, import.meta.url), 'utf8').match(/points="\d+\.\d,\d+\.\d [\d., ]+"/g);
+    const logo = shapes('../components/Logo.jsx').slice(0, 6);
+    expect(logo).toHaveLength(6);
+    expect(shapes('./HeaderKong.jsx')).toEqual(expect.arrayContaining(logo));
+  });
+
+  it('schlägt einmal pro Tag auf', () => {
+    const store = {};
+    vi.stubGlobal('window', {
+      localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => (store[k] = v) },
+    });
+    const today = new Date(2027, 0, 6, 8);
+    expect(servedToday(today)).toBe(false);
+    rememberServe(today);
+    expect(servedToday(new Date(2027, 0, 6, 23))).toBe(true);
+    expect(servedToday(new Date(2027, 0, 7, 0, 1))).toBe(false);
+    vi.unstubAllGlobals();
   });
 });
