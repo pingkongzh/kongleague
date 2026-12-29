@@ -1,5 +1,6 @@
 import { callFunction, supabase } from './client';
 import { errorText } from './errors';
+import { forgetPushDevice } from './push';
 
 export async function login(phone, pin) {
   const { session, mustChangePin } = await callFunction('login', { phone, pin });
@@ -26,6 +27,7 @@ export async function register({ displayName, phone, sttClass, pin, clubCode }) 
 }
 
 export async function logout() {
+  await forgetPushDevice();
   await supabase.auth.signOut();
 }
 
@@ -46,6 +48,7 @@ export async function endExpiredSession(notice) {
   } catch {
     // ohne Speicher erscheint nur die Anmeldeseite ohne Hinweis
   }
+  await forgetPushDevice();
   await supabase.auth.signOut({ scope: 'local' });
 }
 

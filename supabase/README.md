@@ -67,6 +67,7 @@ Geheime Werte der Funktionen (Supabase Dashboard → Edge Functions → Secrets,
 | `CLUB_CODE` | Club-Code für die Registrierung, genau 4 Ziffern (die App hat vier Felder) |
 | `AUTH_PEPPER` | zufälliger geheimer Wert, z. B. `openssl rand -hex 32`; nach dem Start nie mehr ändern, sonst kann sich niemand mehr anmelden |
 | `ROLLOVER_SECRET` | zufälliger geheimer Wert, mit dem der stündliche Job die Funktion `rollover` aufruft (gleicher Wert im Vault als `rollover_secret`) |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Schlüsselpaar für Benachrichtigungen, pro Projekt ein eigenes. Der öffentliche steht auch in `src/backend/config.js`. Nach dem Start nie mehr ändern, sonst müssen alle neu einschalten |
 | `ALLOW_TEST_LOGIN` | nur im Entwicklungsprojekt `true`: Test-Funktion „Spieler wechseln“ (Serverfunktion `test-login`, Anmelden als anderes Mitglied ohne PIN). **Im Live-Projekt nie setzen.** |
 | `ALLOW_EARLY_ROLLOVER` | nur im Entwicklungsprojekt `true`: Admins dürfen einen Monat vorzeitig abschliessen |
 
@@ -103,6 +104,25 @@ select vault.create_secret('<gleicher Wert wie ROLLOVER_SECRET>', 'rollover_secr
 
 Der erste Admin wird von Hand gesetzt: `update public.profiles set role = 'admin' where phone = '+41…';`
 
+## Benachrichtigungen (Web-Push)
+
+Wer sie in der App einschaltet (Profil oder Hinweis in „Meine Spiele“), hinterlegt die Empfangsadresse seines Geräts in `push_subscriptions` (über `save_push_subscription`). Am iPhone geht das nur mit der App auf dem Home-Bildschirm. Beim Abmelden wird das Gerät entfernt.
+
+| Ereignis | Wer | Wann |
+|---|---|---|
+| Resultat eingetragen oder vom Gegenüber anders eingetragen | wer antworten soll | sofort |
+| Forfait gegeben oder zurückgenommen | Gegenüber | sofort |
+| nicht einig | Admins, die nicht selbst mitspielen | sofort |
+| neuer Monat | alle Eingeteilten | am 1. um 9 Uhr |
+
+Ablauf: Trigger auf `matches` und `league_members` legen Meldungen in `private.push_outbox` ab und wecken die Serverfunktion `push`. Sie holt Fälliges mit `claim_push_messages` ab, verschickt es und meldet das Ergebnis mit `finish_push_messages`; Geräte, die es nicht mehr gibt, fallen dabei weg. Der Job `push` (`pg_cron`, alle 5 Minuten) schickt später Fälliges und wiederholt Gescheitertes, höchstens dreimal und nicht länger als 12 Stunden. Erledigtes wird nach einer Woche gelöscht. Ein Fehler dabei verhindert nie, dass ein Resultat gespeichert wird.
+
+Funktion und Job verwenden dieselben Einträge im Vault und dasselbe `ROLLOVER_SECRET` wie der Monatswechsel.
+
+**Live einschalten** (noch nicht gemacht): Migration einspielen, eigenes VAPID-Schlüsselpaar als Secrets setzen, Funktion `push` bereitstellen, öffentlichen Schlüssel bei `LIVE_PROJECT` in `src/backend/config.js` eintragen. Solange er dort leer ist, zeigt die Live-App nichts davon.
+
+**Testen mit einem Handy:** in der Testversion als A einschalten, mit „Spieler wechseln“ zu B wechseln (das Gerät gehört weiter A) und ein Resultat gegen A eintragen.
+
 ## Befehle
 
 Benötigt die Projekt-ID und einen persönlichen Zugangstoken (supabase.com/dashboard/account/tokens):
@@ -134,7 +154,7 @@ Die Projekte stehen im Code, damit die Live-App nie aus Versehen mit der Testdat
 Im Live-Projekt wird `test-login` nicht bereitgestellt:
 
 ```bash
-SUPABASE_PROJECT_REF=fgaubohhujettaklrvla node scripts/db.mjs functions register login admin-reset-pin admin-exclude rollover
+SUPABASE_PROJECT_REF=fgaubohhujettaklrvla node scripts/db.mjs functions register login admin-reset-pin admin-exclude rollover push
 ```
 
 Die Tests laufen in einem einzigen Block, der am Ende absichtlich abbricht. So rollt die Datenbank alle Testdaten wieder zurück.

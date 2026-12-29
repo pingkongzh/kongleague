@@ -31,6 +31,7 @@ describe('Welche Datenbank verbunden ist', () => {
     expect(chooseBackend({ deployEnv: 'preview', url: 'https://x.supabase.co', publishableKey: 'k' })).toEqual({
       url: 'https://x.supabase.co',
       publishableKey: 'k',
+      vapidPublicKey: '',
       isDevProject: false,
     });
     expect(chooseBackend({ deployEnv: 'production', url: 'https://x.supabase.co' }).url).toBe(LIVE_PROJECT.url);

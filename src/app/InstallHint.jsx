@@ -57,7 +57,7 @@ const GUIDES = {
 };
 
 /** Anleitung in 3 Schritten, passend zum Browser. */
-function InstallGuide({ guide, beforeLogin, onClose }) {
+export function InstallGuide({ guide, beforeLogin, onClose }) {
   useHoldUpdate(true);
   // Mit der Escape-Taste schliessen; Seite dahinter nicht mitscrollen
   useEffect(() => {
