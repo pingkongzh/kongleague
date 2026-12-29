@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from './client';
 import { errorText, isConnectionError } from './errors';
+import { leagueMoves, previousSeason } from './leagueMoves';
 import { monthLabel, toActiveLeagues, toMatch, toPlayer, toSeason } from './mapping';
 import { possibleNewcomers } from './nextMonthPreview';
 
@@ -84,11 +85,14 @@ export function useLeagueData(userId) {
     let leagues = [];
     let members = [];
     let matches = [];
+    let previousMembers = [];
     if (season) {
-      const [l, m, x] = await Promise.all([
+      const previous = previousSeason(seasons.data, season);
+      const [l, m, x, p] = await Promise.all([
         supabase.from('leagues').select('*').eq('season_id', season.id),
         supabase.from('league_members').select('*').eq('season_id', season.id),
         supabase.from('matches').select('*').eq('season_id', season.id),
+        previous && supabase.from('league_members').select('profile_id, leagues(tier)').eq('season_id', previous.id),
       ]);
       const error = l.error || m.error || x.error;
       if (error) {
@@ -98,7 +102,10 @@ export function useLeagueData(userId) {
       leagues = l.data;
       members = m.data;
       matches = x.data;
+      // Bei einem Ladefehler fehlen nur die Zeichen für Auf- und Absteiger
+      previousMembers = p?.data || [];
     }
+    const shown = toSeason(season, leagues, members, matches, profiles.data);
 
     setState({
       loading: false,
@@ -115,7 +122,7 @@ export function useLeagueData(userId) {
       // Ligen des laufenden Monats mit ihren Leuten (für Player Card und Profil)
       activeLeagues,
       disputedMatches,
-      season: toSeason(season, leagues, members, matches, profiles.data),
+      season: shown && { ...shown, moves: leagueMoves(shown.leagues, previousMembers) },
     });
   }, [userId, selectedSeasonId]);
 

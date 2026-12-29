@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import { computeStandings, initiallyOpenLeague, promotionCandidateIndex } from '../lib/league';
 import { ForfeitMark } from './ForfeitMark';
 import { nameLink } from './nameLink';
@@ -16,44 +16,72 @@ function Chevron({ open }) {
   );
 }
 
-/** Eine Zeile der Tabelle; ein Tipp irgendwo darauf öffnet die Player Card. large: eigene Liga. */
-function StandingRow({ row, rank, possible, isMe, isUp, isDown, large, onSelectMember }) {
-  const rankColor = isUp ? 'text-emerald-300/90' : isDown ? 'text-rose-300/90' : 'text-[#6B7280]';
+/** Hinter dem Namen: letzten Monat auf- oder abgestiegen. */
+function LastMove({ move }) {
+  if (!move) return null;
+  const Icon = move === 'up' ? ChevronUp : ChevronDown;
+  return (
+    <>
+      <Icon
+        aria-hidden="true"
+        className={`ml-1 h-3.5 w-3.5 shrink-0 ${move === 'up' ? 'text-[#DE754B]' : 'text-[#8E95A2]'}`}
+        strokeWidth={2.75}
+      />
+      <span className="sr-only"> letzten Monat {move === 'up' ? 'aufgestiegen' : 'abgestiegen'}</span>
+    </>
+  );
+}
+
+/**
+ * Wer nach heutigem Stand auf- und absteigt, als Position in der Tabelle (-1: niemand). Vor dem ersten Resultat
+ * niemand (#20). Aufsteigen kann nur, wer die Pflichtspiele erreicht; solange das noch niemand hat und noch gespielt
+ * wird, gilt die beste Person.
+ */
+export function currentMoves(rows, { hasUpper, hasLower, played, final }) {
+  if (played === 0) return { up: -1, down: -1 };
+  let up = hasUpper ? promotionCandidateIndex(rows) : -1;
+  if (hasUpper && up === -1 && !final) up = 0;
+  const last = rows.length - 1;
+  const down = hasLower && last > 0 ? (up === last ? last - 1 : last) : -1;
+  return { up, down };
+}
+
+// Wie auf der Player Card: Orange für Aufstieg, Grau für Abstieg
+const UP_ROW = 'bg-[#DE754B]/12 shadow-[inset_3px_0_#DE754B]';
+const DOWN_ROW = 'bg-[#8E95A2]/10 shadow-[inset_3px_0_#8E95A2]';
+
+/**
+ * Eine Zeile der Tabelle; ein Tipp irgendwo darauf öffnet die Player Card. large: eigene Liga.
+ * Farbige Zeile: steigt nach heutigem Stand auf oder ab. move: letzten Monat auf- oder abgestiegen.
+ */
+function StandingRow({ row, rank, possible, isMe, isUp, isDown, move, large, onSelectMember }) {
+  const rankColor = isUp ? 'text-[#DE754B]' : isDown ? 'text-[#C9CDD3]' : 'text-[#6B7280]';
   return (
     <button
       type="button"
       disabled={!row.player}
       onClick={() => onSelectMember(row.player.id)}
-      className={`flex w-full items-center gap-2.5 px-3.5 text-left transition enabled:hover:bg-[#1D2025] ${
-        large ? 'h-13 text-base' : 'h-11 text-[13px]'
-      }`}
+      className={`flex w-full items-center gap-2.5 px-3.5 text-left transition ${
+        isUp ? UP_ROW : isDown ? DOWN_ROW : 'enabled:hover:bg-[#1D2025]'
+      } ${large ? 'h-13 text-base' : 'h-11 text-[13px]'}`}
     >
       <span className={`w-6 shrink-0 font-bold tabular-nums ${rankColor}`}>
         {rank}
-        {isUp && <Marker sign="↑" label="Aufstieg" />}
-        {isDown && <Marker sign="↓" label="Abstieg" />}
+        {(isUp || isDown) && <span className="sr-only"> {isUp ? 'Aufstieg' : 'Abstieg'}</span>}
       </span>
-      <span
-        className={`min-w-0 flex-1 truncate font-semibold ${row.player ? nameLink : ''} ${isMe ? 'text-[#DE754B]' : 'text-[#F3F4F6]'}`}
-      >
-        {row.player?.nickname || 'Ehemaliges Mitglied'}
+      <span className="flex min-w-0 flex-1 items-center">
+        <span
+          className={`truncate font-semibold ${row.player ? nameLink : ''} ${isMe ? 'text-[#DE754B]' : 'text-[#F3F4F6]'}`}
+        >
+          {row.player?.nickname || 'Ehemaliges Mitglied'}
+        </span>
+        <LastMove move={move} />
       </span>
       <span className={`w-11 shrink-0 text-right text-[#8E95A2] tabular-nums ${large ? 'text-sm' : 'text-xs'}`}>
         {row.played}/{possible}
       </span>
       <span className="w-11 shrink-0 text-right font-bold text-[#F4ECC2] tabular-nums">{row.points}</span>
     </button>
-  );
-}
-
-function Marker({ sign, label }) {
-  return (
-    <>
-      <span aria-hidden="true" className="ml-1 text-[10px]">
-        {sign}
-      </span>
-      <span className="sr-only"> {label}</span>
-    </>
   );
 }
 
@@ -154,15 +182,15 @@ function toggled(set, id) {
 }
 
 /**
- * Tab „Tabelle“: die eigene Liga zuoberst und offen, die anderen darunter auf eine Zeile zugeklappt
- * (Liga und wer führt). Wer in keiner Liga ist, sieht alle der Reihe nach, die oberste offen.
+ * Tab „Tabelle“: die eigene Liga zuoberst, die anderen darunter. Alle sind offen, damit man Auf- und Abstieg überall
+ * sieht; zugeklappt bleibt eine Zeile (Liga und wer führt). Wer in keiner Liga ist, sieht alle der Reihe nach.
  */
 export function StandingsTab({ season, playersById, me, isAdmin, canRecord, onRecord, onSelectMember }) {
   const leagues = [...season.leagues].sort((a, b) => a.tier - b.tier);
   const home = initiallyOpenLeague(leagues, me.id);
   const isOwn = home.playerIds.includes(me.id);
   const others = isOwn ? leagues.filter((l) => l.id !== home.id) : leagues;
-  const [openIds, setOpenIds] = useState(() => new Set([home.id]));
+  const [openIds, setOpenIds] = useState(() => new Set(leagues.map((l) => l.id)));
   const [gamesIds, setGamesIds] = useState(() => new Set());
 
   const renderLeague = (league) => {
@@ -192,10 +220,12 @@ export function StandingsTab({ season, playersById, me, isAdmin, canRecord, onRe
       );
     }
 
-    // Auf- und Abstieg erst nach dem ersten Resultat der Liga (#20)
-    const promotionIndex = played.length > 0 && tierIndex > 0 ? promotionCandidateIndex(rows) : -1;
-    const relegationIndex =
-      played.length > 0 && tierIndex < leagues.length - 1 && rows.length > 1 ? rows.length - 1 : -1;
+    const { up, down } = currentMoves(rows, {
+      hasUpper: tierIndex > 0,
+      hasLower: tierIndex < leagues.length - 1,
+      played: played.length,
+      final: season.status !== 'active' || new Date() >= season.deadlines?.resultLock,
+    });
     const showGames = gamesIds.has(league.id);
     const large = isOwn && league.id === home.id; // die eigene Liga ist etwas grösser
     return (
@@ -226,8 +256,9 @@ export function StandingsTab({ season, playersById, me, isAdmin, canRecord, onRe
               rank={i + 1}
               possible={rows.length - 1}
               isMe={row.playerId === me.id}
-              isUp={i === promotionIndex}
-              isDown={i === relegationIndex}
+              isUp={i === up}
+              isDown={i === down}
+              move={season.moves?.[row.playerId]}
               large={large}
               onSelectMember={onSelectMember}
             />

@@ -2,7 +2,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { initiallyOpenLeague } from '../lib/league';
-import { LeagueGames, StandingsTab } from './StandingsTab.jsx';
+import { LeagueGames, StandingsTab, currentMoves } from './StandingsTab.jsx';
 
 const ids = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i'];
 const playersById = Object.fromEntries([...ids, 'x'].map((id) => [id, { id, nickname: `Nick-${id}` }]));
@@ -48,14 +48,33 @@ describe('Tab „Tabelle“', () => {
     expect(order(render('x'))).toBe('3 Ligen, Liga 1, Liga 2, Liga 3');
   });
 
-  it('zugeklappte Ligen zeigen erst nach dem ersten Resultat, wer führt', () => {
-    expect([...names(render('e'))].sort().join('')).toBe('def');
-    expect([...names(render('e', [match('m', 'l1', 'a', 'b', 1, 3)]))].sort().join('')).toBe('bdef');
+  it('alle Ligen sind offen', () => {
+    expect([...names(render('e'))].sort().join('')).toBe('abcdefghi');
+  });
+
+  it('Chevron hinter dem Namen, wer letzten Monat auf- oder abgestiegen ist', () => {
+    const html = render('e', [], { moves: { e: 'up', a: 'down' } });
+    expect(html.match(/letzten Monat aufgestiegen/g)).toHaveLength(1);
+    expect(html).toMatch(/Nick-a(?:(?!Nick-).)*letzten Monat abgestiegen/);
+    expect(render('e')).not.toContain('letzten Monat');
+  });
+
+  it('im Moment: ab dem ersten Resultat immer jemand für Auf- und Abstieg, nie dieselbe Person', () => {
+    const row = (played, meetsRequired) => ({ played, meetsRequired });
+    const league = { hasUpper: true, hasLower: true, played: 1, final: false };
+    const early = [row(1, false), row(0, false), row(1, false)];
+    expect(currentMoves(early, league)).toEqual({ up: 0, down: 2 });
+    expect(currentMoves(early, { ...league, played: 0 })).toEqual({ up: -1, down: -1 });
+    // Am Schluss zählen nur erreichte Pflichtspiele
+    expect(currentMoves(early, { ...league, final: true })).toEqual({ up: -1, down: 2 });
+    expect(currentMoves([row(1, false), row(1, false), row(2, true)], league)).toEqual({ up: 2, down: 1 });
+    expect(currentMoves(early, { ...league, hasUpper: false })).toEqual({ up: -1, down: 2 });
+    expect(currentMoves(early, { ...league, hasLower: false })).toEqual({ up: 0, down: -1 });
   });
 
   it('jede Zeile ist ein Knopf, der die Player Card öffnet', () => {
     const rows = render('e').match(/<button[^>]*>(?:(?!<\/button>).)*Nick-\w/g);
-    expect(rows).toHaveLength(3);
+    expect(rows).toHaveLength(9);
     rows.forEach((row) => expect(row).not.toContain('disabled=""'));
   });
 
