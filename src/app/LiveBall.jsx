@@ -38,8 +38,9 @@ export function LiveBall({ kong, word }) {
     };
   }, [kong, word]);
 
+  // Leicht nach oben gerückt: Grossbuchstaben sitzen in ihrer Zeile etwas höher als deren Mitte
   return (
-    <span ref={ball} aria-hidden="true" className="relative h-[7px] w-[7px] rounded-full bg-[#F4ECC2]">
+    <span ref={ball} aria-hidden="true" className="relative -top-[0.75px] h-[7px] w-[7px] rounded-full bg-[#F4ECC2]">
       <span ref={pulse} className="absolute inset-0 rounded-full bg-[#F4ECC2] opacity-0 motion-safe:animate-live" />
     </span>
   );
