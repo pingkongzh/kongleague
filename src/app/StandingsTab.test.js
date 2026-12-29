@@ -147,6 +147,7 @@ describe('Partien einer Liga', () => {
   it('Forfait ist gekennzeichnet', () => {
     const m = match('1', 'l1', 'a', 'b', 0, 3);
     expect(games({ open: [], played: [{ ...m, forfeitBy: 'a' }] })).toContain('Forfait');
+    expect(games({ open: [], played: [{ ...m, forfeitBy: 'a' }] })).not.toContain(`${m.score1} : ${m.score2}`);
     expect(games({ open: [], played: [m] })).not.toContain('Forfait');
   });
 });

@@ -26,12 +26,10 @@ export function RecentGames({ games, playersById, onSelectPlayer }) {
             <span
               className={`font-black whitespace-nowrap tabular-nums ${g.won ? 'text-[#F4ECC2]' : 'text-[#8E95A2]'}`}
             >
-              {g.forfeit ? (
-                <span className="mr-2 text-[10px] font-medium text-[#8E95A2]">Forfait</span>
-              ) : (
-                <span className="sr-only">{g.won ? 'Sieg' : 'Niederlage'} </span>
-              )}
-              {g.score.replace(':', ' : ')}
+              <span className={g.forfeit ? 'mr-2 text-[10px] font-medium text-[#8E95A2]' : 'sr-only'}>
+                {g.won ? 'Sieg' : 'Niederlage'}{' '}
+              </span>
+              {g.forfeit ? 'Forfait' : g.score.replace(':', ' : ')}
             </span>
           </div>
         ))}

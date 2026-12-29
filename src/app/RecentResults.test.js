@@ -93,9 +93,11 @@ describe('Eigene Partien mit Resultat', () => {
   });
   it('was man noch bestätigen soll, steht nicht hier, sondern zuoberst', () =>
     expect(own([match('x', '05')], { needsAnswer: true })).toBe(''));
-  it('Forfait ist gekennzeichnet', () => {
+  it('Forfait steht statt der Sätze, mit Sieg oder Niederlage', () => {
     const forfeit = { ...match('x', '05', 3, 0), forfeitBy: 'b' };
     expect(own([forfeit])).toContain('Forfait');
+    expect(own([forfeit])).toContain('Gewonnen');
+    expect(own([forfeit])).not.toContain('3 : 0');
     expect(own([match('x', '05')])).not.toContain('Forfait');
   });
   it('abgeschlossene sind eingeklappt, solange noch ein Spiel offen ist', () => {
@@ -114,8 +116,8 @@ describe('Eigene Partien mit Resultat', () => {
   it('ein frisches Forfait bleibt sichtbar, auch beim Gegenüber', () => {
     const open = match('offen', null, null, null);
     const forfeit = (correctionUntil) => ({ ...match('x', '05', 3, 0), forfeitBy: 'b', correctionUntil });
-    expect(own([forfeit('2999-01-01T00:00:00Z'), open])).toContain('3 : 0');
-    expect(own([forfeit('2020-01-01T00:00:00Z'), open])).not.toContain('3 : 0');
+    expect(own([forfeit('2999-01-01T00:00:00Z'), open])).toContain('Forfait');
+    expect(own([forfeit('2020-01-01T00:00:00Z'), open])).not.toContain('Forfait');
   });
   it('nicht einig: Stand ist sichtbar', () =>
     expect(own([{ ...match('x', '05'), status: 'disputed' }], { label: 'Ein Admin entscheidet' })).toContain(

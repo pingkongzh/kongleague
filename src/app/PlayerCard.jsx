@@ -200,7 +200,7 @@ export function duelText({ viewerWins, viewerLosses }, name) {
 export function ourMatchText(match, viewerId) {
   if (match.score1 === null) return match.status === 'locked' ? 'nicht gespielt' : 'noch offen';
   const [own, other] = match.player1Id === viewerId ? [match.score1, match.score2] : [match.score2, match.score1];
-  if (match.forfeitBy) return `${own}:${other}, Forfait`;
+  if (match.forfeitBy) return `Forfait, ${own > other ? 'gewonnen' : 'verloren'}`;
   if (match.status === 'disputed') return `${own}:${other}, ein Admin entscheidet`;
   return `${own}:${other} ${own > other ? 'gewonnen' : 'verloren'}`;
 }
