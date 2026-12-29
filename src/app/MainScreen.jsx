@@ -17,9 +17,8 @@ import { ConfirmDialog } from './ConfirmDialog';
 import { ForfeitConfirm } from './ForfeitConfirm';
 import { ResultConfirm } from './ResultConfirm';
 import { useHoldUpdate } from './appUpdate';
-import { HeaderKong } from './HeaderKong';
+import { HeaderBrand } from './HeaderBrand';
 import { InstallHint } from './InstallHint';
-import { LiveBall } from './LiveBall';
 import { NewLeague } from './NewLeague';
 import { newLeagueTier, signUpPhase } from '../backend/monthStart';
 import { MonthTab, monthName } from './MonthTab';
@@ -194,14 +193,15 @@ function NoSeason({ me, nextMonth }) {
   );
 }
 
+// Testversion: ?animation=kopfball zeigt eine Header-Animation bei jedem Laden (Namen in headerShow.js)
+const headerPreview = new URLSearchParams(globalThis.location?.search).get('animation');
+
 export function MainScreen({ data }) {
   const { me, players, playersById, season, activeSeason, seasons, selectSeason, reload } = data;
   const [tab, setTab] = useState(() => tabFromUrl(window.location.search, me.role === 'admin') || 'matches');
   const notifications = useNotifications(me.id);
   const [view, setView] = useState('table'); // im Tab „Tabelle“: 'table' oder 'results'
   const header = useRef(null);
-  const kong = useRef(null);
-  const word = useRef(null);
   // Jeder Tab beginnt oben. Wer schon gescrollt hat, behält das Menü an derselben Stelle.
   useLayoutEffect(() => {
     const menuTop = header.current.offsetTop + header.current.offsetHeight;
@@ -352,21 +352,11 @@ export function MainScreen({ data }) {
       {backendConfig.isDevProject && <TestBanner onSwitch={() => setShowSwitcher(true)} />}
       <header ref={header}>
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 py-2.5">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <HeaderKong ref={kong} className="h-9 w-9 shrink-0 text-[#F4ECC2]" />
-            <div>
-              <div
-                ref={word}
-                className="w-fit text-[15px] leading-5 font-black tracking-[0.12em] text-[#F4ECC2] uppercase"
-              >
-                KONGLEAGUE
-              </div>
-              <div className="flex items-center gap-[7px] text-xs leading-4 font-bold tracking-[0.05em] whitespace-nowrap text-[#8E95A2] uppercase">
-                {activeSeason ? activeSeason.label : `Ab ${nextMonth} ${FIRST_MONTH.year}`}
-                {activeSeason && <LiveBall kong={kong} word={word} />}
-              </div>
-            </div>
-          </div>
+          <HeaderBrand
+            label={activeSeason ? activeSeason.label : `Ab ${nextMonth} ${FIRST_MONTH.year}`}
+            month={activeSeason?.month || null}
+            preview={backendConfig.isDevProject ? headerPreview : null}
+          />
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <button
               type="button"
