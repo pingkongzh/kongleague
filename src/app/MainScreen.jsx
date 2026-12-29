@@ -172,6 +172,15 @@ export function peopleText(season, players) {
   return `${people} in ${season.leagues.length === 1 ? '1 Liga' : `${season.leagues.length} Ligen`}`;
 }
 
+/** Heller Punkt neben dem Monat: Er läuft gerade. Orange heisst dagegen „neue Resultate“. */
+function LiveDot() {
+  return (
+    <span aria-hidden="true" className="relative h-[7px] w-[7px] rounded-full bg-[#F4ECC2]">
+      <span className="absolute inset-0 rounded-full bg-[#F4ECC2] opacity-0 motion-safe:animate-live" />
+    </span>
+  );
+}
+
 /** Zuoberst im Tab „Tabelle“: der Monat und wie viele mitspielen. */
 function MonthTitle({ month, people }) {
   return (
@@ -353,10 +362,11 @@ export function MainScreen({ data }) {
             <PingkongLogo className="h-9 w-9 shrink-0 text-[#F4ECC2]" />
             <div>
               <div className="text-[15px] leading-5 font-black tracking-[0.12em] text-[#F4ECC2] uppercase">
-                KONG<span className="text-[#DE754B]">LEAGUE</span>
+                KONGLEAGUE
               </div>
-              <div className="text-xs leading-4 font-bold tracking-[0.05em] whitespace-nowrap text-[#DE754B] uppercase">
+              <div className="flex items-center gap-[7px] text-xs leading-4 font-bold tracking-[0.05em] whitespace-nowrap text-[#8E95A2] uppercase">
                 {activeSeason ? activeSeason.label : `Ab ${nextMonth} ${FIRST_MONTH.year}`}
+                {activeSeason && <LiveDot />}
               </div>
             </div>
           </div>
