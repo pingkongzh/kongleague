@@ -1,6 +1,6 @@
 // Booty-Aufschlag im Header: Kong wackelt, der Ball fällt ihm auf den Hintern und fliegt mit einem Hüftschwung über
-// KONGLEAGUE. Rechts davon springt er auf und rollt zurück zum Monat. Danach schaut Kong nach vorne, grinst und
-// zwinkert. Von der Seite hat er kein Gesicht, am Anfang und am Schluss ist er das normale Logo.
+// KONGLEAGUE. Rechts davon springt er auf und rollt zurück zum Monat. Kong grinst ihm nach und zwinkert.
+// Auge und Mund hat er nur dabei, am Anfang und am Schluss ist er das normale Logo.
 // Der Ort des Balls ist in Pixeln gemessen vom Platz neben dem Monat (0, 0), y nach unten.
 // Alles zu Kong gilt in den Einheiten des Logos (100 × 102).
 
@@ -10,13 +10,10 @@ const DROP = 0.7; // Ball fällt von oben
 const HIT = 1.05; // trifft auf den Hintern
 const LANDED = 1.9; // erster Aufsprung rechts vom Schriftzug
 const RESTED = 2.8; // Ball liegt beim Monat
-const TURN = 1.38; // Kopf dreht nach vorne
-const FRONT = 1.48;
-const GRIN = 1.62;
-const WINK = 2.05;
-const WINK_END = 2.5;
-const TURN_BACK = 2.72;
-const SIDE = 2.84;
+const GRIN = 0.98;
+const WINK = 1.75;
+const WINK_END = 2.25;
+const FACE_GONE = 2.95;
 
 const clamp = (v) => Math.min(1, Math.max(0, v));
 const ease = (u) => (1 - Math.cos(Math.PI * clamp(u))) / 2;
@@ -69,20 +66,15 @@ function bodyAt(t) {
 /** Haltung und Gesicht von Kong nach `t` Sekunden. */
 export function kongAt(t) {
   const [hipTurn, hipX, hipY, frontTurn] = bodyAt(t);
-  const front = t > FRONT && t <= SIDE;
-  const closing = between(t, TURN_BACK, SIDE);
-  const grin = clamp((t - GRIN) / 0.16);
+  const grin = clamp((t - GRIN) / 0.22);
   return {
     hipTurn,
     hipX,
     hipY,
     frontTurn,
-    front, // Kopf von vorne statt von der Seite
-    sideWidth: t > SIDE ? 0.25 + 0.75 * between(t, SIDE, SIDE + 0.1) : 1 - 0.75 * between(t, TURN, FRONT),
-    frontWidth: (0.25 + 0.75 * between(t, FRONT, FRONT + 0.14)) * (1 - 0.75 * closing),
-    size: 1 + 0.22 * between(t, FRONT, FRONT + 0.2) * (1 - closing),
-    grin: grin * (1.4 - 0.4 * grin),
-    wink: front && t > WINK && t < WINK_END,
+    face: Math.min(clamp((t - 0.05) / 0.2), clamp((FACE_GONE - t) / 0.3)), // Deckkraft von Auge und Mund
+    grin: grin * (1.25 - 0.25 * grin),
+    wink: t > WINK && t < WINK_END,
     sparkle: t > WINK && t < WINK_END + 0.1 ? Math.sin(((t - WINK) / (WINK_END + 0.1 - WINK)) * Math.PI) : 0,
   };
 }

@@ -28,21 +28,15 @@ describe('Booty-Aufschlag im Header', () => {
 
   it('Kong ist am Anfang und am Schluss das normale Logo', () => {
     for (const t of [-0.5, 0, SERVE_S]) {
-      expect(kongAt(t)).toMatchObject({ hipTurn: 0, hipX: 0, hipY: 0, frontTurn: 0, front: false, sparkle: 0 });
-      expect(kongAt(t).sideWidth).toBeCloseTo(1);
+      expect(kongAt(t)).toMatchObject({ hipTurn: 0, hipX: 0, hipY: 0, frontTurn: 0, face: 0, sparkle: 0 });
     }
   });
 
-  it('grinst und zwinkert erst, wenn er nach vorne schaut', () => {
-    for (let t = 0; t <= SERVE_S; t += 0.01) {
-      const k = kongAt(t);
-      if (t < 1.48) expect(k).toMatchObject({ front: false, grin: 0, wink: false, sparkle: 0 });
-      if (k.wink) {
-        expect(k.front).toBe(true);
-        expect(k.grin).toBeCloseTo(1);
-      }
-    }
-    expect(kongAt(2.2).wink).toBe(true);
+  it('grinst erst beim Hüftschwung und zwinkert danach', () => {
+    expect(kongAt(0.9).grin).toBe(0);
+    expect(kongAt(1.3).grin).toBeCloseTo(1);
+    expect(kongAt(1.3).wink).toBe(false);
+    expect(kongAt(2)).toMatchObject({ wink: true, face: 1 });
   });
 
   it('hat die gleichen Formen wie das Logo', () => {
