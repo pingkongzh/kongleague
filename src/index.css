@@ -67,3 +67,14 @@
 /* Niedrige Bildschirme, z. B. kleine iPhones mit eingeblendeter Browserleiste */
 @custom-variant medium (@media (max-height: 780px));
 @custom-variant short (@media (max-height: 680px));
+
+/* Keine Scrollbalken, weder auf der Seite noch in Fenstern und Listen. Gescrollt wird wie gewohnt. */
+@layer base {
+  * {
+    scrollbar-width: none;
+  }
+  /* iPhones vor iOS 18.2 und ältere Browser */
+  ::-webkit-scrollbar {
+    display: none;
+  }
+}
