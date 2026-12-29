@@ -19,6 +19,7 @@ import { ForfeitConfirm } from './ForfeitConfirm';
 import { ResultConfirm } from './ResultConfirm';
 import { useHoldUpdate } from './appUpdate';
 import { InstallHint } from './InstallHint';
+import { LiveBall } from './LiveBall';
 import { NewLeague } from './NewLeague';
 import { newLeagueTier, signUpPhase } from '../backend/monthStart';
 import { MonthTab, monthName } from './MonthTab';
@@ -172,15 +173,6 @@ export function peopleText(season, players) {
   return `${people} in ${season.leagues.length === 1 ? '1 Liga' : `${season.leagues.length} Ligen`}`;
 }
 
-/** Heller Punkt neben dem Monat: Er läuft gerade. Orange heisst dagegen „neue Resultate“. */
-function LiveDot() {
-  return (
-    <span aria-hidden="true" className="relative h-[7px] w-[7px] rounded-full bg-[#F4ECC2]">
-      <span className="absolute inset-0 rounded-full bg-[#F4ECC2] opacity-0 motion-safe:animate-live" />
-    </span>
-  );
-}
-
 /** Zuoberst im Tab „Tabelle“: der Monat und wie viele mitspielen. */
 function MonthTitle({ month, people }) {
   return (
@@ -208,6 +200,8 @@ export function MainScreen({ data }) {
   const notifications = useNotifications(me.id);
   const [view, setView] = useState('table'); // im Tab „Tabelle“: 'table' oder 'results'
   const header = useRef(null);
+  const kong = useRef(null);
+  const word = useRef(null);
   // Jeder Tab beginnt oben. Wer schon gescrollt hat, behält das Menü an derselben Stelle.
   useLayoutEffect(() => {
     const menuTop = header.current.offsetTop + header.current.offsetHeight;
@@ -359,14 +353,19 @@ export function MainScreen({ data }) {
       <header ref={header}>
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 py-2.5">
           <div className="flex min-w-0 items-center gap-2.5">
-            <PingkongLogo className="h-9 w-9 shrink-0 text-[#F4ECC2]" />
+            <span ref={kong} className="shrink-0 origin-[30%_100%]">
+              <PingkongLogo className="block h-9 w-9 text-[#F4ECC2]" />
+            </span>
             <div>
-              <div className="text-[15px] leading-5 font-black tracking-[0.12em] text-[#F4ECC2] uppercase">
+              <div
+                ref={word}
+                className="w-fit text-[15px] leading-5 font-black tracking-[0.12em] text-[#F4ECC2] uppercase"
+              >
                 KONGLEAGUE
               </div>
               <div className="flex items-center gap-[7px] text-xs leading-4 font-bold tracking-[0.05em] whitespace-nowrap text-[#8E95A2] uppercase">
                 {activeSeason ? activeSeason.label : `Ab ${nextMonth} ${FIRST_MONTH.year}`}
-                {activeSeason && <LiveDot />}
+                {activeSeason && <LiveBall kong={kong} word={word} />}
               </div>
             </div>
           </div>

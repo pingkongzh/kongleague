@@ -39,7 +39,7 @@
       opacity: 0.85;
     }
   }
-  /* Punkt neben dem laufenden Monat */
+  /* Ball neben dem laufenden Monat */
   --animate-live: live 2.5s ease-out infinite;
   @keyframes live {
     0% {
