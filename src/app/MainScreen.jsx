@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { confirmResult, disputeResult, giveForfeit, revokeForfeit, submitResult } from '../backend/actions';
 import { matchState } from '../backend/matchState';
 import { requiredStatus } from '../backend/requiredStatus';
@@ -198,6 +198,12 @@ export function MainScreen({ data }) {
   const [tab, setTab] = useState(() => tabFromUrl(window.location.search, me.role === 'admin') || 'matches');
   const notifications = useNotifications(me.id);
   const [view, setView] = useState('table'); // im Tab „Tabelle“: 'table' oder 'results'
+  const header = useRef(null);
+  // Jeder Tab beginnt oben. Wer schon gescrollt hat, behält das Menü an derselben Stelle.
+  useLayoutEffect(() => {
+    const menuTop = header.current.offsetTop + header.current.offsetHeight;
+    if (window.scrollY > menuTop) window.scrollTo(0, menuTop);
+  }, [tab, view]);
   const [seen, setSeen] = useState(readSeen); // letzter Blick auf die Resultate
   const [recording, setRecordingState] = useState(null);
   const [saving, setSaving] = useState({ busy: false, error: '' });
@@ -341,15 +347,15 @@ export function MainScreen({ data }) {
   return (
     <div className="pb-16">
       {backendConfig.isDevProject && <TestBanner onSwitch={() => setShowSwitcher(true)} />}
-      <header className="sticky top-0 z-30 border-b border-[#22252B] bg-[#060708]/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-3 py-2.5 sm:px-4">
-          <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
-            <PingkongLogo className="h-8 w-8 shrink-0 text-[#F4ECC2] sm:h-9 sm:w-9" />
+      <header ref={header}>
+        <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 py-2.5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <PingkongLogo className="h-9 w-9 shrink-0 text-[#F4ECC2]" />
             <div>
-              <div className="text-sm font-black tracking-[0.14em] text-[#F4ECC2] uppercase">
+              <div className="text-[15px] leading-5 font-black tracking-[0.12em] text-[#F4ECC2] uppercase">
                 KONG<span className="text-[#DE754B]">LEAGUE</span>
               </div>
-              <div className="text-[10px] font-bold tracking-[0.05em] whitespace-nowrap sm:tracking-[0.12em] text-[#DE754B] uppercase">
+              <div className="text-xs leading-4 font-bold tracking-[0.05em] whitespace-nowrap text-[#DE754B] uppercase">
                 {activeSeason ? activeSeason.label : `Ab ${nextMonth} ${FIRST_MONTH.year}`}
               </div>
             </div>
@@ -359,9 +365,9 @@ export function MainScreen({ data }) {
               type="button"
               onClick={() => setShowProfile(true)}
               title="Mein Profil"
-              className="flex max-w-[6.5rem] items-center gap-1.5 rounded-full bg-[#14161A] py-1 pr-2.5 pl-1 sm:max-w-[10rem] sm:pr-3 text-xs font-bold whitespace-nowrap text-[#F4ECC2] ring-1 ring-[#2B2F37] hover:ring-[#DE754B]"
+              className="flex max-w-[7.5rem] items-center gap-2 rounded-full bg-[#14161A] py-1 pr-3 pl-1 max-[379px]:max-w-[6.25rem] max-[379px]:gap-1.5 sm:max-w-[10rem] text-[13px] font-bold whitespace-nowrap text-[#F4ECC2] ring-1 ring-[#2B2F37] hover:ring-[#DE754B]"
             >
-              <PlayerAvatar player={me} sizeClass="h-6 w-6 text-[10px]" />
+              <PlayerAvatar player={me} sizeClass="h-8 w-8 text-xs" />
               <span className="truncate">{me.nickname}</span>
             </button>
           </div>
@@ -369,6 +375,32 @@ export function MainScreen({ data }) {
       </header>
 
       <main className={`mx-auto max-w-2xl px-4 pt-4 ${tab === 'matches' ? 'space-y-5' : 'space-y-4'}`}>
+        {/* Bleibt beim Scrollen oben stehen, die Kopfzeile scrollt weg */}
+        <div
+          className={`sticky top-0 z-30 -mx-4 -mt-4 bg-[#060708]/95 px-4 py-2 backdrop-blur-md ${tab === 'matches' ? 'mb-3' : 'mb-2'}`}
+        >
+          <div className="flex rounded-2xl bg-[#14161A] p-1 ring-1 ring-[#24272D]">
+            {tabs.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => {
+                  // Nochmals auf denselben Tab tippen führt ganz nach oben, auch zum Profil
+                  if (t.id === tab) window.scrollTo({ top: 0, behavior: 'smooth' });
+                  setTab(t.id);
+                  setView('table');
+                }}
+                className={`min-h-11 flex-auto rounded-xl px-1 text-[13px] font-bold tracking-[-0.01em] whitespace-nowrap transition ${
+                  tabs.length > 3 ? 'max-[359px]:text-[11px]' : ''
+                } ${tab === t.id ? 'bg-[#DE754B] text-[#060708]' : 'text-[#8E95A2] hover:text-[#F4ECC2]'}`}
+              >
+                {t.label}
+                {t.id === 'standings' && newCount > 0 && tab !== 'standings' && <NewDot className="mb-0.5 ml-1.5" />}
+              </button>
+            ))}
+          </div>
+        </div>
+
         {data.error && (
           <Notice tone="error">
             {data.offline
@@ -376,25 +408,6 @@ export function MainScreen({ data }) {
               : `Daten konnten nicht geladen werden: ${data.error}`}
           </Notice>
         )}
-
-        <div className="flex gap-1 rounded-xl bg-[#14161A] p-1 ring-1 ring-[#DE754B]/25">
-          {tabs.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => {
-                setTab(t.id);
-                setView('table');
-              }}
-              className={`flex-auto rounded-lg px-1.5 py-2 text-[11px] font-bold whitespace-nowrap transition sm:text-xs ${
-                tab === t.id ? 'bg-[#DE754B] text-[#060708]' : 'text-[#8E95A2] hover:text-[#F4ECC2]'
-              }`}
-            >
-              {t.label}
-              {t.id === 'standings' && newCount > 0 && tab !== 'standings' && <NewDot className="mb-0.5 ml-1.5" />}
-            </button>
-          ))}
-        </div>
 
         {tab === 'matches' && (
           <ResultsTeaser
