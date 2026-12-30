@@ -104,6 +104,24 @@ export function NewDot({ className = '', label = 'neue Resultate' }) {
   );
 }
 
+/** „+3“ im Menü bei „Tabelle“. narrow: Auf sehr schmalen Handys fehlt mit vier Tabs der Platz, dort bleibt der Punkt. */
+export function NewCount({ count, narrow = false }) {
+  return (
+    <>
+      <span
+        aria-hidden="true"
+        className={`relative -top-[0.5px] ml-1.5 inline-block rounded-full bg-[#DE754B]/20 px-1.5 text-[0.8em] leading-[1.7] tracking-normal text-[#DE754B] ${
+          narrow ? 'max-[375px]:hidden' : ''
+        }`}
+      >
+        +{count}
+      </span>
+      {narrow && <Dot className="mb-0.5 ml-1.5 h-1.5 w-1.5 min-[375px]:hidden" />}
+      <span className="sr-only">, {count} neu</span>
+    </>
+  );
+}
+
 /** Das Highlight für die Zeile: die neuste Überraschung, sonst der neuste Krimi, sonst null. */
 export function previewHighlight(results, playersById) {
   for (const kind of ['Überraschung', 'Krimi']) {
@@ -113,14 +131,25 @@ export function previewHighlight(results, playersById) {
   return null;
 }
 
-/** „Noa schlägt Mika“, davor bei einem Highlight dessen Art. */
+/** „Noa D2 schlägt Mika D1“, davor bei einem Highlight dessen Art. */
 function ShortResult({ match: m, kind, playersById }) {
-  const name = (id) => playersById[id]?.nickname || 'Ehemaliges Mitglied';
+  const person = (id) => (
+    <>
+      {playersById[id]?.nickname || 'Ehemaliges Mitglied'}
+      {playersById[id]?.sttClass && (
+        <>
+          {' '}
+          <Level player={playersById[id]} />
+        </>
+      )}
+    </>
+  );
   const [winner, loser] = m.score1 > m.score2 ? [m.player1Id, m.player2Id] : [m.player2Id, m.player1Id];
   return (
     <span className="block min-w-0 truncate text-[13px] font-normal text-[#9CA3AF]">
       {kind && <span className="font-semibold text-[#DE754B]">{kind}: </span>}
-      {m.forfeitBy ? `${name(winner)} – ${name(loser)}, Forfait` : `${name(winner)} schlägt ${name(loser)}`}
+      {person(winner)} {m.forfeitBy ? '–' : 'schlägt'} {person(loser)}
+      {m.forfeitBy && ', Forfait'}
     </span>
   );
 }
