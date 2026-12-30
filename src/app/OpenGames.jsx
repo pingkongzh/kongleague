@@ -39,9 +39,13 @@ function GamesHeader({ season, me, canPlay, missing, leagueName }) {
   const { title, note, played, total } = gamesTitle({ season, meId: me.id, canPlay, missing });
   return (
     <div className="px-0.5 pt-1.5">
-      <div className="flex items-baseline justify-between gap-3">
+      <div className="flex items-center justify-between gap-3">
         <h2 className="text-[26px] leading-8 font-black text-[#F4ECC2]">{title}</h2>
-        <span className="shrink-0 text-base text-[#8E95A2]">{leagueName}</span>
+        {leagueName && (
+          <span className="shrink-0 rounded-full bg-[#8E95A2]/20 px-3.5 py-1 text-lg leading-6 font-bold text-[#F3F4F6] max-[359px]:px-2.5 max-[359px]:text-[15px]">
+            {leagueName}
+          </span>
+        )}
       </div>
       {note && <p className="mt-1 text-[15px] text-[#8E95A2]">{note}</p>}
       <div aria-hidden="true" className="mt-3.5 flex gap-1.5">
