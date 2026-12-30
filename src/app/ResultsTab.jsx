@@ -289,44 +289,32 @@ function ShortWinner({ winner, playersById }) {
 }
 
 /**
- * Zeile zu den Resultaten, in „Meine Spiele“ und „Ligen“ gleich: „2 neu“ mit dem letzten Resultat, darunter „Highlight“
- * mit dem wichtigsten. Ist das letzte Resultat selbst das Highlight, steht es nur einmal da. Ohne Neues: „Alle Resultate“.
+ * Zeile zu den Resultaten, in „Meine Spiele“ und „Ligen“ gleich, immer nur ein Satz: „Highlight“ mit dem wichtigsten
+ * neuen Highlight, sonst „2 neu“ mit dem letzten Resultat. Ohne Neues: „Alle Resultate“.
  * winner: Sieg in Liga 1 im Vormonat, solange neu; er geht den anderen Highlights vor.
  */
 export function ResultsRow({ results, winner = null, season, playersById, onOpen }) {
   const [last] = results;
   const [top] = firstOfEachKind(allHighlights(results, playersById, season));
-  const highlight = winner ? (
-    <ShortWinner winner={winner} playersById={playersById} />
-  ) : (
-    top && <ShortHighlight {...top} season={season} playersById={playersById} />
-  );
-  const once = !last || (!winner && top?.match === last); // ein einziger Satz, beide Felder darüber
-  const label = highlight && <Badge>Highlight</Badge>;
+  const isHighlight = Boolean(winner || top);
   return (
     <button
       type="button"
       onClick={onOpen}
       className="flex w-full items-center gap-2.5 rounded-3xl border border-[#24272D] bg-[#181A1E] px-3.5 py-3.5 text-left text-sm font-bold text-[#F3F4F6] transition hover:bg-[#1D2025]"
     >
-      <span className="min-w-0 flex-1 space-y-1">
-        <span className={`flex items-baseline ${once ? 'gap-1.5' : 'gap-2.5'}`}>
-          {last || winner ? (
-            <Badge>
-              {last ? `${results.length} neu` : 'neu'}
-              <span className="sr-only"> bei den Resultaten </span>
-            </Badge>
-          ) : (
-            'Alle Resultate'
-          )}
-          {once ? label : <ShortResult match={last} playersById={playersById} />}
-        </span>
-        {highlight && (
-          <span className="flex items-baseline gap-2.5">
-            {!once && label}
-            {highlight}
-          </span>
+      <span className="flex min-w-0 flex-1 items-baseline gap-2.5">
+        {last || winner ? (
+          <Badge>
+            {isHighlight ? 'Highlight' : `${results.length} neu`}
+            <span className="sr-only"> bei den Resultaten </span>
+          </Badge>
+        ) : (
+          'Alle Resultate'
         )}
+        {winner && <ShortWinner winner={winner} playersById={playersById} />}
+        {!winner && top && <ShortHighlight {...top} season={season} playersById={playersById} />}
+        {!isHighlight && last && <ShortResult match={last} playersById={playersById} />}
       </span>
       <span aria-hidden="true" className="text-[#DE754B]">
         →
