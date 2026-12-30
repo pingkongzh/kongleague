@@ -262,7 +262,8 @@ export function MainScreen({ data }) {
     { id: 'standings', label: 'Tabelle' },
     {
       id: 'month',
-      label: `${nextMonth} (${players.filter((p) => p.status === 'active').length})`,
+      label: nextMonth,
+      count: players.filter((p) => p.status === 'active').length,
     },
     ...(isAdmin ? [{ id: 'admin', label: 'Admin' }] : []),
   ];
@@ -389,6 +390,17 @@ export function MainScreen({ data }) {
                 } ${tab === t.id ? 'bg-[#DE754B] text-[#060708]' : 'text-[#8E95A2] hover:text-[#F4ECC2]'}`}
               >
                 {t.label}
+                {t.count !== undefined && (
+                  <span
+                    className={`relative -top-[0.5px] ml-1.5 inline-block rounded-full px-1.5 text-[0.8em] leading-[1.7] tracking-normal ${
+                      tab === t.id ? 'bg-[#060708]/15' : 'bg-[#8E95A2]/20'
+                    }`}
+                  >
+                    <span className="sr-only">, </span>
+                    {t.count}
+                    <span className="sr-only"> Leute</span>
+                  </span>
+                )}
                 {t.id === 'standings' && newCount > 0 && tab !== 'standings' && <NewDot className="mb-0.5 ml-1.5" />}
               </button>
             ))}
