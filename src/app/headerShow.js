@@ -1,5 +1,6 @@
 // Wann welche Animation im Header läuft: jeden Tag eine andere, nach 30 Tagen von vorne, und beim Antippen von Kong
-// eine zufällige. Am 1. Januar läuft der Countdown, an jedem anderen 1. klappt der alte Monat auf den neuen um.
+// eine zufällige. Beim ersten Öffnen im neuen Jahr läuft der Countdown, ab Februar klappt am 1. der alte Monat auf den
+// neuen um.
 // Vor dem 1. Januar 2027 läuft keine.
 // Die Animationen selbst liegen in headerShows/ und werden erst geladen, wenn eine läuft.
 
@@ -58,19 +59,22 @@ export const DAILY = [
   'versteck',
 ];
 const FIRST_DAY = Date.UTC(2027, 0, 2);
+/** Letzter Tag im Januar, an dem der Countdown noch läuft, danach ist der Gag vorbei. */
+const COUNTDOWN_UNTIL = 15;
 
 /**
  * Animation für heute, oder null. `month`: laufender Monat ('2027-01-01') oder null vor dem Start.
- * Am 1. zeigt der Header den neuen Monat erst nach dem Monatswechsel, so lange wartet die Animation. Der Countdown
- * läuft auch dann, wenn die Liga noch nicht gestartet ist.
+ * Am 1. zeigt der Header den neuen Monat erst nach dem Monatswechsel, so lange wartet die Animation.
+ * Den Countdown sehen alle einmal, wenn sie die App bis Mitte Januar zum ersten Mal öffnen, auch wenn die Liga noch nicht
+ * gestartet ist. `newYearSeen`: Dieses Gerät hat ihn dieses Jahr schon gezeigt.
  */
-export function showFor(now, month) {
+export function showFor(now, month, newYearSeen = false) {
   if (!showsBegun(now)) return null;
   const [y, m, d] = [now.getFullYear(), now.getMonth(), now.getDate()];
   const isCurrent = month === `${y}-${String(m + 1).padStart(2, '0')}-01`;
-  if (m === 0 && d === 1) return isCurrent || !month ? 'countdown' : null;
+  if (m === 0 && d <= COUNTDOWN_UNTIL && !newYearSeen && (isCurrent || !month)) return 'countdown';
   if (!month) return null;
-  if (d === 1) return isCurrent ? 'tafel' : null;
+  if (d === 1) return isCurrent && m > 0 ? 'tafel' : null;
   const day = Math.round((Date.UTC(y, m, d) - FIRST_DAY) / 864e5);
   return DAILY[((day % DAILY.length) + DAILY.length) % DAILY.length];
 }
@@ -94,6 +98,29 @@ export function rememberShow(now = new Date()) {
   shownOn = dayOf(now);
   try {
     window.localStorage.setItem(STORE_KEY, shownOn);
+  } catch {
+    // Ohne Speicher gilt es bis zum nächsten Laden
+  }
+}
+
+const NEW_YEAR_KEY = 'kongleague_countdown';
+let newYearShown = null; // falls sich nichts speichern lässt
+
+/** Hat dieses Gerät den Countdown dieses Jahr schon gezeigt? */
+export function newYearSeen(now = new Date()) {
+  const year = String(now.getFullYear());
+  if (newYearShown === year) return true;
+  try {
+    return window.localStorage.getItem(NEW_YEAR_KEY) === year;
+  } catch {
+    return false;
+  }
+}
+
+export function rememberNewYear(now = new Date()) {
+  newYearShown = String(now.getFullYear());
+  try {
+    window.localStorage.setItem(NEW_YEAR_KEY, newYearShown);
   } catch {
     // Ohne Speicher gilt es bis zum nächsten Laden
   }

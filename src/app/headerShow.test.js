@@ -97,7 +97,7 @@ describe('Einzelne Animationen', () => {
 });
 
 describe('Welche Animation heute läuft', () => {
-  const on = (y, m, d, month) => showFor(new Date(y, m - 1, d, 9), month);
+  const on = (y, m, d, month, newYearSeen = true) => showFor(new Date(y, m - 1, d, 9), month, newYearSeen);
   const jan = '2027-01-01';
 
   it('jeden Tag eine andere, nach 30 Tagen von vorne', () => {
@@ -108,10 +108,17 @@ describe('Welche Animation heute läuft', () => {
     expect(on(2027, 4, 10, '2027-04-01')).toBe(on(2027, 3, 11, '2027-03-01')); // über die Sommerzeit hinweg
   });
 
-  it('am 1. Januar der Countdown, auch wenn die Liga noch nicht gestartet ist', () => {
-    expect(on(2027, 1, 1, jan)).toBe('countdown');
-    expect(on(2027, 1, 1, null)).toBe('countdown');
-    expect(on(2028, 1, 1, '2027-12-01')).toBe(null); // wartet auf den Monatswechsel
+  it('beim ersten Öffnen bis Mitte Januar der Countdown, auch wenn die Liga noch nicht gestartet ist', () => {
+    for (const d of [1, 2, 15]) {
+      expect(on(2027, 1, d, jan, false)).toBe('countdown');
+      expect(on(2027, 1, d, null, false)).toBe('countdown');
+    }
+    expect(on(2028, 1, 1, '2027-12-01', false)).toBe(null); // wartet auf den Monatswechsel
+    expect(on(2027, 1, 1, jan)).toBe(null); // schon gesehen
+    expect(on(2027, 1, 2, jan)).toBe(DAILY[0]);
+    expect(on(2027, 1, 16, jan, false)).toBe(on(2027, 1, 16, jan));
+    // Wer erst später dazukommt, sieht keinen Silvester-Countdown mehr
+    expect(on(2027, 2, 2, '2027-02-01', false)).toBe(on(2027, 2, 2, '2027-02-01'));
   });
 
   it('ab Februar am 1. die Anzeigetafel, sobald der Monat gewechselt hat', () => {

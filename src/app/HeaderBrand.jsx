@@ -1,6 +1,16 @@
 import { useLayoutEffect, useRef } from 'react';
 import { HeaderKong, poseKong } from './HeaderKong';
-import { STILL, nextTap, rememberSeen, rememberShow, showFor, showsBegun, shownToday } from './headerShow';
+import {
+  STILL,
+  newYearSeen,
+  nextTap,
+  rememberNewYear,
+  rememberSeen,
+  rememberShow,
+  showFor,
+  showsBegun,
+  shownToday,
+} from './headerShow';
 
 // Erst laden, wenn eine Animation läuft: Der Start der App bleibt so schnell wie ohne
 const loadShows = () => import('./headerShows').then((m) => m.SHOWS);
@@ -127,7 +137,7 @@ export function HeaderBrand({ label, month, preview }) {
       // Weggescrollt oder im Hintergrund: später, wenn man es sieht
       const unseen = () => document.hidden || el.root.getBoundingClientRect().bottom <= 0;
       if (busy || calm || unseen()) return;
-      let name = !shownToday(now) && showFor(now, month);
+      let name = !shownToday(now) && showFor(now, month, newYearSeen(now));
       if (tapped) name = (preview || showsBegun(now)) && nextTap();
       else if (preview && !previewed) name = preview;
       if (!name) return;
@@ -186,6 +196,7 @@ export function HeaderBrand({ label, month, preview }) {
           rememberSeen(name);
           if (!tapped) {
             rememberShow(now);
+            if (name === 'countdown' && !preview) rememberNewYear(now);
             previewed = true;
           }
         }
