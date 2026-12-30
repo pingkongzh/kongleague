@@ -1,10 +1,16 @@
-// NUR TESTVERSION: «?simulation=1-januar» zeigt die App, wie sie am 1. Januar 2027 um 09:00 aussieht, mit erfundenen
-// Leuten. Uhr, Speicher und Datenbank sind nur in diesem Fenster ersetzt: Nichts geht an die Testdatenbank, und die
+// NUR TESTVERSION: «?simulation=1-januar» zeigt die App, wie sie am 1. Januar 2027 um 09:00 aussieht, «20-januar» mitten
+// im laufenden Monat, beides mit erfundenen Leuten. Uhr, Speicher und Datenbank sind nur in diesem Fenster ersetzt: Nichts geht an die Testdatenbank, und die
 // Anmeldung der Testversion bleibt, wie sie ist. Neu laden beginnt von vorne.
 import { backendConfig } from '../backend/config';
 import { createWorld, drawnAvatar, selectRows } from './world';
 
-const START = Date.parse('2027-01-01T09:00:00+01:00');
+const MONTH_START = Date.parse('2027-01-01T09:00:00+01:00');
+const DAYS = {
+  '1-januar': { label: '1. Januar', start: MONTH_START },
+  '20-januar': { label: '20. Januar', start: Date.parse('2027-01-20T09:00:00+01:00'), running: true },
+};
+const DAY = new URLSearchParams(window.location.search).get('simulation');
+const { start: START, running } = DAYS[DAY] || DAYS['1-januar'];
 const ME = 'sim-0';
 
 function moveClock() {
@@ -54,7 +60,13 @@ function userOf(headers) {
 }
 
 function replaceServer() {
-  const world = createWorld();
+  let monthCreated = !running;
+  const world = createWorld(() => new Date(monthCreated ? Date.now() : MONTH_START));
+  if (running) {
+    world.startMonth();
+    monthCreated = true;
+    world.playGames(MONTH_START, ME, 1);
+  }
   const uploads = new Map();
   const realFetch = window.fetch.bind(window);
 
@@ -123,13 +135,19 @@ function showBar() {
     'display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 16px;background:#181A1E;' +
     'border-bottom:1px solid #2B2F37;color:#F4ECC2;font:700 12px/16px system-ui,sans-serif';
   const text = document.createElement('span');
-  text.textContent = 'Simulation 1. Januar, alles erfunden';
-  const again = document.createElement('button');
-  again.type = 'button';
-  again.textContent = 'Von vorne';
-  again.style.cssText = 'flex-shrink:0;padding:4px 8px;border:1px solid #2B2F37;border-radius:8px';
-  again.addEventListener('click', () => window.location.reload());
-  bar.append(text, again);
+  text.textContent = 'Simulation, alles erfunden';
+  const days = document.createElement('span');
+  days.style.cssText = 'display:flex;gap:6px;flex-shrink:0';
+  // Ein Tipp auf den gezeigten Tag beginnt ihn von vorne
+  Object.entries(DAYS).forEach(([key, { label, start }]) => {
+    const link = document.createElement('a');
+    link.href = `/?simulation=${key}`;
+    link.textContent = label;
+    const shown = start === START;
+    link.style.cssText = `padding:4px 8px;border:1px solid #2B2F37;border-radius:8px;${shown ? 'background:#2B2F37' : 'color:#8E95A2'}`;
+    days.append(link);
+  });
+  bar.append(text, days);
   document.body.prepend(bar);
 }
 
@@ -138,5 +156,6 @@ export function startSimulation() {
   replaceStorage();
   replaceServer();
   window.localStorage.setItem('kongleague-auth', JSON.stringify(sessionFor(ME)));
+  if (running) window.localStorage.setItem('kongleague_results_seen_v1', new Date(START - 2 * 864e5).toISOString());
   showBar();
 }

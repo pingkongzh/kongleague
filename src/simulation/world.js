@@ -171,7 +171,29 @@ export function createWorld(now = () => new Date()) {
     },
   };
 
-  return { db, rpc, startMonth };
+  /** Resultate seit dem Monatsbeginn, jedes Mal dieselben. ownGames: so viele Partien hat `me` schon gespielt. */
+  function playGames(from, me, ownGames) {
+    const span = now() - from;
+    let own = 0;
+    db.matches.forEach((m, i) => {
+      const mine = plays(m, me);
+      if (mine ? own++ >= ownGames : (i * 37) % 100 >= 62) return;
+      const lost = [0, 1, 2, 1, 0, 2, 2][(i * 5) % 7];
+      const firstWins = (i * 13) % 5 < 3;
+      const at = from + span * (0.08 + (((i * 53) % 90) / 100) * (mine ? 0.5 : 1));
+      Object.assign(m, {
+        score1: firstWins ? 3 : lost,
+        score2: firstWins ? lost : 3,
+        status: 'entered',
+        entered_by: m.player1_id === me ? m.player2_id : m.player1_id,
+        entered_at: iso(at),
+        correction_until: iso(at + DAY_MS),
+        confirmed_at: iso(Math.min(at + 36e5, +now())),
+      });
+    });
+  }
+
+  return { db, rpc, startMonth, playGames };
 }
 
 const OPEN = {

@@ -7,8 +7,8 @@ import './index.css'
 // Überall die neue Version; die alte nur noch mit VITE_APP_MODE=legacy (siehe backend/config.js)
 const App = lazy(async () => {
   if (APP_MODE !== 'league') return import('./App.jsx')
-  // Nur Testversion: 1. Januar mit erfundenen Leuten durchspielen, siehe simulation/start.js
-  if (backendConfig.isDevProject && window.location.search.includes('simulation=1-januar')) {
+  // Nur Testversion: 1. oder 20. Januar mit erfundenen Leuten durchspielen, siehe simulation/start.js
+  if (backendConfig.isDevProject && window.location.search.includes('simulation=')) {
     const { startSimulation } = await import('./simulation/start.js')
     startSimulation()
   }
