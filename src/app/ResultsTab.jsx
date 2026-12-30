@@ -211,7 +211,7 @@ export function NewBadge({ narrow = false }) {
   return (
     <>
       <span
-        className={`relative -top-[0.5px] ml-1.5 inline-block rounded-full bg-[#DE754B]/20 px-1.5 text-[0.8em] leading-[1.7] tracking-normal text-[#DE754B] ${
+        className={`relative -top-[1.5px] ml-1.5 inline-block rounded-full bg-[#DE754B]/20 px-1.5 text-[0.72em] leading-[1.89] tracking-wide text-[#DE754B] uppercase ${
           narrow ? 'max-[375px]:hidden' : ''
         }`}
       >
