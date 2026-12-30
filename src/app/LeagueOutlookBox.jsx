@@ -38,11 +38,12 @@ export function LeagueOutlookBox({
   const required = requiredGames(games + 1);
   return (
     <section className="overflow-hidden rounded-3xl border border-[#24272D] bg-[#181A1E]">
-      <div className="relative h-[176px] overflow-hidden border-b border-[#24272D] bg-[#0C0D10]">
-        <div className="absolute inset-y-0 -right-5 w-[250px] max-[379px]:-right-12 max-[339px]:-right-[72px]">
+      <div className="relative overflow-hidden border-b border-[#24272D] bg-[#0C0D10]">
+        <div className="absolute -right-5 bottom-0 h-[176px] w-[250px] max-[379px]:-right-12 max-[339px]:-right-[72px]">
           <ClimbingKong days={days} />
         </div>
-        <div className="relative flex h-full flex-col items-start justify-center gap-1.5 pt-5 pl-4">
+        {/* Gleich viel Platz über und unter der Schrift, die Box wächst mit den Zeilen. Oben braucht ihn der Flieger. */}
+        <div className="relative flex flex-col items-start gap-1.5 pt-9 pb-10 pl-4">
           <OutlookTitle month={month} />
           <span className="text-3xl leading-none font-black text-[#F4ECC2]">
             Liga {tier}{' '}
