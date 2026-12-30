@@ -6,10 +6,10 @@ import { useHoldUpdate } from './appUpdate';
 import { StartOutlook } from './StartOutlook';
 import { Card, Notice } from './ui';
 import { ParticipationConfirm } from './ParticipationConfirm';
-import { MonthPreview, formatDay, formatLock } from './MonthPreview';
+import { MonthPreview, formatLock } from './MonthPreview';
 import { inviteLink } from './invite';
 import { OutlookTeaser } from './OutlookTeaser';
-import { OwnOutlook, SignUpAgain } from './OwnOutlook';
+import { OwnOutlook } from './OwnOutlook';
 import { nextMonthPreview } from '../backend/nextMonthPreview';
 import { leagueTotals, ownOutlook } from '../backend/ownOutlook';
 import { useRunningMonth } from '../backend/useRunningMonth';
@@ -151,7 +151,6 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
     }
   };
 
-  const signUpAgain = myStatus === 'blocked' && season && !frozen && !activeMemberIds?.has(me.id);
   const lead = participationText({
     status: myStatus,
     inCurrentLeague: activeMemberIds?.has(me.id),
@@ -161,21 +160,7 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
 
   return (
     <div className="space-y-4">
-      {signUpAgain && (
-        <SignUpAgain nextMonth={nextMonth} until={formatDay(deadline)} busy={busy} onJoin={() => setAsking('active')} />
-      )}
-      {signUpAgain && asking && (
-        <ParticipationConfirm
-          target={asking}
-          nextMonth={nextMonth}
-          inCurrentLeague={false}
-          busy={busy}
-          onConfirm={changeStatus}
-          onCancel={() => setAsking(null)}
-        />
-      )}
-      {signUpAgain && error && <Notice tone="error">{error}</Notice>}
-      {!banned && !signUpAgain && (
+      {!banned && (
         <Card className="space-y-3">
           <div className="text-xs font-black tracking-wide text-[#DE754B] uppercase">
             Deine Teilnahme im {nextMonth}
