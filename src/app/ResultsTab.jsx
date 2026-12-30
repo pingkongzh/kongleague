@@ -192,33 +192,35 @@ function Highlight({ kind, match: m, season, leagueName, playersById, onSelectMe
   );
 }
 
-function Dot({ className = 'h-1.5 w-1.5' }) {
-  return <span aria-hidden="true" className={`inline-block shrink-0 rounded-full bg-[#DE754B] ${className}`} />;
+function Dot({ className = 'h-1.5 w-1.5', color = 'bg-[#DE754B]' }) {
+  return <span aria-hidden="true" className={`inline-block shrink-0 rounded-full ${color} ${className}`} />;
 }
 
 /** Oranger Punkt für Neues, mit Text für Vorleseprogramme. */
-export function NewDot({ className = '', label = 'neue Resultate' }) {
+export function NewDot({ className = '', label = 'neue Resultate', color }) {
   return (
     <>
-      <Dot className={`h-1.5 w-1.5 ${className}`} />
+      <Dot className={`h-1.5 w-1.5 ${className}`} color={color} />
       <span className="sr-only"> {label} </span>
     </>
   );
 }
 
-/** „neu“ im Menü bei „Ligen“. narrow: Auf sehr schmalen Handys fehlt mit vier Tabs der Platz, dort steht ein Punkt. */
-export function NewBadge({ narrow = false }) {
+/** „neu“ im Menü bei „Ligen“. narrow: Auf sehr schmalen Handys fehlt mit vier Tabs der Platz, dort steht ein Punkt. active: dunkel auf dem orangen Tab. */
+export function NewBadge({ narrow = false, active = false }) {
   return (
     <>
       <span
-        className={`relative -top-[1.5px] ml-1.5 inline-block rounded-full bg-[#DE754B]/20 px-1.5 text-[0.72em] leading-[1.89] tracking-wide text-[#DE754B] uppercase ${
-          narrow ? 'max-[375px]:hidden' : ''
-        }`}
+        className={`relative -top-[1.5px] ml-1.5 inline-block rounded-full px-1.5 text-[0.72em] leading-[1.89] tracking-wide uppercase ${
+          active ? 'bg-[#060708]/15 text-[#060708]' : 'bg-[#DE754B]/20 text-[#DE754B]'
+        } ${narrow ? 'max-[375px]:hidden' : ''}`}
       >
         <span className="sr-only">, </span>
         neu
       </span>
-      {narrow && <NewDot className="mb-0.5 ml-1.5 min-[375px]:hidden" label="neu" />}
+      {narrow && (
+        <NewDot className="mb-0.5 ml-1.5 min-[375px]:hidden" label="neu" color={active ? 'bg-[#060708]' : undefined} />
+      )}
     </>
   );
 }
