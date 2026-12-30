@@ -357,17 +357,16 @@ export function MainScreen({ data }) {
             month={activeSeason?.month || null}
             preview={backendConfig.isDevProject ? headerPreview : null}
           />
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <button
-              type="button"
-              onClick={() => setShowProfile(true)}
-              title="Mein Profil"
-              className="flex max-w-[7.5rem] items-center gap-2 rounded-full bg-[#14161A] py-1 pr-3 pl-1 max-[379px]:max-w-[6.25rem] max-[379px]:gap-1.5 sm:max-w-[10rem] text-[13px] font-bold whitespace-nowrap text-[#F4ECC2] ring-1 ring-[#2B2F37] hover:ring-[#DE754B]"
-            >
-              <PlayerAvatar player={me} sizeClass="h-8 w-8 text-xs" />
-              <span className="truncate">{me.nickname}</span>
-            </button>
-          </div>
+          {/* Nur das Foto; der Rand macht die Fläche zum Antippen 44 px gross, ohne etwas zu verschieben */}
+          <button
+            type="button"
+            onClick={() => setShowProfile(true)}
+            title="Mein Profil"
+            aria-label={`Mein Profil, ${me.nickname}`}
+            className="-m-0.5 shrink-0 rounded-full p-0.5 hover:ring-2 hover:ring-[#DE754B]"
+          >
+            <PlayerAvatar player={me} sizeClass="h-10 w-10 text-sm" />
+          </button>
         </div>
       </header>
 
