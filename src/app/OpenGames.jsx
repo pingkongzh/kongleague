@@ -42,7 +42,7 @@ function GamesHeader({ season, me, canPlay, missing, leagueName }) {
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-[26px] leading-8 font-black text-[#F4ECC2]">{title}</h2>
         {leagueName && (
-          <span className="shrink-0 rounded-full bg-[#8E95A2]/20 px-3.5 py-1 text-lg leading-6 font-bold text-[#F3F4F6] max-[359px]:px-2.5 max-[359px]:text-[15px]">
+          <span className="shrink-0 rounded-full bg-[#8E95A2]/20 px-3.5 py-1 text-lg leading-6 font-bold text-[#F4ECC2] max-[359px]:px-2.5 max-[359px]:text-[15px]">
             {leagueName}
           </span>
         )}
