@@ -226,95 +226,105 @@ export function NewBadge({ narrow = false }) {
 const MORE_BUTTON = 'w-full py-2.5 text-xs font-extrabold text-[#DE754B]';
 const SHORT = 'block min-w-0 truncate text-[13px] font-normal text-[#9CA3AF]';
 
-function ShortName({ player }) {
+/** levelIfRoom: Auf sehr schmalen Handys ohne Klassierung, damit der ganze Satz Platz hat. */
+function ShortName({ player, levelIfRoom = false }) {
   return (
     <>
       {player?.nickname || 'Ehemaliges Mitglied'}
       {player?.sttClass && (
-        <>
+        <span className={levelIfRoom ? 'max-[360px]:hidden' : ''}>
           {' '}
           <Level player={player} />
-        </>
+        </span>
       )}
     </>
   );
 }
 
-/** „Liga 1: Noa D2 gewinnt den Januar“ */
-function ShortWinner({ winner, playersById }) {
+function Badge({ children }) {
   return (
-    <span className={SHORT}>
-      <span className="font-semibold text-[#F3F4F6]">Liga 1: </span>
-      <ShortName player={playersById[winner.playerId]} /> gewinnt den {monthName(winner.month)}
+    <span className="shrink-0 rounded-full bg-[#8E95A2]/20 px-2.5 text-xs leading-[22px] text-[#F4ECC2]">
+      {children}
     </span>
   );
 }
 
-/** „Noa D2 schlägt Mika D1“, davor bei einem Highlight dessen Art. */
-function ShortResult({ match: m, kind, groupWinner, season, playersById }) {
-  if (groupWinner) {
-    return (
-      <span className={SHORT}>
-        <span className="font-semibold text-[#F3F4F6]">{kind}: </span>
-        <ShortName player={playersById[groupWinner]} /> gewinnt {season.leagues.find((l) => l.id === m.leagueId).name}
-      </span>
-    );
-  }
-  const person = (id) => <ShortName player={playersById[id]} />;
+/** „Noa D2 schlägt Mika D1“ */
+function ShortResult({ match: m, playersById }) {
   const [winner, loser] = m.score1 > m.score2 ? [m.player1Id, m.player2Id] : [m.player2Id, m.player1Id];
   return (
     <span className={SHORT}>
-      {kind && <span className="font-semibold text-[#F3F4F6]">{kind}: </span>}
-      {isPerfect(kind) ? (
+      <ShortName player={playersById[winner]} /> {m.forfeitBy ? '–' : 'schlägt'}{' '}
+      <ShortName player={playersById[loser]} />
+      {m.forfeitBy && ', Forfait'}
+    </span>
+  );
+}
+
+/** Das Highlight in einem Satz: „Noa D2 schlägt Mika D1 3:2“, „Noa D2 gewinnt Liga 5“, „… alle 3 Spiele“. */
+function ShortHighlight({ kind, match: m, groupWinner, season, playersById }) {
+  const person = (id) => <ShortName levelIfRoom player={playersById[id]} />;
+  const winner = groupWinner || realWinner(m);
+  const loser = winner === m.player1Id ? m.player2Id : m.player1Id;
+  return (
+    <span className={SHORT}>
+      {person(winner)} {groupWinner && <>gewinnt {season.leagues.find((l) => l.id === m.leagueId).name}</>}
+      {isPerfect(kind) && <>gewinnt {allGames(m, season)}</>}
+      {!groupWinner && !isPerfect(kind) && (
         <>
-          {person(winner)} gewinnt {allGames(m, season)}
-        </>
-      ) : (
-        <>
-          {person(winner)} {m.forfeitBy ? '–' : 'schlägt'} {person(loser)}
-          {m.forfeitBy && ', Forfait'}
+          schlägt {person(loser)} {Math.max(m.score1, m.score2)}:{Math.min(m.score1, m.score2)}
         </>
       )}
     </span>
   );
 }
 
+/** „Noa D2 gewinnt Liga 1 im Januar“ */
+function ShortWinner({ winner, playersById }) {
+  return (
+    <span className={SHORT}>
+      <ShortName levelIfRoom player={playersById[winner.playerId]} /> gewinnt Liga 1 im {monthName(winner.month)}
+    </span>
+  );
+}
+
 /**
- * Zeile zu den Resultaten, in „Meine Spiele“ und „Ligen“ gleich: „2 neu“ mit dem letzten Resultat, darunter ein
- * Highlight. Ist das letzte Resultat selbst das Highlight, bleibt es bei einer Zeile. Ohne Neues: „Alle Resultate“.
+ * Zeile zu den Resultaten, in „Meine Spiele“ und „Ligen“ gleich: „2 neu“ mit dem letzten Resultat, darunter „Highlight“
+ * mit dem wichtigsten. Ist das letzte Resultat selbst das Highlight, steht es nur einmal da. Ohne Neues: „Alle Resultate“.
  * winner: Sieg in Liga 1 im Vormonat, solange neu; er geht den anderen Highlights vor.
  */
 export function ResultsRow({ results, winner = null, season, playersById, onOpen }) {
   const [last] = results;
   const [top] = firstOfEachKind(allHighlights(results, playersById, season));
-  const lastIsTop = top?.match === last;
-  const isNew = Boolean(last || winner);
+  const highlight = winner ? (
+    <ShortWinner winner={winner} playersById={playersById} />
+  ) : (
+    top && <ShortHighlight {...top} season={season} playersById={playersById} />
+  );
+  const once = !last || (!winner && top?.match === last); // ein einziger Satz, beide Felder darüber
+  const label = highlight && <Badge>Highlight</Badge>;
   return (
     <button
       type="button"
       onClick={onOpen}
       className="flex w-full items-center gap-2.5 rounded-3xl border border-[#24272D] bg-[#181A1E] px-3.5 py-3.5 text-left text-sm font-bold text-[#F3F4F6] transition hover:bg-[#1D2025]"
     >
-      <span className="min-w-0 flex-1">
-        <span className="flex items-baseline gap-2.5">
-          <span
-            className={`shrink-0 ${isNew ? 'rounded-full bg-[#8E95A2]/20 px-2.5 text-xs leading-[22px] text-[#F4ECC2]' : ''}`}
-          >
-            {last && `${results.length} neu`}
-            {!last && (winner ? 'neu' : 'Alle Resultate')}
-            {isNew && <span className="sr-only"> bei den Resultaten </span>}
-          </span>
-          {last && <ShortResult match={last} {...(lastIsTop && top)} season={season} playersById={playersById} />}
-          {!last && winner && <ShortWinner winner={winner} playersById={playersById} />}
+      <span className="min-w-0 flex-1 space-y-1">
+        <span className={`flex items-baseline ${once ? 'gap-1.5' : 'gap-2.5'}`}>
+          {last || winner ? (
+            <Badge>
+              {last ? `${results.length} neu` : 'neu'}
+              <span className="sr-only"> bei den Resultaten </span>
+            </Badge>
+          ) : (
+            'Alle Resultate'
+          )}
+          {once ? label : <ShortResult match={last} playersById={playersById} />}
         </span>
-        {last && winner && (
-          <span className="mt-1 block">
-            <ShortWinner winner={winner} playersById={playersById} />
-          </span>
-        )}
-        {top && !lastIsTop && !winner && (
-          <span className="mt-1 block">
-            <ShortResult {...top} season={season} playersById={playersById} />
+        {highlight && (
+          <span className="flex items-baseline gap-2.5">
+            {!once && label}
+            {highlight}
           </span>
         )}
       </span>
@@ -324,6 +334,8 @@ export function ResultsRow({ results, winner = null, season, playersById, onOpen
     </button>
   );
 }
+
+const BoxTitle = ({ children }) => <h2 className="pt-4 pb-3 text-sm font-black text-[#F4ECC2]">{children}</h2>;
 
 /** Tab „Ligen“, Ansicht „Resultate“: Fortschritt, Höhepunkte und alle Resultate des Monats, das neuste zuerst. */
 export function ResultsTab({ season, me, playersById, onSelectMember, onSeen, onBack }) {
@@ -363,6 +375,7 @@ export function ResultsTab({ season, me, playersById, onSelectMember, onSeen, on
       </RowsBox>
       {(winner || top.length > 0) && (
         <RowsBox>
+          <BoxTitle>Highlights</BoxTitle>
           {winner && <WinnerHighlight winner={winner} playersById={playersById} onSelectMember={onSelectMember} />}
           {top.slice(0, allOpen ? undefined : topCount).map((h) => {
             const shared = { leagueName: leagues[h.match.leagueId]?.name, playersById, onSelectMember };
@@ -385,6 +398,7 @@ export function ResultsTab({ season, me, playersById, onSelectMember, onSeen, on
         </RowsBox>
       ) : (
         <RowsBox>
+          <BoxTitle>Alle Resultate</BoxTitle>
           {results.slice(0, count).map((m) => {
             const own = leagues[m.leagueId]?.playerIds.includes(me.id);
             return (
