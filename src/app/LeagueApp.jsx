@@ -4,9 +4,9 @@ import { supabase } from '../backend/client';
 import { RESET_NOTICE, endExpiredSession, logout } from '../backend/auth';
 import { useLeagueData } from '../backend/useLeagueData';
 import { backendConfig } from '../backend/config';
-import { PingkongLogo } from '../components/Logo';
 import { AvatarPicker } from './AvatarPicker';
 import { ChangePinForm } from './ChangePinForm';
+import { LoadingKong } from './LoadingKong';
 import { MainScreen } from './MainScreen';
 import { SignInScreen } from './SignInScreen';
 import { StartAtTop } from './StartAtTop';
@@ -21,8 +21,9 @@ function Loading() {
   }, []);
   return (
     <div className="flex min-h-[90dvh] flex-col items-center justify-center px-4 text-center text-sm text-[#8E95A2]">
-      <PingkongLogo className="mb-4 h-20 w-20 text-[#DE754B] motion-safe:animate-pulse" />
-      Lädt …{slow && <p className="mt-2 text-xs">Das dauert länger als sonst. Hast du Empfang?</p>}
+      <LoadingKong />
+      {/* Der Platz ist von Anfang an da, damit Kong nicht springt */}
+      <p className="mt-6 min-h-4 text-xs">{slow && 'Das dauert länger als sonst. Hast du Empfang?'}</p>
     </div>
   );
 }

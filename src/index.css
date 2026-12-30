@@ -121,3 +121,88 @@
     height: calc(var(--pill-h) / 2 + 0.355em);
   }
 }
+
+/* Ladezeichen (LoadingKong.jsx): ein Schlag pro Runde. Der Ball fliegt wie im Wurf, oben langsam und unten schnell. */
+.kong-loading {
+  --beat: 0.95s;
+  --size: min(60vw, 250px);
+  width: var(--size);
+  height: var(--size);
+
+  [data-part='face'] {
+    display: inline;
+  }
+  [data-part='side-wink'] {
+    display: none;
+  }
+  [data-part='hip'] {
+    transform-origin: 48px 58px;
+  }
+  [data-part='front'] {
+    transform-origin: 18px 96px;
+  }
+  /* Masse wie im Logo (100 × 102): so liegt der Ball beim Schlag genau auf dem Hintern */
+  [data-part='ball'] {
+    left: 85%;
+    top: 48%;
+    width: 11%;
+    height: 11%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .kong-loading {
+    [data-part='hip'] {
+      animation: kong-hip var(--beat) infinite;
+    }
+    [data-part='front'] {
+      animation: kong-front var(--beat) infinite;
+    }
+    [data-part='ball'] {
+      animation: kong-ball var(--beat) infinite;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kong-loading [data-part='ball'] {
+    animation: pulse 2s ease-in-out infinite;
+  }
+}
+@keyframes kong-hip {
+  0%,
+  100% {
+    transform: rotate(-10deg);
+    animation-timing-function: ease-out;
+  }
+  30% {
+    transform: rotate(0);
+  }
+  80% {
+    transform: rotate(5deg);
+    animation-timing-function: ease-in;
+  }
+}
+@keyframes kong-front {
+  0%,
+  100% {
+    transform: rotate(-2.5deg);
+  }
+  45% {
+    transform: rotate(0);
+  }
+  80% {
+    transform: rotate(1.5deg);
+  }
+}
+@keyframes kong-ball {
+  0% {
+    transform: translateY(0);
+    animation-timing-function: cubic-bezier(0.33, 0.67, 0.67, 1);
+  }
+  50% {
+    transform: translateY(calc(var(--size) * -0.62));
+    animation-timing-function: cubic-bezier(0.33, 0, 0.67, 0.33);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
