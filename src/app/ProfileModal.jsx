@@ -18,6 +18,7 @@ function LockedRow({ label, value }) {
       <span className="font-bold">{label}</span>
       <span className="ml-auto whitespace-nowrap">{value}</span>
       <Lock aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-[#6B7280]" />
+      <span className="sr-only">ändert nur ein Club-Admin</span>
     </div>
   );
 }
@@ -145,7 +146,6 @@ export function ProfileModal({ me, leagueName, notifications, onClose, onSaved, 
           <LockedRow label="WhatsApp" value={formatPhone(me.phone)} />
           <LockedRow label="Level" value={shortLevel(me.sttClass)} />
         </div>
-        <p className="mt-2 px-1 text-xs text-[#8E95A2]">Nummer und Level ändert ein Club-Admin.</p>
 
         <NotificationSetting notifications={notifications} />
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Bell } from 'lucide-react';
-import { CloseIcon } from '../components/CloseButton';
+import { Bell, Info } from 'lucide-react';
+import { CloseButton, CloseIcon } from '../components/CloseButton';
 import { InstallGuide } from './InstallHint';
 import { currentInstallGuide } from './appInstall';
 import { rowClass } from './ListRow';
@@ -48,7 +48,7 @@ export function NotificationHint({ notifications, onMessage }) {
   );
 }
 
-/** Text unter dem Schalter. */
+/** Text im Info-Fenster. */
 export function notificationText(state) {
   if (state === 'install') return 'Am iPhone geht das nur mit der App auf dem Home-Bildschirm.';
   if (state === 'unsupported') return 'Dieser Browser kann keine Benachrichtigungen empfangen.';
@@ -57,11 +57,36 @@ export function notificationText(state) {
   return `Resultate, Forfaits und neue Gegner. ${HOW_MANY} Gilt für dieses Gerät.`;
 }
 
-/** Schalter im Profil. */
+function NotificationInfo({ state, onClose }) {
+  return (
+    <div
+      onClick={onClose}
+      role="presentation"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 p-3 sm:items-center"
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Benachrichtigungen"
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-md rounded-2xl border border-[#3A3F49] bg-[#181A1E] px-4 pt-4 pb-5"
+      >
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-black text-[#F4ECC2]">Benachrichtigungen</h2>
+          <CloseButton onClick={onClose} />
+        </div>
+        <p className="mt-2 text-sm leading-relaxed text-[#C9CDD3]">{notificationText(state)}</p>
+      </div>
+    </div>
+  );
+}
+
+/** Schalter im Profil. Alles Erklärende steht hinter dem Info-Zeichen, damit das Profil ruhig bleibt. */
 export function NotificationSetting({ notifications }) {
   const { state, on, known, busy, change } = notifications;
   const [error, setError] = useState('');
   const [showGuide, setShowGuide] = useState(false);
+  const [showInfo, setShowInfo] = useState(false);
   if (state === 'off') return null;
 
   const toggle = async () => {
@@ -78,6 +103,14 @@ export function NotificationSetting({ notifications }) {
       <div className="rounded-xl border border-[#24272D] bg-[#0C0D10]">
         <div className={rowClass}>
           <span className="font-bold text-[#F4ECC2]">Benachrichtigungen</span>
+          <button
+            type="button"
+            aria-label="Info zu den Benachrichtigungen"
+            onClick={() => setShowInfo(true)}
+            className="-ml-3 flex h-11 w-10 shrink-0 items-center justify-center text-[#8E95A2] hover:text-[#F4ECC2]"
+          >
+            <Info aria-hidden="true" className="h-4 w-4" />
+          </button>
           {state === 'install' && (
             <button
               type="button"
@@ -103,16 +136,18 @@ export function NotificationSetting({ notifications }) {
             </button>
           )}
           {(state === 'blocked' || state === 'unsupported') && (
-            <span className="ml-auto text-[#8E95A2]">{state === 'blocked' ? 'gesperrt' : 'nicht möglich'}</span>
+            <button type="button" onClick={() => setShowInfo(true)} className="ml-auto h-11 text-[#8E95A2]">
+              {state === 'blocked' ? 'gesperrt' : 'nicht möglich'}
+            </button>
           )}
         </div>
       </div>
-      <p className="mt-2 px-1 text-xs text-[#8E95A2]">{notificationText(state)}</p>
       {error && (
         <div className="mt-2">
           <Notice tone="error">{error}</Notice>
         </div>
       )}
+      {showInfo && <NotificationInfo state={state} onClose={() => setShowInfo(false)} />}
       {showGuide && <InstallGuide guide={currentInstallGuide()} onClose={() => setShowGuide(false)} />}
     </div>
   );
