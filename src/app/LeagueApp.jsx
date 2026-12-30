@@ -186,8 +186,11 @@ export default function LeagueApp() {
     };
   }, [loadSession]);
 
+  // Keine Mindesthöhe von einem Bildschirm: In der App vom iPhone-Startbildschirm zählt dort die Leiste mit der Uhrzeit
+  // mit. Die Seite liess sich dadurch um diese Höhe verschieben, und nach dem Anmelden war das Menü abgeschnitten.
+  // Der dunkle Hintergrund kommt vom body.
   return (
-    <div className="min-h-screen bg-[#060708] text-[#F3F4F6] antialiased">
+    <div className="text-[#F3F4F6] antialiased">
       {session === undefined ? (
         <Loading />
       ) : session ? (
