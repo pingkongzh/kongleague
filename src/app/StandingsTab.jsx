@@ -205,7 +205,7 @@ function toggled(set, id) {
 }
 
 /**
- * Tab „Tabelle“: die eigene Liga zuoberst, die anderen darunter und zugeklappt: eine Zeile mit Liga, wer führt
+ * Tab „Ligen“: die eigene Liga zuoberst, die anderen darunter und zugeklappt: eine Zeile mit Liga, wer führt
  * und wie viele Partien noch offen sind. Wer in keiner Liga ist, sieht alle der Reihe nach.
  */
 export function StandingsTab({ season, playersById, me, isAdmin, canRecord, onRecord, onSelectMember }) {

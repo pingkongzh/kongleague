@@ -31,11 +31,11 @@ describe('„Meine Spiele“ ohne Liga (#9)', () => {
 });
 
 describe('vor dem ersten Monat', () => {
-  it('Meine Spiele und Tabelle nennen, was dort später steht', () => {
+  it('Meine Spiele und Ligen nennen, was dort später steht', () => {
     const me = { nickname: 'Spony', status: 'active' };
     expect(beforeStartText(me, 'Januar').text).toBe('Im Januar geht es los. Dann findest du hier deine Spiele.');
-    expect(beforeStartText(me, 'Januar', 'die Tabelle').text).toBe(
-      'Im Januar geht es los. Dann findest du hier die Tabelle.',
+    expect(beforeStartText(me, 'Januar', 'alle Ligen').text).toBe(
+      'Im Januar geht es los. Dann findest du hier alle Ligen.',
     );
   });
   it('wer pausiert, wird gefragt', () =>
@@ -168,7 +168,7 @@ describe('Hinweis auf offene Spiele ab dem 20.', () => {
   });
 });
 
-describe('Wie viele mitspielen (Tab „Tabelle“)', () => {
+describe('Wie viele mitspielen (Tab „Ligen“)', () => {
   const league = (...playerIds) => ({ playerIds });
   it('laufender Monat: alle in den Ligen, egal wie sie für den nächsten Monat stehen', () => {
     const players = [{ status: 'paused' }, { status: 'active' }];

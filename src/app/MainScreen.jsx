@@ -172,7 +172,7 @@ export function peopleText(season, players) {
   return `${people} in ${season.leagues.length === 1 ? '1 Liga' : `${season.leagues.length} Ligen`}`;
 }
 
-/** Zuoberst im Tab „Tabelle“: der Monat und wie viele mitspielen. */
+/** Zuoberst im Tab „Ligen“: der Monat und wie viele mitspielen. */
 function MonthTitle({ month, people }) {
   return (
     <div className="flex items-baseline justify-between gap-3 px-0.5 pt-1.5">
@@ -182,9 +182,9 @@ function MonthTitle({ month, people }) {
   );
 }
 
-/** Tab „Tabelle“ vor dem ersten Monat. */
+/** Tab „Ligen“ vor dem ersten Monat. */
 function NoSeason({ me, nextMonth }) {
-  const { title, text } = beforeStartText(me, nextMonth, 'die Tabelle');
+  const { title, text } = beforeStartText(me, nextMonth, 'alle Ligen');
   return (
     <Card className="space-y-2">
       <div className="text-sm font-black tracking-wide text-[#DE754B] uppercase">{title}</div>
@@ -200,7 +200,7 @@ export function MainScreen({ data }) {
   const { me, players, playersById, season, activeSeason, seasons, selectSeason, reload } = data;
   const [tab, setTab] = useState(() => tabFromUrl(window.location.search, me.role === 'admin') || 'matches');
   const notifications = useNotifications(me.id);
-  const [view, setView] = useState('table'); // im Tab „Tabelle“: 'table' oder 'results'
+  const [view, setView] = useState('table'); // im Tab „Ligen“: 'table' oder 'results'
   const header = useRef(null);
   // Jeder Tab beginnt oben. Wer schon gescrollt hat, behält das Menü an derselben Stelle.
   useLayoutEffect(() => {
@@ -259,7 +259,7 @@ export function MainScreen({ data }) {
   const newCount = fresh.length;
   const tabs = [
     { id: 'matches', label: 'Meine Spiele' },
-    { id: 'standings', label: 'Tabelle' },
+    { id: 'standings', label: 'Ligen' },
     {
       id: 'month',
       label: nextMonth,

@@ -104,7 +104,7 @@ export function NewDot({ className = '', label = 'neue Resultate' }) {
   );
 }
 
-/** „neu“ im Menü bei „Tabelle“. narrow: Auf sehr schmalen Handys fehlt mit vier Tabs der Platz, dort steht ein Punkt. */
+/** „neu“ im Menü bei „Ligen“. narrow: Auf sehr schmalen Handys fehlt mit vier Tabs der Platz, dort steht ein Punkt. */
 export function NewBadge({ narrow = false }) {
   return (
     <>
@@ -154,7 +154,7 @@ function ShortResult({ match: m, kind, playersById }) {
 }
 
 /**
- * Zeile zu den Resultaten, in „Meine Spiele“ und „Tabelle“ gleich: „2 neu“ mit dem letzten Resultat, darunter ein
+ * Zeile zu den Resultaten, in „Meine Spiele“ und „Ligen“ gleich: „2 neu“ mit dem letzten Resultat, darunter ein
  * Highlight. Ist das letzte Resultat selbst das Highlight, bleibt es bei einer Zeile. Ohne Neues: „Alle Resultate“.
  */
 export function ResultsRow({ results, playersById, onOpen }) {
@@ -188,7 +188,7 @@ export function ResultsRow({ results, playersById, onOpen }) {
   );
 }
 
-/** Tab „Tabelle“, Ansicht „Resultate“: Fortschritt, Höhepunkte und alle Resultate des Monats, das neuste zuerst. */
+/** Tab „Ligen“, Ansicht „Resultate“: Fortschritt, Höhepunkte und alle Resultate des Monats, das neuste zuerst. */
 export function ResultsTab({ season, me, playersById, onSelectMember, onSeen, onBack }) {
   const [count, setCount] = useState(FIRST);
   const [seen] = useState(readSeen); // Stand beim Öffnen, damit „Neu“ stehen bleibt, solange man schaut
@@ -207,7 +207,7 @@ export function ResultsTab({ season, me, playersById, onSelectMember, onSeen, on
     <div className="space-y-3">
       <button
         type="button"
-        aria-label="Zurück zur Tabelle"
+        aria-label="Zurück zu den Ligen"
         onClick={onBack}
         className="flex items-center gap-2.5 px-0.5 py-1 text-lg font-bold text-[#F3F4F6]"
       >

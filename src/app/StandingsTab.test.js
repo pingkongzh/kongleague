@@ -34,7 +34,7 @@ const render = (meId, matches = [], season = {}) =>
   );
 const names = (html) => [...html.matchAll(/Nick-(\w)/g)].map((m) => m[1]).join('');
 
-describe('Tab „Tabelle“', () => {
+describe('Tab „Ligen“', () => {
   it('offen ist die eigene Liga, ohne Liga die oberste', () => {
     expect(initiallyOpenLeague(leagues, 'e').id).toBe('l2');
     expect(initiallyOpenLeague(leagues, 'x').id).toBe('l1');
