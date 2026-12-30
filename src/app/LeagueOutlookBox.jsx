@@ -49,10 +49,10 @@ export function LeagueOutlookBox({
             Liga {tier}{' '}
             {leagueCount > 1 && <span className="text-[15px] font-bold text-[#8E95A2]">von {leagueCount}</span>}
           </span>
+          {change && <span className="text-[13px] leading-tight font-bold text-[#8E95A2]">{change}</span>}
           <span className="text-[13px] leading-tight font-bold text-[#8E95A2]">
             {games + 1}er-Gruppe{!final && ', Stand heute'}
           </span>
-          {change && <span className="text-[13px] leading-tight font-bold text-[#8E95A2]">{change}</span>}
           <span className="mt-1 rounded-full bg-[#24272D] px-3 py-1.5 text-sm leading-tight font-bold text-[#F4ECC2]">
             {countdown}
           </span>
