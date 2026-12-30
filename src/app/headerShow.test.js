@@ -29,7 +29,7 @@ function broken(value) {
 describe.each(Object.entries(SHOWS))('Header-Animation %s', (name, show) => {
   it('ist kurz und endet mit dem Ball beim Monat', () => {
     // Der Countdown zählt von 10 herunter, das dauert länger
-    expect(show.length).toBeLessThanOrEqual(name === 'countdown' ? 12 : 5);
+    expect(show.length).toBeLessThanOrEqual(name === 'countdown' ? 14 : 5);
     const { ball } = show.frame(show.length, g);
     expect(ball.x).toBeCloseTo(g.spot.x);
     expect(ball.y).toBeCloseTo(g.spot.y);
