@@ -1,6 +1,7 @@
 import { startText } from '../backend/monthStart';
 import { ClimbingKong, LeagueOutlookBox, OutlookTitle } from './LeagueOutlookBox';
 import { FLOORS } from './kongMotion';
+import { Button } from './ui';
 
 const CHANGE = {
   up: { icon: '↑', text: 'Du steigst auf', className: 'text-[#DE754B]' },
@@ -9,6 +10,25 @@ const CHANGE = {
   back: { text: 'Hier steigst du wieder ein' },
   new: { text: 'Hier steigst du ein' },
 };
+
+/** Im laufenden Monat gesperrt, für den nächsten ist die Anmeldung wieder offen. */
+export function SignUpAgain({ nextMonth, until, busy, onJoin }) {
+  return (
+    <section className="relative overflow-hidden rounded-3xl border border-[#24272D] bg-[#0C0D10]">
+      <div className="absolute -right-5 bottom-0 h-[176px] w-[250px] max-[379px]:-right-12 max-[339px]:-right-[72px]">
+        <ClimbingKong days={FLOORS} />
+      </div>
+      <div className="relative flex flex-col items-start gap-1.5 pt-9 pb-10 pl-4">
+        <OutlookTitle month={nextMonth} />
+        <span className="text-2xl leading-tight font-black text-[#F4ECC2]">Wieder dabei?</span>
+        <span className="text-[13px] leading-tight font-bold text-[#8E95A2]">Anmelden bis {until}</span>
+        <Button className="mt-2" onClick={onJoin} disabled={busy}>
+          Ich spiele mit
+        </Button>
+      </div>
+    </section>
+  );
+}
 
 /** Ab wann man sich für den Monat nach der Sperre anmelden kann: ab dem Monatswechsel. days: Kalendertage bis dann. */
 export function signUpAgainText(days) {
