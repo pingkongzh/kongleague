@@ -104,45 +104,43 @@ export function NewDot({ className = '', label = 'neue Resultate' }) {
   );
 }
 
-const newText = (n) => (n === 1 ? '1 neues Resultat' : `${n} neue Resultate`);
+/** Was in der Zeile steht: die neuste Überraschung, sonst der neuste Krimi, sonst das neuste Resultat. */
+export function previewResult(results, playersById) {
+  for (const kind of ['Überraschung', 'Krimi']) {
+    const match = results.find((m) => highlightKind(m, playersById) === kind);
+    if (match) return { kind, match };
+  }
+  return { kind: null, match: results[0] };
+}
 
-/** Zeile über der Tabelle, die zu den Resultaten führt: „2 neue Resultate“, sonst „Alle Resultate“. */
-export function ResultsRow({ newCount, onOpen }) {
+/**
+ * Zeile zu den Resultaten, in „Meine Spiele“ und „Tabelle“ gleich: „2 neu“, daneben ein Höhepunkt daraus.
+ * Ohne neue Resultate steht nur „Alle Resultate“.
+ */
+export function ResultsRow({ results, playersById, onOpen }) {
+  const { kind, match: m } = previewResult(results, playersById);
+  const name = (id) => playersById[id]?.nickname || 'Ehemaliges Mitglied';
+  const [winner, loser] = m && m.score1 > m.score2 ? [m.player1Id, m.player2Id] : [m?.player2Id, m?.player1Id];
   return (
     <button
       type="button"
       onClick={onOpen}
       className="flex w-full items-center gap-2.5 rounded-3xl border border-[#24272D] bg-[#181A1E] px-3.5 py-3.5 text-left text-sm font-bold text-[#F3F4F6] transition hover:bg-[#1D2025]"
     >
-      {newCount > 0 && <Dot />}
-      <span className="flex-1">{newCount > 0 ? newText(newCount) : 'Alle Resultate'}</span>
-      <span aria-hidden="true" className="text-[#DE754B]">
-        →
-      </span>
-    </button>
-  );
-}
-
-/** Teaser zuoberst in „Meine Spiele“, nur wenn es Neues gibt: eine flache Zeile mit Anzahl und neustem Resultat. */
-export function ResultsTeaser({ results, playersById, onOpen }) {
-  if (results.length === 0) return null;
-  const [m] = results;
-  const [winner, loser] = m.score1 > m.score2 ? [m.player1Id, m.player2Id] : [m.player2Id, m.player1Id];
-  const name = (id) => playersById[id]?.nickname || 'Ehemaliges Mitglied';
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="flex min-h-[50px] w-full items-center gap-2.5 rounded-3xl border border-[#24272D] bg-[#181A1E] px-3.5 text-left text-sm transition hover:bg-[#1D2025]"
-    >
-      <Dot />
+      {m && <Dot />}
       <span className="flex min-w-0 flex-1 items-baseline gap-2.5">
-        <b className="shrink-0 text-[#F3F4F6]">{newText(results.length)}</b>
-        <span className="truncate text-xs text-[#9CA3AF]">
-          {m.forfeitBy ? `${name(winner)} – ${name(loser)}, Forfait` : `${name(winner)} schlägt ${name(loser)}`}
+        <span className="shrink-0">
+          {m ? `${results.length} neu` : 'Alle Resultate'}
+          {m && <span className="sr-only"> bei den Resultaten </span>}
         </span>
+        {m && (
+          <span className="truncate text-[13px] font-normal text-[#9CA3AF]">
+            {kind && <span className="font-semibold text-[#DE754B]">{kind}: </span>}
+            {m.forfeitBy ? `${name(winner)} – ${name(loser)}, Forfait` : `${name(winner)} schlägt ${name(loser)}`}
+          </span>
+        )}
       </span>
-      <span aria-hidden="true" className="font-extrabold text-[#DE754B]">
+      <span aria-hidden="true" className="text-[#DE754B]">
         →
       </span>
     </button>

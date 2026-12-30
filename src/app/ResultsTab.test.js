@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { ResultsRow, ResultsTab, ResultsTeaser, highlightKind, highlights, newResults } from './ResultsTab.jsx';
+import { ResultsRow, ResultsTab, highlightKind, highlights, newResults } from './ResultsTab.jsx';
 
 const players = {
   a: { id: 'a', nickname: 'Mika', sttClass: 'D1' },
@@ -46,26 +46,27 @@ describe('Neue Resultate', () => {
   it('seit dem letzten Blick, ohne die eigenen', () => expect(ids('2027-01-12T00:00:00Z')).toEqual(['neu']));
   it('beim ersten Mal sind alle neu', () => expect(ids(null)).toEqual(['neu', 'alt']));
   it('nach dem Blick auf das neuste ist nichts mehr neu', () => expect(ids('2027-01-14T12:00:00Z')).toEqual([]));
-  it.each([
-    [0, 'Alle Resultate'],
-    [1, '1 neues Resultat<'],
-    [2, '2 neue Resultate'],
-  ])('Zeile bei %i neuen', (newCount, text) =>
-    expect(renderToStaticMarkup(createElement(ResultsRow, { newCount }))).toContain(text),
-  );
 });
 
-describe('Teaser in „Meine Spiele“', () => {
-  const teaser = (results) =>
-    renderToStaticMarkup(createElement(ResultsTeaser, { results, playersById: players })).replace(/<[^>]*>/g, '');
-  it('ohne Neues steht nichts da', () => expect(teaser([])).toBe(''));
-  it('Anzahl und das neuste, wer gewonnen hat zuerst', () =>
-    expect(teaser([match('x', '14', ['a', 'b'], 1, 3), match('y', '13', ['a', 'c'])])).toBe(
-      '2 neue ResultateNoa schlägt Mika→',
+describe('Zeile zu den Resultaten', () => {
+  const row = (results) =>
+    renderToStaticMarkup(createElement(ResultsRow, { results, playersById: players })).replace(/<[^>]*>/g, '');
+  it('ohne Neues', () => expect(row([])).toBe('Alle Resultate→'));
+  it('ohne Höhepunkt das neuste, wer gewonnen hat zuerst', () =>
+    expect(row([match('x', '14', ['a', 'b'], 1, 3), match('y', '13', ['a', 'b'])])).toBe(
+      '2 neu bei den Resultaten Noa schlägt Mika→',
+    ));
+  it('ein Krimi geht vor, auch wenn er älter ist', () =>
+    expect(row([match('x', '14', ['a', 'b'], 1, 3), match('y', '13', ['a', 'b'], 3, 2)])).toBe(
+      '2 neu bei den Resultaten Krimi: Mika schlägt Noa→',
+    ));
+  it('eine Überraschung geht vor einem Krimi', () =>
+    expect(row([match('x', '14', ['a', 'b'], 3, 2), match('y', '13', ['c', 'a'], 0, 3)])).toBe(
+      '2 neu bei den Resultaten Überraschung: Mika schlägt Jona→',
     ));
   it('Forfait: niemand „schlägt“ jemanden', () =>
-    expect(teaser([{ ...match('x', '14', ['a', 'b'], 0, 3), forfeitBy: 'a' }])).toBe(
-      '1 neues ResultatNoa – Mika, Forfait→',
+    expect(row([{ ...match('x', '14', ['a', 'b'], 0, 3), forfeitBy: 'a' }])).toBe(
+      '1 neu bei den Resultaten Noa – Mika, Forfait→',
     ));
 });
 

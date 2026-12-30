@@ -8,7 +8,7 @@ import { PlayerAvatar } from '../components/PlayerAvatar';
 import { PlayerCard } from './PlayerCard';
 import { OpenGames } from './OpenGames';
 import { OwnResults } from './RecentResults';
-import { NewDot, ResultsTab, ResultsRow, ResultsTeaser, newResults, readSeen } from './ResultsTab';
+import { NewDot, ResultsTab, ResultsRow, newResults, readSeen } from './ResultsTab';
 import { RulesModal } from './RulesModal';
 import { StandingsTab } from './StandingsTab';
 import { RecordLeagueMatchModal } from '../features/league/RecordLeagueMatchModal';
@@ -415,8 +415,8 @@ export function MainScreen({ data }) {
           </Notice>
         )}
 
-        {tab === 'matches' && (
-          <ResultsTeaser
+        {tab === 'matches' && newCount > 0 && (
+          <ResultsRow
             results={fresh}
             playersById={playersById}
             onOpen={() => {
@@ -490,7 +490,7 @@ export function MainScreen({ data }) {
           <MonthTitle month={season ? monthName(season.month) : nextMonth} people={peopleText(season, players)} />
         )}
         {tab === 'standings' && view === 'table' && season && season.leagues.length > 0 && (
-          <ResultsRow newCount={newCount} onOpen={() => setView('results')} />
+          <ResultsRow results={fresh} playersById={playersById} onOpen={() => setView('results')} />
         )}
         {tab === 'standings' && view === 'results' && season && season.leagues.length > 0 && (
           <ResultsTab
