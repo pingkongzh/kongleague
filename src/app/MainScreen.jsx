@@ -187,8 +187,8 @@ function NoSeason({ me, nextMonth }) {
   const { title, text } = beforeStartText(me, nextMonth, 'die Tabelle');
   return (
     <Card className="space-y-2">
-      <div className="text-xs font-black tracking-wide text-[#DE754B] uppercase">{title}</div>
-      <p className="text-sm text-[#E5E7EB]">{text}</p>
+      <div className="text-sm font-black tracking-wide text-[#DE754B] uppercase">{title}</div>
+      <p className="text-base text-[#E5E7EB]">{text}</p>
     </Card>
   );
 }

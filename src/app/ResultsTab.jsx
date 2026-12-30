@@ -133,7 +133,7 @@ export function ResultsTeaser({ results, playersById, onOpen }) {
     <button
       type="button"
       onClick={onOpen}
-      className="flex h-11 w-full items-center gap-2.5 rounded-xl border border-[#24272D] bg-[#181A1E] px-3.5 text-left text-[13px] transition hover:bg-[#1D2025]"
+      className="flex min-h-[50px] w-full items-center gap-2.5 rounded-3xl border border-[#24272D] bg-[#181A1E] px-3.5 text-left text-sm transition hover:bg-[#1D2025]"
     >
       <Dot />
       <span className="flex min-w-0 flex-1 items-baseline gap-2.5">
