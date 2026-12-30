@@ -8,7 +8,7 @@ import { PlayerAvatar } from '../components/PlayerAvatar';
 import { PlayerCard } from './PlayerCard';
 import { OpenGames } from './OpenGames';
 import { OwnResults } from './RecentResults';
-import { NewBadge, ResultsTab, ResultsRow, newResults, readSeen } from './ResultsTab';
+import { NewBadge, ResultsTab, ResultsRow, newResults, newWinner, readSeen } from './ResultsTab';
 import { RulesModal } from './RulesModal';
 import { StandingsTab } from './StandingsTab';
 import { RecordLeagueMatchModal } from '../features/league/RecordLeagueMatchModal';
@@ -256,7 +256,8 @@ export function MainScreen({ data }) {
   const newTier = newLeagueTier(season, me.id);
   const phase = signUpPhase(activeSeason);
   const fresh = season ? newResults(season, me, seen) : [];
-  const newCount = fresh.length;
+  const winner = newWinner(season, seen);
+  const hasNews = fresh.length > 0 || winner !== null;
   const tabs = [
     { id: 'matches', label: 'Meine Spiele' },
     { id: 'standings', label: 'Ligen' },
@@ -401,7 +402,7 @@ export function MainScreen({ data }) {
                     <span className="sr-only"> Leute</span>
                   </span>
                 )}
-                {t.id === 'standings' && newCount > 0 && tab !== 'standings' && <NewBadge narrow={tabs.length > 3} />}
+                {t.id === 'standings' && hasNews && tab !== 'standings' && <NewBadge narrow={tabs.length > 3} />}
               </button>
             ))}
           </div>
@@ -415,9 +416,10 @@ export function MainScreen({ data }) {
           </Notice>
         )}
 
-        {tab === 'matches' && newCount > 0 && (
+        {tab === 'matches' && hasNews && (
           <ResultsRow
             results={fresh}
+            winner={winner}
             season={season}
             playersById={playersById}
             onOpen={() => {
@@ -491,7 +493,13 @@ export function MainScreen({ data }) {
           <MonthTitle month={season ? monthName(season.month) : nextMonth} people={peopleText(season, players)} />
         )}
         {tab === 'standings' && view === 'table' && season && season.leagues.length > 0 && (
-          <ResultsRow results={fresh} season={season} playersById={playersById} onOpen={() => setView('results')} />
+          <ResultsRow
+            results={fresh}
+            winner={winner}
+            season={season}
+            playersById={playersById}
+            onOpen={() => setView('results')}
+          />
         )}
         {tab === 'standings' && view === 'results' && season && season.leagues.length > 0 && (
           <ResultsTab

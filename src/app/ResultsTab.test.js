@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { ResultsRow, ResultsTab, highlightKind, highlights, newResults } from './ResultsTab.jsx';
+import { ResultsRow, ResultsTab, highlightKind, highlights, newResults, newWinner } from './ResultsTab.jsx';
 
 const players = {
   a: { id: 'a', nickname: 'Mika', sttClass: 'D1' },
@@ -103,6 +103,8 @@ describe('Höhepunkte', () => {
     const kinds = (...matches) => matches.map((m) => highlightKind(m, players, season(matches)));
     it('erst das letzte Spiel zählt, wenn alle gewonnen sind', () =>
       expect(kinds(one, two)).toEqual([null, 'Ungeschlagen']));
+    it('alle 3:0 heisst ohne Satzverlust', () =>
+      expect(kinds(one, { ...two, score1: 0 })).toEqual([null, 'Ohne Satzverlust']));
     it('nicht mit einer offenen Partie, einer Niederlage oder einem Forfait', () => {
       expect(kinds(two, open[0])[0]).not.toBe('Ungeschlagen');
       expect(kinds({ ...one, score1: 1, score2: 3 }, two)).not.toContain('Ungeschlagen');
@@ -120,7 +122,7 @@ describe('Höhepunkte', () => {
     const s = season([
       match('krimi', '14', ['c', 'b'], 3, 2),
       match('überraschung', '13', ['a', 'c']),
-      match('perfekt', '12', ['d', 'e']),
+      match('perfekt', '12', ['d', 'e'], 3, 1),
       match('perfekt zuerst', '11', ['d', 'f']),
     ]);
     expect(highlights(s, players, now).map((h) => h.kind)).toEqual(['Ungeschlagen', 'Überraschung', 'Krimi']);
@@ -143,6 +145,34 @@ describe('Höhepunkte', () => {
       'Krimi in Liga 3Noa D2 gewinnt gegen Mika D13 : 2',
     );
   });
+});
+
+describe('Sieg in Liga 1 im Vormonat', () => {
+  const createdAt = new Date('2027-02-01T00:00:00+01:00');
+  const winner = { playerId: 'c', month: '2027-01-01' };
+  const february = { ...season(open), createdAt, lastWinner: winner };
+  const text = (component, props) =>
+    renderToStaticMarkup(createElement(component, { season: february, playersById: players, me, ...props })).replace(
+      /<[^>]*>/g,
+      '',
+    );
+  it('neu, bis man seit dem Monatswechsel die Resultate angeschaut hat', () => {
+    expect(newWinner(february, null)).toBe(winner);
+    expect(newWinner(february, '2027-01-31T20:00:00Z')).toBe(winner);
+    expect(newWinner(february, createdAt.toISOString())).toBeNull();
+    expect(newWinner(season(open), null)).toBeNull();
+    expect(newWinner(null, null)).toBeNull();
+  });
+  it('Zeile ohne und mit neuen Resultaten', () => {
+    expect(text(ResultsRow, { results: [], winner })).toBe(
+      'neu bei den Resultaten Liga 1: Jona C9 gewinnt den Januar→',
+    );
+    expect(text(ResultsRow, { results: [match('x', '14', ['a', 'b'], 1, 3)], winner })).toBe(
+      '1 neu bei den Resultaten Noa D2 schlägt Mika D1Liga 1: Jona C9 gewinnt den Januar→',
+    );
+  });
+  it('zuoberst in der Liste, auch vor dem ersten Resultat', () =>
+    expect(text(ResultsTab)).toContain('Sieg in Liga 1Jona C9 gewinnt den Januar'));
 });
 
 describe('Ansicht „Resultate“', () => {
