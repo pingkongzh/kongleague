@@ -39,9 +39,9 @@ describe('Eigene offene Spiele', () => {
     expect(html).not.toContain('>Jona<');
     expect(html.match(/>Resultat</g)).toHaveLength(2);
   });
-  it('Titel und Liga, ohne Monat und Frist', () => {
-    expect(render()).toContain('>Noch 2 Spiele<');
-    expect(render()).toContain('>Liga 4<');
+  it('Titel mit der Liga, ohne Monat und Frist', () => {
+    expect(render()).toContain('>Noch 2 Spiele in Liga 4<');
+    expect(render({ showLeague: false })).toContain('>Noch 2 Spiele<');
     expect(render()).not.toContain('22:00');
   });
   it('nach der Resultatsperre ohne WhatsApp, mit dem Stand statt dem Knopf', () => {
@@ -63,6 +63,16 @@ describe('Titel über den eigenen Spielen', () => {
       played: 1,
       total: 3,
     }));
+  it('Liga im Titel, bei der Bilanz darunter', () => {
+    const inLeague = (matches, canPlay = true) =>
+      gamesTitle({ season: { matches }, meId: 'a', canPlay, leagueName: 'Liga 4' });
+    expect(inLeague(open).title).toBe('Noch 2 Spiele in Liga 4');
+    expect(inLeague(open, false).title).toBe('0 von 2 gespielt in Liga 4');
+    expect(inLeague([match('1', 'a', 'b', 3, 1)])).toMatchObject({
+      title: 'Alles gespielt!',
+      note: '1 Sieg, 0 Niederlagen in Liga 4',
+    });
+  });
   it('ein Spiel', () => expect(title([match('1', 'a', 'b')]).title).toBe('Noch 1 Spiel'));
   it('alles gespielt: Bilanz aus eigener Sicht', () =>
     expect(title([match('1', 'a', 'b', 3, 1), match('2', 'c', 'a', 0, 3), match('3', 'd', 'a', 3, 2)])).toMatchObject({
