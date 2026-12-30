@@ -56,13 +56,17 @@ describe('Zeile zu den Resultaten', () => {
     expect(row([match('x', '14', ['a', 'b'], 1, 3), match('y', '13', ['a', 'b'])])).toBe(
       '2 neu bei den Resultaten Noa schlägt Mika→',
     ));
-  it('ein Krimi geht vor, auch wenn er älter ist', () =>
+  it('das letzte Resultat und darunter ein Krimi', () =>
     expect(row([match('x', '14', ['a', 'b'], 1, 3), match('y', '13', ['a', 'b'], 3, 2)])).toBe(
-      '2 neu bei den Resultaten Krimi: Mika schlägt Noa→',
+      '2 neu bei den Resultaten Noa schlägt MikaKrimi: Mika schlägt Noa→',
     ));
   it('eine Überraschung geht vor einem Krimi', () =>
     expect(row([match('x', '14', ['a', 'b'], 3, 2), match('y', '13', ['c', 'a'], 0, 3)])).toBe(
-      '2 neu bei den Resultaten Überraschung: Mika schlägt Jona→',
+      '2 neu bei den Resultaten Mika schlägt NoaÜberraschung: Mika schlägt Jona→',
+    ));
+  it('ist das letzte Resultat selbst das Highlight, steht es nur einmal da', () =>
+    expect(row([match('x', '14', ['a', 'b'], 3, 2), match('y', '13', ['a', 'b'])])).toBe(
+      '2 neu bei den Resultaten Krimi: Mika schlägt Noa→',
     ));
   it('Forfait: niemand „schlägt“ jemanden', () =>
     expect(row([{ ...match('x', '14', ['a', 'b'], 0, 3), forfeitBy: 'a' }])).toBe(

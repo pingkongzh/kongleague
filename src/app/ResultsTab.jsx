@@ -104,39 +104,53 @@ export function NewDot({ className = '', label = 'neue Resultate' }) {
   );
 }
 
-/** Was in der Zeile steht: die neuste Überraschung, sonst der neuste Krimi, sonst das neuste Resultat. */
-export function previewResult(results, playersById) {
+/** Das Highlight für die Zeile: die neuste Überraschung, sonst der neuste Krimi, sonst null. */
+export function previewHighlight(results, playersById) {
   for (const kind of ['Überraschung', 'Krimi']) {
     const match = results.find((m) => highlightKind(m, playersById) === kind);
     if (match) return { kind, match };
   }
-  return { kind: null, match: results[0] };
+  return null;
+}
+
+/** „Noa schlägt Mika“, davor bei einem Highlight dessen Art. */
+function ShortResult({ match: m, kind, playersById }) {
+  const name = (id) => playersById[id]?.nickname || 'Ehemaliges Mitglied';
+  const [winner, loser] = m.score1 > m.score2 ? [m.player1Id, m.player2Id] : [m.player2Id, m.player1Id];
+  return (
+    <span className="block min-w-0 truncate text-[13px] font-normal text-[#9CA3AF]">
+      {kind && <span className="font-semibold text-[#DE754B]">{kind}: </span>}
+      {m.forfeitBy ? `${name(winner)} – ${name(loser)}, Forfait` : `${name(winner)} schlägt ${name(loser)}`}
+    </span>
+  );
 }
 
 /**
- * Zeile zu den Resultaten, in „Meine Spiele“ und „Tabelle“ gleich: „2 neu“, daneben ein Höhepunkt daraus.
- * Ohne neue Resultate steht nur „Alle Resultate“.
+ * Zeile zu den Resultaten, in „Meine Spiele“ und „Tabelle“ gleich: „2 neu“ mit dem letzten Resultat, darunter ein
+ * Highlight. Ist das letzte Resultat selbst das Highlight, bleibt es bei einer Zeile. Ohne Neues: „Alle Resultate“.
  */
 export function ResultsRow({ results, playersById, onOpen }) {
-  const { kind, match: m } = previewResult(results, playersById);
-  const name = (id) => playersById[id]?.nickname || 'Ehemaliges Mitglied';
-  const [winner, loser] = m && m.score1 > m.score2 ? [m.player1Id, m.player2Id] : [m?.player2Id, m?.player1Id];
+  const [last] = results;
+  const top = previewHighlight(results, playersById);
+  const lastIsTop = top?.match === last;
   return (
     <button
       type="button"
       onClick={onOpen}
       className="flex w-full items-center gap-2.5 rounded-3xl border border-[#24272D] bg-[#181A1E] px-3.5 py-3.5 text-left text-sm font-bold text-[#F3F4F6] transition hover:bg-[#1D2025]"
     >
-      {m && <Dot />}
-      <span className="flex min-w-0 flex-1 items-baseline gap-2.5">
-        <span className="shrink-0">
-          {m ? `${results.length} neu` : 'Alle Resultate'}
-          {m && <span className="sr-only"> bei den Resultaten </span>}
+      {last && <Dot />}
+      <span className="min-w-0 flex-1">
+        <span className="flex items-baseline gap-2.5">
+          <span className="shrink-0">
+            {last ? `${results.length} neu` : 'Alle Resultate'}
+            {last && <span className="sr-only"> bei den Resultaten </span>}
+          </span>
+          {last && <ShortResult match={last} kind={lastIsTop ? top.kind : null} playersById={playersById} />}
         </span>
-        {m && (
-          <span className="truncate text-[13px] font-normal text-[#9CA3AF]">
-            {kind && <span className="font-semibold text-[#DE754B]">{kind}: </span>}
-            {m.forfeitBy ? `${name(winner)} – ${name(loser)}, Forfait` : `${name(winner)} schlägt ${name(loser)}`}
+        {top && !lastIsTop && (
+          <span className="mt-1 block">
+            <ShortResult {...top} playersById={playersById} />
           </span>
         )}
       </span>
