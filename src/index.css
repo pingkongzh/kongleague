@@ -129,12 +129,6 @@
   width: var(--size);
   height: var(--size);
 
-  [data-part='face'] {
-    display: inline;
-  }
-  [data-part='side-wink'] {
-    display: none;
-  }
   [data-part='hip'] {
     transform-origin: 48px 58px;
   }
