@@ -15,6 +15,8 @@ import {
 // Erst laden, wenn eine Animation läuft: Der Start der App bleibt so schnell wie ohne
 const loadShows = () => import('./headerShows').then((m) => m.SHOWS);
 
+// Vorerst nur eine Animation am Tag. Mit true spielt Kong beim Antippen jedes Mal eine andere
+const TAP_TO_PLAY = false;
 const WAIT_S = 0.5; // kurz warten, bis die Seite steht
 const CREAM = '#F4ECC2';
 // Die Animationen rechnen ab der linken oberen Ecke der Kopfzeile, der Bereich hier beginnt weiter innen
@@ -95,8 +97,7 @@ function draw(
 
 /**
  * Logo, Schriftzug und Monat im Header. Neben dem laufenden Monat pulsiert ein heller Ball (Orange heisst dagegen
- * „neue Resultate“). Beim ersten Öffnen am Tag läuft eine kurze Animation, und wer Kong oder den Schriftzug antippt,
- * sieht jedes Mal eine andere, siehe headerShow.js. Vor dem 1. Januar 2027 läuft keine. Sie liegt über dem Header, ohne etwas zu verschieben oder zu
+ * „neue Resultate“). Beim ersten Öffnen am Tag läuft eine kurze Animation, siehe headerShow.js. Vor dem 1. Januar 2027 läuft keine. Sie liegt über dem Header, ohne etwas zu verschieben oder zu
  * blockieren. Bei reduzierter Bewegung bleibt alles ruhig.
  *
  * `label`: Text der Monatszeile, `month`: laufender Monat ('2027-01-01') oder null vor dem Start,
@@ -287,12 +288,14 @@ export function HeaderBrand({ label, month, preview }) {
         className={`${LAYER} h-[7px] w-[7px] rounded-full bg-[#F4ECC2] opacity-0`}
       />
       {/* Unsichtbar über Kong und Schriftzug, etwas grösser, damit man mit dem Daumen gut trifft */}
-      <button
-        type="button"
-        aria-label="Kong antippen"
-        onClick={() => tap.current?.()}
-        className="absolute top-1/2 -right-2 -left-3 z-10 h-14 -translate-y-1/2 touch-manipulation rounded-2xl [-webkit-tap-highlight-color:transparent] motion-reduce:hidden"
-      />
+      {TAP_TO_PLAY && (
+        <button
+          type="button"
+          aria-label="Kong antippen"
+          onClick={() => tap.current?.()}
+          className="absolute top-1/2 -right-2 -left-3 z-10 h-14 -translate-y-1/2 touch-manipulation rounded-2xl [-webkit-tap-highlight-color:transparent] motion-reduce:hidden"
+        />
+      )}
     </div>
   );
 }
