@@ -71,8 +71,8 @@ function NotificationInfo({ state, onClose }) {
         onClick={(e) => e.stopPropagation()}
         className="w-full max-w-md rounded-2xl border border-[#3A3F49] bg-[#181A1E] px-4 pt-4 pb-5"
       >
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-black text-[#F4ECC2]">Benachrichtigungen</h2>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-sm font-black text-balance text-[#F4ECC2]">Push-Benachrichtigungen direkt aufs Handy</h2>
           <CloseButton onClick={onClose} />
         </div>
         <p className="mt-2 text-sm leading-relaxed text-[#C9CDD3]">{notificationText(state)}</p>
