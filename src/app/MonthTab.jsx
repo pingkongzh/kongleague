@@ -107,7 +107,6 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
   const paused = myStatus !== 'active'; // pausiert oder gesperrt
   // Eigener Status sofort nach dem Klick, die anderen nach dem Neuladen
   const statusOf = (p) => (p.id === me.id ? (savedStatus ?? p.status) : p.status);
-  const preview = nextMonthPreview(players, me, statusOf, newMemberIds);
   // Mich immer als angemeldet laden, damit meine letzte Liga beim Umschalten auf „Ich spiele mit“ schon da ist
   const asRegistered = useMemo(
     () => players.map((p) => (p.id === me.id ? { ...p, status: 'active' } : p)),
@@ -121,7 +120,15 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
     now,
   };
   const outlook = ownOutlook({ ...planInput, meId: me.id });
+  // Wer gesperrt ist, hat nichts zu wählen und steht bei den Pausierten
+  const banned = Boolean(outlook?.banned || outlook?.outOfReach);
   const totals = leagueTotals(planInput);
+  const preview = nextMonthPreview(
+    players,
+    me,
+    (p) => (banned && p.id === me.id ? 'blocked' : statusOf(p)),
+    newMemberIds,
+  );
 
   const changeStatus = async () => {
     // Die Rückfrage kann über den Anmeldeschluss hinaus offen bleiben
@@ -153,56 +160,60 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
 
   return (
     <div className="space-y-4">
-      <Card className="space-y-3">
-        <div className="text-xs font-black tracking-wide text-[#DE754B] uppercase">Deine Teilnahme im {nextMonth}</div>
-        {lead && <p className="text-sm text-[#E5E7EB]">{lead}</p>}
-        {myStatus !== 'excluded' && (
-          <div>
-            <div
-              role="group"
-              aria-label={`Teilnahme im ${nextMonth}`}
-              className={`grid grid-cols-2 gap-1 rounded-[14px] border border-[#24272D] bg-[#0C0D10] p-1 ${frozen ? 'opacity-45' : ''}`}
-            >
-              <Choice
-                selected={!paused}
-                selectedClass="bg-[#DE754B] text-[#060708]"
-                icon={<Check aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={3} />}
-                disabled={busy || frozen}
-                onClick={() => paused && setAsking('active')}
-              >
-                Ich spiele mit
-              </Choice>
-              <Choice
-                selected={paused}
-                selectedClass="bg-[#2B2F37] text-[#F3F4F6]"
-                icon={<Pause aria-hidden="true" className="h-4 w-4 shrink-0" fill="currentColor" strokeWidth={0} />}
-                disabled={busy || frozen}
-                onClick={() => !paused && setAsking('paused')}
-              >
-                Ich pausiere
-              </Choice>
-            </div>
-            <p className="mt-3 text-center text-xs text-[#8E95A2]">
-              {frozen ? (
-                closedText({ started: Boolean(season), nextMonth })
-              ) : (
-                <SignUpUntil paused={paused} deadline={deadline} now={now} />
-              )}
-            </p>
-            {asking && (
-              <ParticipationConfirm
-                target={asking}
-                nextMonth={nextMonth}
-                inCurrentLeague={activeMemberIds?.has(me.id)}
-                busy={busy}
-                onConfirm={changeStatus}
-                onCancel={() => setAsking(null)}
-              />
-            )}
+      {!banned && (
+        <Card className="space-y-3">
+          <div className="text-xs font-black tracking-wide text-[#DE754B] uppercase">
+            Deine Teilnahme im {nextMonth}
           </div>
-        )}
-        {error && <Notice tone="error">{error}</Notice>}
-      </Card>
+          {lead && <p className="text-sm text-[#E5E7EB]">{lead}</p>}
+          {myStatus !== 'excluded' && (
+            <div>
+              <div
+                role="group"
+                aria-label={`Teilnahme im ${nextMonth}`}
+                className={`grid grid-cols-2 gap-1 rounded-[14px] border border-[#24272D] bg-[#0C0D10] p-1 ${frozen ? 'opacity-45' : ''}`}
+              >
+                <Choice
+                  selected={!paused}
+                  selectedClass="bg-[#DE754B] text-[#060708]"
+                  icon={<Check aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={3} />}
+                  disabled={busy || frozen}
+                  onClick={() => paused && setAsking('active')}
+                >
+                  Ich spiele mit
+                </Choice>
+                <Choice
+                  selected={paused}
+                  selectedClass="bg-[#2B2F37] text-[#F3F4F6]"
+                  icon={<Pause aria-hidden="true" className="h-4 w-4 shrink-0" fill="currentColor" strokeWidth={0} />}
+                  disabled={busy || frozen}
+                  onClick={() => !paused && setAsking('paused')}
+                >
+                  Ich pausiere
+                </Choice>
+              </div>
+              <p className="mt-3 text-center text-xs text-[#8E95A2]">
+                {frozen ? (
+                  closedText({ started: Boolean(season), nextMonth })
+                ) : (
+                  <SignUpUntil paused={paused} deadline={deadline} now={now} />
+                )}
+              </p>
+              {asking && (
+                <ParticipationConfirm
+                  target={asking}
+                  nextMonth={nextMonth}
+                  inCurrentLeague={activeMemberIds?.has(me.id)}
+                  busy={busy}
+                  onConfirm={changeStatus}
+                  onCancel={() => setAsking(null)}
+                />
+              )}
+            </div>
+          )}
+          {error && <Notice tone="error">{error}</Notice>}
+        </Card>
+      )}
       {!season && (
         <StartOutlook players={planInput.players} meId={me.id} month={nextMonth} onSelectMember={onSelectMember} />
       )}
@@ -211,6 +222,7 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
         outlook={outlook}
         month={season && monthName(season.month)}
         nextMonth={nextMonth}
+        monthAfter={season && monthName(season.month, 2)}
         onSelectMember={onSelectMember}
       />
 
@@ -225,7 +237,7 @@ export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMe
         // Nach dem Anmeldeschluss wäre die Einladung ein Widerspruch zu „geschlossen“
         inviteHref={myStatus === 'excluded' || frozen ? null : inviteLink({ season, nextMonth, now })}
         totals={totals}
-        registered={!paused}
+        registered={!paused && !banned}
         onSelectMember={onSelectMember}
       />
     </div>

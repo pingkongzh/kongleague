@@ -71,9 +71,11 @@ export function openGames({ me, activeSeason, phase }) {
  * Reichen die offenen Spiele nach eigenen Forfaits nicht mehr für die Pflichtspiele, ist man im nächsten Monat gesperrt:
  * Name des Monats danach, sonst null. Nimmt man ein Forfait zurück, fällt das von selbst wieder weg.
  */
-export function bannedUntil({ me, activeSeason }) {
+export function bannedUntil({ me, activeSeason, now = new Date() }) {
   const status = requiredStatus(activeSeason, me.id);
-  return status && status.missing > status.open.length ? monthName(activeSeason.month, 2) : null;
+  // Nach der Resultatsperre lässt sich nichts mehr nachholen
+  const playable = status && now < activeSeason.deadlines.resultLock ? status.open.length : 0;
+  return status && status.missing > playable ? monthName(activeSeason.month, 2) : null;
 }
 
 /**

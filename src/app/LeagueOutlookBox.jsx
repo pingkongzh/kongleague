@@ -10,7 +10,7 @@ export function OutlookTitle({ month }) {
   );
 }
 
-function ClimbingKong({ days }) {
+export function ClimbingKong({ days }) {
   const t = useMotionTime(CLIMB_SECONDS);
   return <KongScene {...climbAt(days, t)} />;
 }

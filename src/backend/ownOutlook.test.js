@@ -59,7 +59,7 @@ describe('ownOutlook', () => {
     players.forEach(({ id }) => {
       const o = look(id, { now: LOCKED });
       const tier = real.leagues.findIndex((ids) => ids.includes(id)) + 1;
-      if (tier === 0) expect(o).toEqual({ final: true, banned: true });
+      if (tier === 0) expect(o).toMatchObject({ final: true, banned: true, days: expect.any(Number) });
       else {
         expect(o.tier).toBe(tier);
         expect([id, ...o.mates.map((p) => p.id)].sort()).toEqual([...real.leagues[tier - 1]].sort());

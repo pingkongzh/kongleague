@@ -148,15 +148,25 @@ describe('Hinweis auf offene Spiele ab dem 20.', () => {
     });
   });
   it('gesperrt erst ab dem zweiten eigenen Forfait, nach dem Zurücknehmen nicht mehr', () => {
+    const january = (played) => ({
+      ...seasonWith(played),
+      month: '2027-01-01',
+      deadlines: { resultLock: new Date('2027-01-31T21:00:00Z') },
+    });
     const until = (...by) => {
-      const s = { ...seasonWith(by.length), month: '2027-01-01' };
+      const s = january(by.length);
       by.forEach((id, i) => (s.matches[i].forfeitBy = id));
-      return bannedUntil({ me: { id: 'a' }, activeSeason: s });
+      return bannedUntil({ me: { id: 'a' }, activeSeason: s, now: new Date('2027-01-22T12:00:00Z') });
     };
     expect(until()).toBeNull();
     expect(until('a')).toBeNull();
     expect(until('a', 'b', 'c')).toBeNull();
     expect(until('a', 'a')).toBe('März');
+    // Nach der Resultatsperre zählen die offenen Spiele nicht mehr
+    const late = (played) =>
+      bannedUntil({ me: { id: 'a' }, activeSeason: january(played), now: new Date('2027-01-31T21:30:00Z') });
+    expect(late(1)).toBe('März');
+    expect(late(2)).toBeNull();
     expect(bannedUntil({ me: { id: 'x' }, activeSeason: seasonWith(0) })).toBeNull();
     expect(bannedUntil({ me: { id: 'a' }, activeSeason: null })).toBeNull();
   });
