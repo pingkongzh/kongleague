@@ -67,7 +67,7 @@ export function RecordLeagueMatchModal({
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-3 sm:items-center">
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-md space-y-3.5 rounded-2xl border border-[#DE754B]/45 bg-[#181A1E] p-4 shadow-2xl"
+        className="w-full max-w-md space-y-3.5 rounded-2xl border border-[#3A3F49] bg-[#181A1E] p-4 shadow-2xl"
       >
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-black text-[#F4ECC2]">{texts.title}</h3>

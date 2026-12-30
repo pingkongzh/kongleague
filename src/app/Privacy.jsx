@@ -74,7 +74,7 @@ export function PrivacyModal({ onClose }) {
         aria-modal="true"
         aria-label="Datenschutz"
         onClick={(e) => e.stopPropagation()}
-        className="max-h-[88dvh] w-full max-w-md space-y-3 overflow-y-auto rounded-2xl border border-[#DE754B]/45 bg-[#14161A] p-4"
+        className="max-h-[88dvh] w-full max-w-md space-y-3 overflow-y-auto rounded-2xl border border-[#3A3F49] bg-[#14161A] p-4"
       >
         <div className="flex items-center justify-between">
           <h2 className="m-0 text-base font-extrabold text-[#F4ECC2]">Datenschutz</h2>

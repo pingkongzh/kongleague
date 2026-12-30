@@ -275,7 +275,7 @@ export function SignInScreen() {
       <InstallHint beforeLogin />
 
       <Card className="space-y-4">
-        <div className="grid grid-cols-2 gap-1 rounded-xl bg-[#14161A] p-1 ring-1 ring-[#DE754B]/25">
+        <div className="grid grid-cols-2 gap-1 rounded-xl bg-[#14161A] p-1 ring-1 ring-[#24272D]">
           {[
             { id: 'login', label: 'Anmelden' },
             { id: 'register', label: 'Registrieren' },

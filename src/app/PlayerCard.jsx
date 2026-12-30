@@ -70,7 +70,7 @@ export function PlayerCard({ player, me, playersById, seasons, activeSeason, act
     <div onClick={onClose} className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 p-3 sm:items-center">
       <div
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[88dvh] w-full max-w-md flex-col gap-3 rounded-2xl border border-[#DE754B]/45 bg-[#181A1E] p-4 shadow-2xl"
+        className="flex max-h-[88dvh] w-full max-w-md flex-col gap-3 rounded-2xl border border-[#3A3F49] bg-[#181A1E] p-4 shadow-2xl"
       >
         <div className="flex shrink-0 items-center justify-between">
           <h2 className="text-sm font-black text-[#F4ECC2]">{isMe ? 'Meine Player Card' : 'Player Card'}</h2>

@@ -150,7 +150,7 @@ export function MemberSheet({ player, status, lastOnline, isMe, onClose, onChang
         role="dialog"
         aria-modal="true"
         aria-label={name}
-        className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-[#DE754B]/45 bg-[#181A1E] px-4 pt-4 pb-2"
+        className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-[#3A3F49] bg-[#181A1E] px-4 pt-4 pb-2"
       >
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-black text-[#F4ECC2]">Mitglied</h2>
