@@ -203,10 +203,10 @@ export function MainScreen({ data }) {
   const [tab, setTab] = useState(() => tabFromUrl(window.location.search, me.role === 'admin') || 'matches');
   const notifications = useNotifications(me.id);
   const [view, setView] = useState('table'); // im Tab „Ligen“: 'table' oder 'results'
-  const header = useRef(null);
+  const content = useRef(null);
   // Jeder Tab beginnt oben. Wer schon gescrollt hat, behält das Menü an derselben Stelle.
   useLayoutEffect(() => {
-    const menuTop = header.current.offsetTop + header.current.offsetHeight;
+    const menuTop = content.current.offsetTop;
     if (window.scrollY > menuTop) window.scrollTo(0, menuTop);
   }, [tab, view]);
   const [seen, setSeen] = useState(readSeen); // letzter Blick auf die Resultate
@@ -353,8 +353,10 @@ export function MainScreen({ data }) {
 
   return (
     <div className="pb-16">
-      {backendConfig.isDevProject && <TestBanner onSwitch={() => setShowSwitcher(true)} />}
-      <header ref={header}>
+      {/* iOS 26 macht in der App vom Startbildschirm den oberen Rand unscharf, ausser dort liegt ein `sticky` oder `fixed`
+          Element mit deckendem Hintergrund über die ganze Breite. Der negative Wert ist grösser als die Kopfzeile: Sie
+          bleibt also nie hängen und scrollt wie gewohnt weg. Darum steht auch nichts darüber. */}
+      <header className="sticky -top-24 bg-[#060708]">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 py-2.5">
           <HeaderBrand
             label={activeSeason ? activeSeason.label : `Ab ${nextMonth} ${FIRST_MONTH.year}`}
@@ -373,8 +375,9 @@ export function MainScreen({ data }) {
           </button>
         </div>
       </header>
+      {backendConfig.isDevProject && <TestBanner onSwitch={() => setShowSwitcher(true)} />}
 
-      <main className={`mx-auto max-w-2xl px-4 pt-4 ${tab === 'matches' ? 'space-y-5' : 'space-y-4'}`}>
+      <main ref={content} className={`mx-auto max-w-2xl px-4 pt-4 ${tab === 'matches' ? 'space-y-5' : 'space-y-4'}`}>
         {/* Bleibt beim Scrollen oben stehen, die Kopfzeile scrollt weg */}
         <div className={`sticky top-0 z-30 -mx-4 -mt-4 bg-[#060708] px-4 py-2 ${tab === 'matches' ? 'mb-3' : 'mb-2'}`}>
           <div className="flex rounded-2xl bg-[#14161A] p-1 ring-1 ring-[#24272D]">
