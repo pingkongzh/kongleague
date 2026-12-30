@@ -373,9 +373,7 @@ export function MainScreen({ data }) {
 
       <main className={`mx-auto max-w-2xl px-4 pt-4 ${tab === 'matches' ? 'space-y-5' : 'space-y-4'}`}>
         {/* Bleibt beim Scrollen oben stehen, die Kopfzeile scrollt weg */}
-        <div
-          className={`sticky top-0 z-30 -mx-4 -mt-4 bg-[#060708]/95 px-4 py-2 backdrop-blur-md ${tab === 'matches' ? 'mb-3' : 'mb-2'}`}
-        >
+        <div className={`sticky top-0 z-30 -mx-4 -mt-4 bg-[#060708] px-4 py-2 ${tab === 'matches' ? 'mb-3' : 'mb-2'}`}>
           <div className="flex rounded-2xl bg-[#14161A] p-1 ring-1 ring-[#24272D]">
             {tabs.map((t) => (
               <button
