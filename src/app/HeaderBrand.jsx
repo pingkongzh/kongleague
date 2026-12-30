@@ -85,9 +85,9 @@ function draw(
 
 /**
  * Logo, Schriftzug und Monat im Header. Neben dem laufenden Monat pulsiert ein heller Ball (Orange heisst dagegen
- * „neue Resultate“). Beim ersten Öffnen am Tag läuft eine kurze Animation, und wer Kong antippt, sieht jedes Mal eine
- * andere, siehe headerShow.js. Sie liegt über dem Header, ohne etwas zu verschieben oder zu blockieren. Bei
- * reduzierter Bewegung bleibt alles ruhig.
+ * „neue Resultate“). Beim ersten Öffnen am Tag läuft eine kurze Animation, und wer Kong oder den Schriftzug antippt,
+ * sieht jedes Mal eine andere, siehe headerShow.js. Sie liegt über dem Header, ohne etwas zu verschieben oder zu
+ * blockieren. Bei reduzierter Bewegung bleibt alles ruhig.
  *
  * `label`: Text der Monatszeile, `month`: laufender Monat ('2027-01-01') oder null vor dem Start,
  * `preview`: Name einer Animation, die bei jedem Laden läuft (nur in der Testversion).
@@ -120,7 +120,7 @@ export function HeaderBrand({ label, month, preview }) {
       if (el.spot) el.spot.style.display = '';
     };
 
-    /** `tapped`: Kong wurde angetippt. Während eine Animation läuft, bewirkt das nichts. */
+    /** `tapped`: Kong oder der Schriftzug wurde angetippt. Während eine Animation läuft, bewirkt das nichts. */
     const start = async (tapped) => {
       const now = new Date();
       const calm = !window.matchMedia?.('(prefers-reduced-motion: no-preference)').matches;
@@ -270,12 +270,12 @@ export function HeaderBrand({ label, month, preview }) {
         aria-hidden="true"
         className={`${LAYER} h-[7px] w-[7px] rounded-full bg-[#F4ECC2] opacity-0`}
       />
-      {/* Unsichtbar und grösser als Kong, damit man ihn mit dem Daumen gut trifft */}
+      {/* Unsichtbar über Kong und Schriftzug, etwas grösser, damit man mit dem Daumen gut trifft */}
       <button
         type="button"
         aria-label="Kong antippen"
         onClick={() => tap.current?.()}
-        className="absolute top-1/2 -left-3 z-10 h-14 w-[58px] -translate-y-1/2 touch-manipulation rounded-2xl [-webkit-tap-highlight-color:transparent] motion-reduce:hidden"
+        className="absolute top-1/2 -right-2 -left-3 z-10 h-14 -translate-y-1/2 touch-manipulation rounded-2xl [-webkit-tap-highlight-color:transparent] motion-reduce:hidden"
       />
     </div>
   );
