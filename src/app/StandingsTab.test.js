@@ -132,6 +132,13 @@ describe('Tab „Ligen“', () => {
   });
 });
 
+it('„DU“ steht einmal, bei der eigenen Zeile und ohne Orange', () => {
+  const html = render('b');
+  expect(html.match(/>DU</g)).toHaveLength(1);
+  expect(html).toMatch(/text-\[#F4ECC2\]">Nick-b<.*?>DU<.*?Nick-c/);
+  expect(render('x')).not.toContain('>DU<');
+});
+
 describe('Partien einer Liga', () => {
   const games = (props) =>
     renderToStaticMarkup(

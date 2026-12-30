@@ -88,7 +88,7 @@ function StandingRow({ row, rank, possible, isMe, isUp, isDown, fromTier, large,
       <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2">
         <span className="flex max-w-full min-w-0 items-center">
           <span
-            className={`truncate font-semibold ${row.player ? nameLink : ''} ${isMe ? 'text-[#DE754B]' : 'text-[#F3F4F6]'}`}
+            className={`truncate font-semibold ${row.player ? nameLink : ''} ${isMe ? 'text-[#F4ECC2]' : 'text-[#F3F4F6]'}`}
           >
             {row.player?.nickname || 'Ehemaliges Mitglied'}
           </span>
@@ -98,6 +98,12 @@ function StandingRow({ row, rank, possible, isMe, isUp, isDown, fromTier, large,
             </span>
           )}
         </span>
+        {/* Hell statt orange: Orange heisst in der Tabelle „steigt auf“ */}
+        {isMe && (
+          <span className="caps-pill shrink-0 rounded-md bg-[#F4ECC2] px-1.5 text-[10px] font-black text-[#060708] [--pill-h:17px]">
+            DU
+          </span>
+        )}
         {/* rutscht unter den Namen, wenn der Platz nicht reicht */}
         <FromLeague tier={fromTier} />
       </span>
