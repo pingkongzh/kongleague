@@ -243,7 +243,7 @@ function ShortName({ player, levelIfRoom = false }) {
 
 function Badge({ children }) {
   return (
-    <span className="shrink-0 rounded-full bg-[#8E95A2]/20 px-2.5 text-xs leading-[22px] text-[#F4ECC2]">
+    <span className="shrink-0 rounded-full bg-[#8E95A2]/20 px-2.5 text-[11px] leading-[22px] tracking-wide text-[#F4ECC2] uppercase">
       {children}
     </span>
   );
