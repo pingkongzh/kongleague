@@ -26,9 +26,10 @@ export async function register({ displayName, phone, sttClass, pin, clubCode }) 
   if (error) throw new Error(errorText(error));
 }
 
+/** Nur dieses Gerät abmelden. Ohne «local» beendet Supabase die Anmeldung auf allen Geräten der Person. */
 export async function logout() {
   await forgetPushDevice();
-  await supabase.auth.signOut();
+  await supabase.auth.signOut({ scope: 'local' });
 }
 
 const NOTICE_KEY = 'kongleague-login-notice';
