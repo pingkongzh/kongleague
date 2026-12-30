@@ -146,7 +146,7 @@ function ShortResult({ match: m, kind, playersById }) {
   const [winner, loser] = m.score1 > m.score2 ? [m.player1Id, m.player2Id] : [m.player2Id, m.player1Id];
   return (
     <span className="block min-w-0 truncate text-[13px] font-normal text-[#9CA3AF]">
-      {kind && <span className="font-semibold text-[#DE754B]">{kind}: </span>}
+      {kind && <span className="font-semibold text-[#F3F4F6]">{kind}: </span>}
       {person(winner)} {m.forfeitBy ? '–' : 'schlägt'} {person(loser)}
       {m.forfeitBy && ', Forfait'}
     </span>
@@ -169,7 +169,9 @@ export function ResultsRow({ results, playersById, onOpen }) {
     >
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline gap-2.5">
-          <span className={`shrink-0 ${last ? 'text-[#DE754B]' : ''}`}>
+          <span
+            className={`shrink-0 ${last ? 'rounded-full bg-[#8E95A2]/20 px-2.5 text-xs leading-[22px] text-[#F4ECC2]' : ''}`}
+          >
             {last ? `${results.length} neu` : 'Alle Resultate'}
             {last && <span className="sr-only"> bei den Resultaten </span>}
           </span>
