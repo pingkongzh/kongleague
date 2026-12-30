@@ -128,6 +128,7 @@
   --size: min(60vw, 250px);
   width: var(--size);
   height: var(--size);
+  translate: 0 1%; /* das Logo hat unten etwas mehr Luft */
 
   [data-part='hip'] {
     transform-origin: 48px 58px;

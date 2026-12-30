@@ -20,10 +20,16 @@ function Loading() {
     return () => clearTimeout(timer);
   }, []);
   return (
-    <div className="flex min-h-[90dvh] flex-col items-center justify-center px-4 text-center text-sm text-[#8E95A2]">
-      <LoadingKong />
-      {/* Der Platz ist von Anfang an da, damit Kong nicht springt */}
-      <p className="mt-6 min-h-4 text-xs">{slow && 'Das dauert länger als sonst. Hast du Empfang?'}</p>
+    // Kong steht genau in der Mitte des Bildschirms, der Satz darunter verschiebt ihn nicht
+    <div className="fixed inset-0 flex items-center justify-center">
+      <div className="relative">
+        <LoadingKong />
+        {slow && (
+          <p className="absolute top-full left-1/2 mt-6 w-72 -translate-x-1/2 text-center text-xs text-[#8E95A2]">
+            Das dauert länger als sonst. Hast du Empfang?
+          </p>
+        )}
+      </div>
     </div>
   );
 }
