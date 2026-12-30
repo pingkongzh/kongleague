@@ -81,13 +81,13 @@ export function ProfileModal({ me, leagueName, notifications, onClose, onSaved, 
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-3 sm:items-center">
-      <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-[#3A3F49] bg-[#181A1E] px-4 pt-4 pb-2">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-black text-[#F4ECC2]">Mein Profil</h2>
+      <div className="relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-[#3A3F49] bg-[#181A1E] px-4 pt-4 pb-2">
+        <h2 className="sr-only">Mein Profil</h2>
+        <div className="absolute top-4 right-4">
           <CloseButton onClick={onClose} />
         </div>
 
-        <div className="mt-1 mb-4 flex flex-col items-center">
+        <div className="mb-4 flex flex-col items-center">
           <AvatarPicker
             compact
             me={me}

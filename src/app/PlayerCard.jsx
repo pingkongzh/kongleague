@@ -71,15 +71,15 @@ export function PlayerCard({ player, me, playersById, seasons, activeSeason, act
     <div onClick={onClose} className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 p-3 sm:items-center">
       <div
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[88dvh] w-full max-w-md flex-col gap-3 rounded-2xl border border-[#3A3F49] bg-[#181A1E] p-4 shadow-2xl"
+        className="relative flex max-h-[88dvh] w-full max-w-md flex-col gap-3 rounded-2xl border border-[#3A3F49] bg-[#181A1E] p-4 shadow-2xl"
       >
-        <div className="flex shrink-0 items-center justify-between">
-          <h2 className="text-sm font-black text-[#F4ECC2]">{isMe ? 'Meine Player Card' : 'Player Card'}</h2>
+        <h2 className="sr-only">{isMe ? 'Meine Player Card' : 'Player Card'}</h2>
+        <div className="absolute top-4 right-4 z-10">
           <CloseButton onClick={onClose} />
         </div>
 
         {/* Nur dieser Teil scrollt: Schliessen und WhatsApp bleiben auch auf kleinen Handys sichtbar */}
-        <div className="-mt-2.5 min-h-0 overflow-y-auto">
+        <div className="min-h-0 overflow-y-auto">
           <div className="flex flex-col items-center pt-0.5 pb-5">
             <ZoomableAvatar player={player} ringClass="ring-[#181A1E]" sizeClass="h-24 w-24 text-3xl" />
             <h3 className="mt-4.5 max-w-full truncate text-xl font-black text-[#F3F4F6]">{player.nickname}</h3>
