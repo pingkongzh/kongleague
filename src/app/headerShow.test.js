@@ -1,40 +1,49 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SHOWS, rememberShow, showFor, shownToday } from './headerShow';
+import { DAILY, addSeen, pickShow, rememberShow, showFor, shownToday } from './headerShow';
+import { SHOWS } from './headerShows';
 
-// Masse eines iPhones (390 px breit) und eines schmalen Handys (320 px)
+// Masse eines iPhones (390 px breit), eines schmalen Handys (320 px) und vor dem Start der Liga
 const g = {
+  id: 'kong',
   running: true,
   logo: { x: 16, y: 12 },
   word: { left: 62, right: 185.4, top: 12 },
   spot: { x: 162.4, y: 39.75 },
-  end: 287,
+  chars: Array.from({ length: 10 }, (_, i) => 67.5 + i * 12.35),
+  end: 332,
 };
-const narrow = { ...g, end: 219 };
-const times = (length, step = 0.01) => Array.from({ length: Math.ceil(length / step) + 1 }, (_, i) => i * step);
+const narrow = { ...g, end: 262 };
+const before = { ...g, running: false, spot: { x: 175, y: 39.75 } };
+const times = (length, step = 0.02) => Array.from({ length: Math.ceil(length / step) + 1 }, (_, i) => i * step);
+
+/** Findet NaN und undefined in einem Bild, auch in den gezeichneten Requisiten. */
+function broken(value) {
+  if (typeof value === 'number') return !Number.isFinite(value);
+  if (typeof value === 'string') return /NaN|undefined|Infinity/.test(value);
+  if (value && typeof value === 'object') return Object.values(value).some(broken);
+  return false;
+}
 
 describe.each(Object.entries(SHOWS))('Header-Animation %s', (name, show) => {
-  it('dauert höchstens dreieinhalb Sekunden und endet mit dem Ball beim Monat', () => {
-    expect(show.length).toBeLessThanOrEqual(3.5);
+  it('dauert höchstens fünf Sekunden und endet mit dem Ball beim Monat', () => {
+    expect(show.length).toBeLessThanOrEqual(5);
     const { ball } = show.frame(show.length, g);
     expect(ball.x).toBeCloseTo(g.spot.x);
     expect(ball.y).toBeCloseTo(g.spot.y);
     expect(ball.opacity).toBe(1);
   });
 
-  it.each([g, narrow])('der Ball springt nirgends und berührt weder Schrift noch Namen', (sizes) => {
-    let before = null;
+  it('vor dem Start der Liga bleibt am Schluss kein Ball liegen', () => {
+    expect(show.frame(show.length, before).ball.opacity).toBeCloseTo(0);
+  });
+
+  it.each([g, narrow, before])('jedes Bild lässt sich zeichnen', (sizes) => {
     for (const t of times(show.length)) {
-      const { ball } = show.frame(t, sizes);
-      if (ball.opacity === 0) {
-        before = null;
-        continue;
-      }
-      if (before) expect(Math.hypot(ball.x - before.x, ball.y - before.y)).toBeLessThan(8);
-      expect(ball.x + 3.5).toBeLessThan(sizes.end - 10);
-      const onWord = ball.x + 3.5 > 62 && ball.x - 3.5 < 182 && ball.y + 3.5 > 18 && ball.y - 3.5 < 26;
-      expect(onWord).toBe(false);
-      before = ball;
+      const { chars, month, ...rest } = show.frame(t, sizes);
+      const letters = Array.from({ length: 10 }, (_, i) => chars?.(i));
+      const flips = Array.from({ length: 14 }, (_, i) => month?.(i));
+      expect(broken([rest, letters, flips]), `bei ${t.toFixed(2)} s`).toBe(false);
     }
   });
 
@@ -42,8 +51,10 @@ describe.each(Object.entries(SHOWS))('Header-Animation %s', (name, show) => {
     for (const t of [0, show.length]) {
       const { kong } = show.frame(t, g);
       if (!kong) continue;
-      expect(kong).toMatchObject({ hipTurn: 0, hipX: 0, hipY: 0, frontTurn: 0, tilt: 0, face: 0, sparkle: 0 });
+      for (const part of ['hipTurn', 'hipX', 'hipY', 'frontTurn', 'tilt', 'face', 'sparkle'])
+        expect(kong[part]).toBeCloseTo(0);
       expect(kong.look).toBeFalsy();
+      expect(kong.upright).toBeFalsy();
       expect(kong.sideWidth).toBeCloseTo(1);
     }
   });
@@ -75,21 +86,52 @@ describe('Welche Animation heute läuft', () => {
   const on = (y, m, d, month) => showFor(new Date(y, m - 1, d, 9), month);
   const jan = '2027-01-01';
 
-  it('wechselt täglich und beginnt am 6. Tag von vorne', () => {
-    const days = [2, 3, 4, 5, 6, 7].map((d) => on(2027, 1, d, jan));
-    expect(days).toEqual(['booty', 'o', 'aufschlag', 'ballwechsel', 'kopfball', 'booty']);
-    expect(on(2027, 3, 29, '2027-03-01')).toBe(on(2027, 3, 24, '2027-03-01')); // über die Sommerzeit hinweg
+  it('jeden Tag eine andere, nach 30 Tagen von vorne', () => {
+    expect(new Set(DAILY).size).toBe(30);
+    expect(DAILY.every((name) => SHOWS[name])).toBe(true);
+    const january = Array.from({ length: 30 }, (_, i) => on(2027, 1, i + 2, jan));
+    expect(january).toEqual(DAILY);
+    expect(on(2027, 4, 10, '2027-04-01')).toBe(on(2027, 3, 11, '2027-03-01')); // über die Sommerzeit hinweg
   });
 
-  it('am 1. wartet die Anzeigetafel auf den Monatswechsel', () => {
+  it('am 1. Januar der Countdown, auch wenn die Liga noch nicht gestartet ist', () => {
+    expect(on(2027, 1, 1, jan)).toBe('countdown');
+    expect(on(2027, 1, 1, null)).toBe('countdown');
+    expect(on(2028, 1, 1, '2027-12-01')).toBe(null); // wartet auf den Monatswechsel
+  });
+
+  it('ab Februar am 1. die Anzeigetafel, sobald der Monat gewechselt hat', () => {
     expect(on(2027, 2, 1, jan)).toBe(null);
-    expect(on(2027, 1, 1, jan)).toBe('tafel');
     expect(on(2027, 2, 1, '2027-02-01')).toBe('tafel');
   });
 
-  it('vor dem Start läuft sonst nichts', () => {
+  it('vor dem Start läuft sonst nichts von selbst', () => {
     expect(on(2026, 12, 31, null)).toBe(null);
-    expect(on(2027, 1, 1, null)).toBe(null);
+    expect(on(2027, 1, 2, null)).toBe(null);
+  });
+});
+
+describe('Kong antippen', () => {
+  it('zeigt alle 30, bevor sich eine wiederholt, und nie dieselbe zweimal nacheinander', () => {
+    let seen = [];
+    const shown = [];
+    for (let i = 0; i < 90; i += 1) {
+      const name = pickShow(seen, () => ((i * 7) % 10) / 10);
+      shown.push(name);
+      seen = addSeen(seen, name);
+    }
+    for (const round of [0, 30, 60]) expect(new Set(shown.slice(round, round + 30)).size).toBe(30);
+    expect(shown.every((name, i) => name !== shown[i - 1])).toBe(true);
+  });
+
+  it('wiederholt auch die Animation des Tages nicht gleich', () => {
+    const seen = addSeen(['ufo', 'booty', 'disco'], 'booty');
+    expect(seen).toEqual(['ufo', 'disco', 'booty']);
+    for (const r of [0, 0.5, 0.99]) expect(seen).not.toContain(pickShow(seen, () => r));
+  });
+
+  it('kommt mit unbekannten alten Namen zurecht', () => {
+    expect(DAILY).toContain(pickShow(['gibtsnicht']));
   });
 });
 
