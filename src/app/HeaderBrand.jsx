@@ -116,12 +116,15 @@ export function HeaderBrand({ label, month, preview }) {
     el.chars = [...root.current.querySelectorAll('[data-char]')];
     let frame = 0;
     let busy = false; // lädt oder läuft
+    let stage = null; // Silvester über den ganzen Bildschirm
     let gone = false;
     let previewed = false;
 
     const rest = () => {
       cancelAnimationFrame(frame);
       busy = false;
+      stage?.close();
+      stage = null;
       draw(el, { ball: { x: 0, y: 0, opacity: 0 } });
       el.flip.replaceChildren();
       el.sparks.replaceChildren();
@@ -185,6 +188,7 @@ export function HeaderBrand({ label, month, preview }) {
         el.month.style.opacity = '0';
       }
       if (el.spot) el.spot.style.display = 'none';
+      stage = show.openStage?.(now.getFullYear(), el.root.parentElement.getBoundingClientRect().bottom, el.kong);
 
       let begin = null;
       let noted = false;
@@ -202,6 +206,7 @@ export function HeaderBrand({ label, month, preview }) {
         }
         if (t >= show.length) return rest();
         draw(el, show.frame(Math.max(0, t), g));
+        stage?.draw(Math.max(0, t));
         frame = requestAnimationFrame(tick);
       };
       draw(el, show.frame(0, g));

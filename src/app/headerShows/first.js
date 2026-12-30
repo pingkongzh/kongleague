@@ -1,6 +1,7 @@
 // Erste Animationen, Anzeigetafel am 1. des Monats und Countdown am 1. Januar.
 import { STILL } from '../headerShow';
 import { CREAM, ORANGE, HIDDEN, clamp, between, hop } from './basics';
+import { AFTER, ZERO, countAt, openStage, popIn } from './newYear';
 
 const curve = (u, a, b, c, d) => (1 - u) ** 3 * a + 3 * (1 - u) ** 2 * u * b + 3 * (1 - u) * u * u * c + u ** 3 * d;
 const ROLL_S = 0.9;
@@ -130,24 +131,20 @@ function sparksAt(t, list) {
 
 // --- Silvester 1: Countdown
 
-const COUNT_FROM = 10;
-const COUNT_START = 0.25;
-const COUNT_STEP = 0.5;
-const ZERO = COUNT_START + COUNT_FROM * COUNT_STEP;
-const popIn = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : 1 + 2.7 * (u - 1) ** 3 + 1.7 * (u - 1) ** 2);
-
 const countdown = {
-  length: ZERO + 2.25,
+  length: ZERO + AFTER,
+  openStage,
   flips: true,
   frame: (t, g) => {
     const { left, right } = g.word;
     const wide = g.end - right > 60;
-    const counting = t > COUNT_START && t < ZERO;
-    const n = Math.floor((t - COUNT_START) / COUNT_STEP);
-    const u = ((t - COUNT_START) / COUNT_STEP) % 1;
-    const count = counting
-      ? { text: String(COUNT_FROM - n), scale: 0.5 + 0.5 * popIn(u / 0.4), opacity: u > 0.8 ? 1 - (u - 0.8) / 0.2 : 1 }
-      : { text: '', scale: 1, opacity: 0 };
+    const now = countAt(t);
+    const u = now?.u ?? 0;
+    // Die letzten drei Zahlen stehen gross auf dem Bildschirm, siehe newYear.js
+    const count =
+      now && !now.big
+        ? { text: String(now.value), scale: 0.5 + 0.5 * popIn(u / 0.4), opacity: u > 0.8 ? 1 - (u - 0.8) / 0.2 : 1 }
+        : { text: '', scale: 1, opacity: 0 };
     const grin = clamp((t - ZERO) / 0.14);
     const closing = between(t, ZERO + 1.85, ZERO + 1.97);
     const front = t > 0.2 && t < ZERO + 1.97;
@@ -175,7 +172,7 @@ const countdown = {
         },
         hat: front ? 1 : 0,
         // Beim Zählen wippt er mit
-        lift: (counting ? hop(u / 0.6, 1.8) : 0) + hop((t - ZERO) / 0.35, 6) + hop((t - ZERO - 0.35) / 0.3, 4),
+        lift: (now ? hop(u / 0.6, now.big ? 4 : 1.8) : 0) + hop((t - ZERO) / 0.35, 6) + hop((t - ZERO - 0.35) / 0.3, 4),
         wink: front && t > ZERO + 0.85 && t < ZERO + 1.3,
         sparkle: sparkleAt(t, ZERO + 0.85, ZERO + 1.4),
       },

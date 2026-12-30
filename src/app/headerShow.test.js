@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DAILY, addSeen, pickShow, rememberShow, showFor, showsBegun, shownToday } from './headerShow';
+import { ZERO, countAt } from './headerShows/newYear';
 import { SHOWS } from './headerShows';
 
 // Masse eines iPhones (390 px breit), eines schmalen Handys (320 px) und vor dem Start der Liga
@@ -28,7 +29,7 @@ function broken(value) {
 describe.each(Object.entries(SHOWS))('Header-Animation %s', (name, show) => {
   it('ist kurz und endet mit dem Ball beim Monat', () => {
     // Der Countdown zählt von 10 herunter, das dauert länger
-    expect(show.length).toBeLessThanOrEqual(name === 'countdown' ? 7.5 : 5);
+    expect(show.length).toBeLessThanOrEqual(name === 'countdown' ? 12 : 5);
     const { ball } = show.frame(show.length, g);
     expect(ball.x).toBeCloseTo(g.spot.x);
     expect(ball.y).toBeCloseTo(g.spot.y);
@@ -76,7 +77,11 @@ describe('Einzelne Animationen', () => {
       seen.add(count.text);
       for (let i = 0; i < 14; i += 1) expect(month(i).height).toBeCloseTo(0);
     }
-    expect([...seen]).toEqual(['10', '9', '8', '7', '6', '5', '4', '3', '2', '1']);
+    expect([...seen]).toEqual(['10', '9', '8', '7', '6', '5', '4']);
+    // Die letzten drei stehen gross auf dem Bildschirm
+    const all = times(ZERO).map(countAt).filter(Boolean);
+    expect([...new Set(all.map((c) => c.value))]).toEqual([10, 9, 8, 7, 6, 5, 4, 3, 2, 1]);
+    expect([...new Set(all.filter((c) => c.big).map((c) => c.value))]).toEqual([3, 2, 1]);
     const { month } = SHOWS.countdown.frame(SHOWS.countdown.length, g);
     for (let i = 0; i < 14; i += 1) expect(month(i)).toMatchObject({ next: true, height: 1 });
   });
