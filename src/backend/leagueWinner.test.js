@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { leagueOneWinner } from './leagueWinner';
+import { groupWins, leagueOneWinner } from './leagueWinner';
 
 const rows = [
   ['a', 1],
@@ -34,5 +34,35 @@ describe('Sieg in Liga 1', () => {
     expect(leagueOneWinner(rows, [match('a', 'b', null, null)])).toBeNull();
     expect(leagueOneWinner(rows, [])).toBeNull();
     expect(leagueOneWinner([], [])).toBeNull();
+  });
+});
+
+describe('Gruppensieg im laufenden Monat', () => {
+  const leagues = [{ id: 'l', playerIds: ['a', 'b', 'c', 'd'] }];
+  const games = (...list) =>
+    list.map(([pair, score1, score2, extra], i) => ({
+      ...match(pair[0], pair[1], score1, score2, 'l'),
+      id: pair,
+      status: 'entered',
+      enteredAt: `2027-01-${10 + i}T12:00:00Z`,
+      ...extra,
+    }));
+  const wins = (...list) => [...groupWins({ leagues, matches: games(...list) })];
+  it('steht fest, sobald niemand mehr aufholen kann, auch mit offenen Partien', () => {
+    expect(wins(['ab', 3, 0], ['ac', 3, 1])).toEqual([]);
+    expect(wins(['ab', 3, 0], ['ac', 3, 1], ['ad', 3, 2])).toEqual([['ad', 'a']]);
+    expect(wins(['ab', 3, 0], ['bc', 3, 0], ['cd', 3, 0], ['bd', 0, 3], ['ac', 3, 0])).toEqual([]);
+  });
+  it('die entscheidende Partie muss nicht die eigene sein', () =>
+    expect(wins(['ab', 3, 0], ['ac', 3, 0], ['bc', 3, 0], ['cd', 3, 0], ['bd', 0, 3], ['ad', null, null])).toEqual([]));
+  it('spätere Partien ändern den Zeitpunkt nicht', () =>
+    expect(wins(['ab', 3, 0], ['ac', 3, 1], ['ad', 3, 2], ['bc', 3, 0])).toEqual([['ad', 'a']]));
+  it('bei Punktgleichheit erst, wenn alles gespielt ist, nach der Tabelle', () =>
+    expect(wins(['ab', 3, 2], ['bc', 3, 0], ['ca', 3, 2], ['ad', 3, 0], ['bd', 3, 0], ['cd', 3, 0])).toEqual([
+      ['cd', 'b'],
+    ]));
+  it('uneinig zählt noch nicht, ein Forfait schon', () => {
+    expect(wins(['ab', 3, 0], ['ac', 3, 1], ['ad', 3, 2, { status: 'disputed' }])).toEqual([]);
+    expect(wins(['ab', 3, 0], ['ac', 3, 1], ['ad', 3, 0, { forfeitBy: 'd' }])).toEqual([['ad', 'a']]);
   });
 });

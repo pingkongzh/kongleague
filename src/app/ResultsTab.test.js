@@ -20,16 +20,17 @@ const match = (id, day, [player1Id, player2Id], score1 = 3, score2 = 0, status =
   status,
   enteredAt: day && `2027-01-${day}T12:00:00Z`,
 });
-const season = (matches) => ({
+// Mit „x“ und „y“, die nie spielen, steht kein Gruppensieg fest
+const season = (matches, playerIds = ['a', 'b', 'c', 'x', 'y']) => ({
   month: '2027-01-01',
-  leagues: [{ id: 'l1', name: 'Liga 3', playerIds: ['a', 'b', 'c'] }],
+  leagues: [{ id: 'l1', name: 'Liga 3', playerIds }],
   matches,
 });
 const now = new Date('2027-01-15T18:00:00Z');
-const render = (matches, playersById = players) => {
+const render = (matches, playersById = players, playerIds = undefined) => {
   vi.useFakeTimers({ now });
   try {
-    return renderToStaticMarkup(createElement(ResultsTab, { season: season(matches), me, playersById }));
+    return renderToStaticMarkup(createElement(ResultsTab, { season: season(matches, playerIds), me, playersById }));
   } finally {
     vi.useRealTimers();
   }
@@ -118,23 +119,62 @@ describe('Höhepunkte', () => {
       expect(text(renderToStaticMarkup(row))).toContain('Ungeschlagen: Mika D1 gewinnt alle 2 Spiele');
     });
   });
-  it('höchstens drei untereinander, das wichtigste zuoberst', () => {
+  describe('Gruppensieg', () => {
+    // Jona verliert gegen Mika, gewinnt aber die Gruppe nach Sätzen: alle haben je einen Sieg
+    const trio = ['a', 'b', 'c'];
+    const games = [
+      match('eins', '12', ['a', 'c'], 3, 2),
+      match('zwei', '13', ['c', 'b'], 3, 0),
+      match('drei', '14', ['b', 'a'], 3, 1),
+    ];
+    const text = (html) => html.replace(/<[^>]*>/g, '');
+    it('in der Liste und in der Zeile, sobald er feststeht', () => {
+      expect(text(render(games, players, trio))).toContain('Gruppensieg in Liga 3Jona C9 gewinnt die Gruppe');
+      expect(text(render(games.slice(0, 2), players, trio))).not.toContain('Gruppensieg');
+      const row = createElement(ResultsRow, {
+        results: [...games].reverse(),
+        season: season(games, trio),
+        playersById: players,
+      });
+      expect(text(renderToStaticMarkup(row))).toBe('3 neu bei den Resultaten Gruppensieg: Jona C9 gewinnt Liga 3→');
+    });
+    it('wer ungeschlagen ist, erscheint nicht zweimal', () => {
+      const s = season([match('eins', '12', ['a', 'b'], 3, 1), match('zwei', '14', ['a', 'c'])], trio);
+      expect(highlights(s, players, { now }).map((h) => h.kind)).toEqual(['Ungeschlagen']);
+    });
+  });
+  it('verschiedene Arten zuerst, das wichtigste zuoberst', () => {
     const s = season([
       match('krimi', '14', ['c', 'b'], 3, 2),
       match('überraschung', '13', ['a', 'c']),
       match('perfekt', '12', ['d', 'e'], 3, 1),
       match('perfekt zuerst', '11', ['d', 'f']),
     ]);
-    expect(highlights(s, players, now).map((h) => h.kind)).toEqual(['Ungeschlagen', 'Überraschung', 'Krimi']);
+    expect(highlights(s, players, { now }).map((h) => h.kind)).toEqual(['Ungeschlagen', 'Überraschung', 'Krimi']);
   });
-  it('je das neuste der letzten sieben Tage', () => {
+  it('danach die neusten, höchstens zehn; drei stehen offen da', () => {
+    const many = Array.from({ length: 12 }, (_, i) => ({
+      ...match(`k${i}`, '14', ['a', 'b'], 3, 2),
+      enteredAt: `2027-01-14T${10 + i}:00:00Z`,
+    }));
+    const big = ['a', 'b', 'c', ...'defghijklmnopqrstuvwxyz']; // so gross, dass kein Gruppensieg feststeht
+    const s = season([...many, match('überraschung', '12', ['a', 'c']), ...open], big);
+    const ids = highlights(s, players, { now }).map((h) => h.match.id);
+    expect(ids).toHaveLength(10);
+    expect(ids.slice(0, 4)).toEqual(['überraschung', 'k11', 'k10', 'k9']);
+    const html = render(s.matches, players, big);
+    expect(html).toContain('7 weitere anzeigen');
+    expect(html.match(/(Krimi|Überraschung) in Liga 3/g)).toHaveLength(3);
+    expect(render(many.slice(0, 3).concat(open), players, big)).not.toContain('weitere anzeigen');
+  });
+  it('nur aus den letzten sieben Tagen, das neuste zuerst', () => {
     const s = season([
       match('zu alt', '02', ['a', 'c']),
       match('krimi alt', '11', ['a', 'b'], 3, 2),
       match('krimi neu', '13', ['b', 'a'], 3, 2),
       ...open,
     ]);
-    expect(highlights(s, players, now).map((h) => h.match.id)).toEqual(['krimi neu']);
+    expect(highlights(s, players, { now }).map((h) => h.match.id)).toEqual(['krimi neu', 'krimi alt']);
   });
   it('sagt immer, wer gewonnen hat, die Sätze aus dieser Sicht', () => {
     const text = (html) => html.replace(/<[^>]*>/g, '');
