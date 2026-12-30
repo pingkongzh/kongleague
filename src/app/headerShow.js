@@ -1,6 +1,12 @@
 // Wann welche Animation im Header läuft: jeden Tag eine andere, nach 30 Tagen von vorne, und beim Antippen von Kong
 // eine zufällige. Am 1. Januar läuft der Countdown, an jedem anderen 1. klappt der alte Monat auf den neuen um.
+// Vor dem 1. Januar 2027 läuft keine.
 // Die Animationen selbst liegen in headerShows/ und werden erst geladen, wenn eine läuft.
+
+import { zurichTime } from '../rules/deadlines';
+
+/** Ab dem 1. Januar 2027 (Schweizer Zeit), vorher bleibt der Header auch beim Antippen ruhig. */
+export const showsBegun = (now) => now >= zurichTime(2027, 1, 1);
 
 /** Kong in Ruhe, also das normale Logo. */
 export const STILL = {
@@ -59,6 +65,7 @@ const FIRST_DAY = Date.UTC(2027, 0, 2);
  * läuft auch dann, wenn die Liga noch nicht gestartet ist.
  */
 export function showFor(now, month) {
+  if (!showsBegun(now)) return null;
   const [y, m, d] = [now.getFullYear(), now.getMonth(), now.getDate()];
   const isCurrent = month === `${y}-${String(m + 1).padStart(2, '0')}-01`;
   if (m === 0 && d === 1) return isCurrent || !month ? 'countdown' : null;

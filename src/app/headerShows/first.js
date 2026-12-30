@@ -130,35 +130,43 @@ function sparksAt(t, list) {
 
 // --- Silvester 1: Countdown
 
-const ZERO = 1.75;
+const COUNT_FROM = 10;
+const COUNT_START = 0.25;
+const COUNT_STEP = 0.5;
+const ZERO = COUNT_START + COUNT_FROM * COUNT_STEP;
 const popIn = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : 1 + 2.7 * (u - 1) ** 3 + 1.7 * (u - 1) ** 2);
 
 const countdown = {
-  length: 4,
+  length: ZERO + 2.25,
   flips: true,
   frame: (t, g) => {
     const { left, right } = g.word;
     const wide = g.end - right > 60;
-    const n = Math.floor((t - 0.25) / 0.5);
-    const u = ((t - 0.25) / 0.5) % 1;
-    const count =
-      t > 0.25 && t < ZERO
-        ? { text: String(3 - n), scale: 0.5 + 0.5 * popIn(u / 0.4), opacity: u > 0.8 ? 1 - (u - 0.8) / 0.2 : 1 }
-        : { text: '', scale: 1, opacity: 0 };
+    const counting = t > COUNT_START && t < ZERO;
+    const n = Math.floor((t - COUNT_START) / COUNT_STEP);
+    const u = ((t - COUNT_START) / COUNT_STEP) % 1;
+    const count = counting
+      ? { text: String(COUNT_FROM - n), scale: 0.5 + 0.5 * popIn(u / 0.4), opacity: u > 0.8 ? 1 - (u - 0.8) / 0.2 : 1 }
+      : { text: '', scale: 1, opacity: 0 };
     const grin = clamp((t - ZERO) / 0.14);
-    const closing = between(t, 3.6, 3.72);
-    const front = t > 0.2 && t < 3.72;
+    const closing = between(t, ZERO + 1.85, ZERO + 1.97);
+    const front = t > 0.2 && t < ZERO + 1.97;
     return {
-      ball: { x: g.spot.x, y: g.spot.y, opacity: g.running ? clamp((t - 3.3) / 0.3) : 0 },
+      ball: { x: g.spot.x, y: g.spot.y, opacity: g.running ? clamp((t - ZERO - 1.55) / 0.3) : 0 },
       count,
       word:
         t < 0.25
           ? { opacity: 1 - clamp((t - 0.05) / 0.2), scale: 1 }
           : { opacity: t < ZERO ? 0 : 1, scale: t < ZERO ? 1 : 0.6 + 0.4 * popIn((t - ZERO) / 0.4) },
-      month: (i) => flipAt(t, i, ZERO + 0.05, 0.05),
+      // Während des Countdowns ist der Monat weg, danach springt er Buchstabe für Buchstabe herein
+      month: (i) => {
+        const since = t - ZERO - 0.05 - i * 0.05;
+        const height = t < ZERO ? 1 - clamp((t - 0.05) / 0.2) : popIn(since / 0.3);
+        return { next: true, height, bright: since > 0 && since < 0.48 };
+      },
       kong: {
         ...STILL,
-        sideWidth: t <= 0.2 ? 1 - 0.75 * between(t, 0.08, 0.2) : 0.25 + 0.75 * between(t, 3.72, 3.82),
+        sideWidth: t <= 0.2 ? 1 - 0.75 * between(t, 0.08, 0.2) : 0.25 + 0.75 * between(t, ZERO + 1.97, ZERO + 2.07),
         look: front && {
           width: (0.25 + 0.75 * between(t, 0.2, 0.34)) * (1 - 0.75 * closing),
           size: 1.08,
@@ -166,9 +174,10 @@ const countdown = {
           grin,
         },
         hat: front ? 1 : 0,
-        lift: hop((t - ZERO) / 0.35, 6) + hop((t - ZERO - 0.35) / 0.3, 4),
-        wink: front && t > 2.6 && t < 3.05,
-        sparkle: sparkleAt(t, 2.6, 3.15),
+        // Beim Zählen wippt er mit
+        lift: (counting ? hop(u / 0.6, 1.8) : 0) + hop((t - ZERO) / 0.35, 6) + hop((t - ZERO - 0.35) / 0.3, 4),
+        wink: front && t > ZERO + 0.85 && t < ZERO + 1.3,
+        sparkle: sparkleAt(t, ZERO + 0.85, ZERO + 1.4),
       },
       sparks: sparksAt(t, [
         { at: ZERO, x: left + 62, y: 20, r: 40, count: 22, mixed: true, turn: 0.1 },

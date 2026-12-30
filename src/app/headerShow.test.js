@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DAILY, addSeen, pickShow, rememberShow, showFor, shownToday } from './headerShow';
+import { DAILY, addSeen, pickShow, rememberShow, showFor, showsBegun, shownToday } from './headerShow';
 import { SHOWS } from './headerShows';
 
 // Masse eines iPhones (390 px breit), eines schmalen Handys (320 px) und vor dem Start der Liga
@@ -26,8 +26,9 @@ function broken(value) {
 }
 
 describe.each(Object.entries(SHOWS))('Header-Animation %s', (name, show) => {
-  it('dauert höchstens fünf Sekunden und endet mit dem Ball beim Monat', () => {
-    expect(show.length).toBeLessThanOrEqual(5);
+  it('ist kurz und endet mit dem Ball beim Monat', () => {
+    // Der Countdown zählt von 10 herunter, das dauert länger
+    expect(show.length).toBeLessThanOrEqual(name === 'countdown' ? 7.5 : 5);
     const { ball } = show.frame(show.length, g);
     expect(ball.x).toBeCloseTo(g.spot.x);
     expect(ball.y).toBeCloseTo(g.spot.y);
@@ -67,6 +68,19 @@ describe('Einzelne Animationen', () => {
     expect(SHOWS.booty.frame(2, g).kong).toMatchObject({ face: 1, wink: true });
   });
 
+  it('Countdown: zählt von 10 bis 1, solange ist der Monat weg', () => {
+    const seen = new Set();
+    for (const t of times(5.24)) {
+      const { count, month } = SHOWS.countdown.frame(t, g);
+      if (!count.text) continue;
+      seen.add(count.text);
+      for (let i = 0; i < 14; i += 1) expect(month(i).height).toBeCloseTo(0);
+    }
+    expect([...seen]).toEqual(['10', '9', '8', '7', '6', '5', '4', '3', '2', '1']);
+    const { month } = SHOWS.countdown.frame(SHOWS.countdown.length, g);
+    for (let i = 0; i < 14; i += 1) expect(month(i)).toMatchObject({ next: true, height: 1 });
+  });
+
   it('Anzeigetafel: am Schluss steht überall der neue Text', () => {
     const { month } = SHOWS.tafel.frame(SHOWS.tafel.length, g);
     for (let i = 0; i < 14; i += 1) expect(month(i)).toMatchObject({ next: true, height: 1 });
@@ -103,6 +117,12 @@ describe('Welche Animation heute läuft', () => {
   it('ab Februar am 1. die Anzeigetafel, sobald der Monat gewechselt hat', () => {
     expect(on(2027, 2, 1, jan)).toBe(null);
     expect(on(2027, 2, 1, '2027-02-01')).toBe('tafel');
+  });
+
+  it('vor dem 1. Januar 2027 in der Schweiz läuft gar nichts', () => {
+    expect(showsBegun(new Date('2026-12-31T22:59:00Z'))).toBe(false);
+    expect(showsBegun(new Date('2026-12-31T23:00:00Z'))).toBe(true);
+    expect(on(2026, 12, 30, '2026-12-01')).toBe(null);
   });
 
   it('vor dem Start läuft sonst nichts von selbst', () => {

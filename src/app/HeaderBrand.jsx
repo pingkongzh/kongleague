@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import { HeaderKong, poseKong } from './HeaderKong';
-import { STILL, nextTap, rememberSeen, rememberShow, showFor, shownToday } from './headerShow';
+import { STILL, nextTap, rememberSeen, rememberShow, showFor, showsBegun, shownToday } from './headerShow';
 
 // Erst laden, wenn eine Animation läuft: Der Start der App bleibt so schnell wie ohne
 const loadShows = () => import('./headerShows').then((m) => m.SHOWS);
@@ -86,7 +86,7 @@ function draw(
 /**
  * Logo, Schriftzug und Monat im Header. Neben dem laufenden Monat pulsiert ein heller Ball (Orange heisst dagegen
  * „neue Resultate“). Beim ersten Öffnen am Tag läuft eine kurze Animation, und wer Kong oder den Schriftzug antippt,
- * sieht jedes Mal eine andere, siehe headerShow.js. Sie liegt über dem Header, ohne etwas zu verschieben oder zu
+ * sieht jedes Mal eine andere, siehe headerShow.js. Vor dem 1. Januar 2027 läuft keine. Sie liegt über dem Header, ohne etwas zu verschieben oder zu
  * blockieren. Bei reduzierter Bewegung bleibt alles ruhig.
  *
  * `label`: Text der Monatszeile, `month`: laufender Monat ('2027-01-01') oder null vor dem Start,
@@ -128,7 +128,7 @@ export function HeaderBrand({ label, month, preview }) {
       const unseen = () => document.hidden || el.root.getBoundingClientRect().bottom <= 0;
       if (busy || calm || unseen()) return;
       let name = !shownToday(now) && showFor(now, month);
-      if (tapped) name = nextTap();
+      if (tapped) name = (preview || showsBegun(now)) && nextTap();
       else if (preview && !previewed) name = preview;
       if (!name) return;
 
@@ -229,7 +229,7 @@ export function HeaderBrand({ label, month, preview }) {
           <span
             data-el="count"
             aria-hidden="true"
-            className="absolute inset-0 text-center text-[26px] leading-5 tracking-normal text-[#DE754B] opacity-0"
+            className="absolute inset-x-0 top-0 h-9 text-center text-[36px] leading-9 tracking-normal text-[#DE754B] opacity-0"
           />
           <span className="sr-only">KONGLEAGUE</span>
           <span data-el="letters" aria-hidden="true" className="inline-block">
