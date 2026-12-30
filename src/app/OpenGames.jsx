@@ -10,9 +10,8 @@ import { shortLevel } from './shortLevel';
  * Titel über den eigenen Spielen: wie viele noch offen sind, darunter (note) wie viele davon Pflicht sind, am Ende die
  * Bilanz ohne Forfaits, die eigens stehen. canPlay: es sind noch Resultate möglich. missing: fehlende Pflichtspiele,
  * null = nichts dazu schreiben. Nach eigenen Forfaits können es mehr sein, als noch Spiele offen sind.
- * leagueName: steht im Satz, „Noch 2 Spiele in Liga 4“; leer, wenn die Liga schon darüber steht.
  */
-export function gamesTitle({ season, meId, canPlay, missing = null, leagueName = '' }) {
+export function gamesTitle({ season, meId, canPlay, missing = null }) {
   const mine = season.matches.filter((m) => m.player1Id === meId || m.player2Id === meId);
   const played = mine.filter((m) => m.score1 !== null && m.score2 !== null);
   const total = mine.length;
@@ -21,16 +20,14 @@ export function gamesTitle({ season, meId, canPlay, missing = null, leagueName =
   const wins = real.filter((m) => m.score1 > m.score2 === (m.player1Id === meId)).length;
   const losses = real.length - wins;
   const forfeits = played.length - real.length;
-  const where = leagueName && ` in ${leagueName}`;
-  let title = `${played.length} von ${total} gespielt${where}`;
+  let title = `${played.length} von ${total} gespielt`;
   if (open === 0) title = missing > 0 ? 'Alles eingetragen' : 'Alles gespielt!';
-  else if (canPlay) title = `Noch ${open} ${open === 1 ? 'Spiel' : 'Spiele'}${where}`;
+  else if (canPlay) title = `Noch ${open} ${open === 1 ? 'Spiel' : 'Spiele'}`;
   let note = '';
   if (missing > open) note = 'Pflichtspiele nicht mehr möglich';
   else if (open === 0) {
     note = `${wins} ${wins === 1 ? 'Sieg' : 'Siege'}, ${losses} ${losses === 1 ? 'Niederlage' : 'Niederlagen'}`;
     if (forfeits > 0) note += `, ${forfeits} ${forfeits === 1 ? 'Forfait' : 'Forfaits'}`;
-    note += where;
   } else if (canPlay && missing !== null) {
     note = missing > 0 ? `${missing} davon Pflicht` : 'Pflichtspiele geschafft';
   }
@@ -38,11 +35,11 @@ export function gamesTitle({ season, meId, canPlay, missing = null, leagueName =
 }
 
 /** Titel und ein Balken pro Spiel, der sich orange füllt. */
-function GamesHeader({ season, me, canPlay, missing, leagueName }) {
-  const { title, note, played, total } = gamesTitle({ season, meId: me.id, canPlay, missing, leagueName });
+function GamesHeader({ season, me, canPlay, missing }) {
+  const { title, note, played, total } = gamesTitle({ season, meId: me.id, canPlay, missing });
   return (
     <div className="px-0.5 pt-1.5">
-      <h2 className="text-[26px] leading-8 font-black text-balance text-[#F4ECC2] max-[359px]:text-[22px]">{title}</h2>
+      <h2 className="text-[26px] leading-8 font-black text-[#F4ECC2]">{title}</h2>
       {note && <p className="mt-1 text-[15px] text-[#8E95A2]">{note}</p>}
       <div aria-hidden="true" className="mt-3.5 flex gap-1.5">
         {Array.from({ length: total }, (_, i) => (
@@ -56,10 +53,10 @@ function GamesHeader({ season, me, canPlay, missing, leagueName }) {
 /**
  * „Meine Spiele“: die eigenen Partien ohne Resultat. Pro Zeile nur das Gegenüber, denn man selbst
  * spielt ja immer mit; ein Tipp auf Bild oder Name öffnet die Player Card.
- * Monat und Frist stehen nicht hier: der Monat ist im Kopf der App, die Frist ab dem 20. in der Box darüber.
+ * Monat, Liga und Frist stehen nicht hier: der Monat ist im Kopf der App, die Liga im Tab „Ligen“ und die Frist ab
+ * dem 20. in der Box darüber.
  * children: darunter die gespielten in einer Box, ältere eingeklappt (OwnResults).
  * Auf schmalen Handys ist alles etwas enger, damit kurze Namen nicht mitten im Wort umbrechen.
- * showLeague: Liga im Titel nennen.
  * showRequired: Pflichtspiele unter dem Titel nennen.
  * canArrange: false, sobald keine Resultate mehr möglich sind, dann ohne WhatsApp.
  */
@@ -69,13 +66,11 @@ export function OpenGames({
   playersById,
   describeMatch,
   canArrange,
-  showLeague = true,
   showRequired,
   onRecord,
   onSelectMember,
   children,
 }) {
-  const league = season.leagues.find((l) => l.playerIds.includes(me.id));
   const open = season.matches.filter(
     (m) => (m.player1Id === me.id || m.player2Id === me.id) && (m.score1 === null || m.score2 === null),
   );
@@ -87,7 +82,6 @@ export function OpenGames({
         me={me}
         canPlay={canArrange}
         missing={showRequired ? (requiredStatus(season, me.id)?.missing ?? null) : null}
-        leagueName={showLeague ? league?.name : ''}
       />
       {open.map((m) => {
         const opponent = playersById[m.player1Id === me.id ? m.player2Id : m.player1Id];

@@ -469,7 +469,6 @@ export function MainScreen({ data }) {
               playersById={playersById}
               describeMatch={describeMatch}
               canArrange={season.status === 'active' && phase !== 'resultsLocked'}
-              showLeague={!newTier} // vom 1. bis 3. steht sie schon gross bei Kong
               // Ab dem 20. stehen sie in der Box oben; wer nächsten Monat ohnehin aussetzt, kann nicht gesperrt werden
               showRequired={!games && me.status === 'active'}
               onRecord={openRecord}
