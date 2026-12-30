@@ -91,3 +91,12 @@
     display: none;
   }
 }
+
+/* Als App auf dem Startbildschirm: Die Seite lässt sich oben und unten nicht über den Rand hinaus ziehen.
+   Im Browser bleibt es wie gewohnt, dort lädt man durch Ziehen neu. */
+@media (display-mode: standalone) {
+  html,
+  body {
+    overscroll-behavior-y: none;
+  }
+}
