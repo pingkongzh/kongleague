@@ -39,10 +39,10 @@ function GamesHeader({ season, me, canPlay, missing, leagueName }) {
   const { title, note, played, total } = gamesTitle({ season, meId: me.id, canPlay, missing });
   return (
     <div className="px-0.5 pt-1.5">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex items-baseline justify-between gap-3">
         <h2 className="text-[26px] leading-8 font-black text-[#F4ECC2]">{title}</h2>
         {leagueName && (
-          <span className="relative -top-[1.5px] -my-1 shrink-0 rounded-full bg-[#8E95A2]/20 px-[18px] pt-[9.5px] pb-[6.5px] text-lg leading-6 font-bold text-[#F4ECC2] max-[359px]:px-3.5 max-[359px]:text-[15px]">
+          <span className="caps-pill -my-1.5 shrink-0 rounded-full bg-[#8E95A2]/20 px-[18px] text-lg font-bold text-[#F4ECC2] [--pill-beside:26px] [--pill-h:40px] max-[359px]:px-3.5 max-[359px]:text-[15px]">
             {leagueName}
           </span>
         )}

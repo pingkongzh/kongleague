@@ -240,14 +240,14 @@ export function HeaderBrand({ label, month, preview }) {
             ))}
           </span>
         </div>
-        <div className={`relative flex items-center gap-[7px] ${MONTH}`}>
+        <div className={`relative flex items-baseline gap-[7px] ${MONTH}`}>
           <span data-el="month">{label}</span>
           <span data-el="flip" aria-hidden="true" className="absolute top-0 left-0" />
-          {/* Leicht nach oben gerückt: Grossbuchstaben sitzen in ihrer Zeile etwas höher als deren Mitte */}
+          {/* Von der Grundlinie aus auf die Mitte der Grossbuchstaben: In der Zeile sitzt jede Schrift anders (Windows, iPhone) */}
           <span
             data-el="place"
             aria-hidden="true"
-            className={`relative -top-[0.75px] h-[7px] ${running ? 'w-[7px]' : 'w-0'}`}
+            className={`relative bottom-[calc(0.355em-3.5px)] h-[7px] ${running ? 'w-[7px]' : 'w-0'}`}
           >
             {running && (
               <span data-el="spot" className="absolute inset-0 rounded-full bg-[#F4ECC2]">

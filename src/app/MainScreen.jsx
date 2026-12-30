@@ -393,7 +393,7 @@ export function MainScreen({ data }) {
                 {t.label}
                 {t.count !== undefined && (
                   <span
-                    className={`relative -top-[0.5px] ml-1.5 inline-block rounded-full px-1.5 text-[0.8em] leading-[1.7] tracking-normal ${
+                    className={`caps-pill -my-1 ml-1.5 rounded-full px-1.5 text-[0.8em] tracking-normal [--pill-beside:1.25em] [--pill-h:1.7em] ${
                       tab === t.id ? 'bg-[#060708]/15' : 'bg-[#8E95A2]/20'
                     }`}
                   >

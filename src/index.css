@@ -100,3 +100,24 @@
     overscroll-behavior-y: none;
   }
 }
+
+/*
+ * Feld, dessen Text mit den Grossbuchstaben genau in der Mitte sitzt, in jeder Schrift: iPhone, Windows und Android setzen
+ * die Grundlinie in der Zeile verschieden hoch, darum zählt hier nur die Grundlinie (0.355em = halbe Buchstabenhöhe).
+ * --pill-h: Höhe, --pill-beside: Schriftgrösse des Texts daneben, auf dessen Mitte das Feld rückt.
+ */
+@layer components {
+  .caps-pill {
+    position: relative;
+    bottom: calc(0.355 * (var(--pill-beside, 1em) - 1em));
+    display: inline-block;
+    height: var(--pill-h);
+    line-height: 0;
+    white-space: nowrap;
+  }
+  .caps-pill::before {
+    content: '';
+    display: inline-block;
+    height: calc(var(--pill-h) / 2 + 0.355em);
+  }
+}

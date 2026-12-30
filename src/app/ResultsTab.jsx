@@ -211,7 +211,7 @@ export function NewBadge({ narrow = false, active = false }) {
   return (
     <>
       <span
-        className={`relative -top-[1.5px] ml-1.5 inline-block rounded-full px-1.5 text-[0.72em] leading-[1.89] tracking-wide uppercase ${
+        className={`caps-pill -my-1 ml-1.5 rounded-full px-1.5 text-[0.72em] tracking-wide uppercase [--pill-beside:1.39em] [--pill-h:1.89em] ${
           active ? 'bg-[#060708]/15 text-[#060708]' : 'bg-[#DE754B]/20 text-[#DE754B]'
         } ${narrow ? 'max-[375px]:hidden' : ''}`}
       >
@@ -245,7 +245,7 @@ function ShortName({ player, levelIfRoom = false }) {
 
 function Badge({ children }) {
   return (
-    <span className="shrink-0 rounded-full bg-[#8E95A2]/20 px-2.5 text-[11px] leading-[22px] tracking-wide text-[#F4ECC2] uppercase">
+    <span className="caps-pill shrink-0 rounded-full bg-[#8E95A2]/20 px-2.5 text-[11px] tracking-wide text-[#F4ECC2] uppercase [--pill-beside:13px] [--pill-h:22px]">
       {children}
     </span>
   );
