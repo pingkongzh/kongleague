@@ -418,6 +418,7 @@ export function MainScreen({ data }) {
         {tab === 'matches' && newCount > 0 && (
           <ResultsRow
             results={fresh}
+            season={season}
             playersById={playersById}
             onOpen={() => {
               setTab('standings');
@@ -490,7 +491,7 @@ export function MainScreen({ data }) {
           <MonthTitle month={season ? monthName(season.month) : nextMonth} people={peopleText(season, players)} />
         )}
         {tab === 'standings' && view === 'table' && season && season.leagues.length > 0 && (
-          <ResultsRow results={fresh} playersById={playersById} onOpen={() => setView('results')} />
+          <ResultsRow results={fresh} season={season} playersById={playersById} onOpen={() => setView('results')} />
         )}
         {tab === 'standings' && view === 'results' && season && season.leagues.length > 0 && (
           <ResultsTab

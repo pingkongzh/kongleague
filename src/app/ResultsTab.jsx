@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { sttRank } from '../rules/placement';
+import { realWinner } from '../backend/firstWins';
 import { Level, ProgressBar, ResultRow, RowsBox, recentResults, timeAgo } from './RecentResults';
 import { nameLink } from './nameLink';
 
@@ -33,23 +34,54 @@ export function newResults(season, me, seen) {
   return recentResults(season).filter((m) => !isMine(m, me) && (!seen || new Date(m.enteredAt) > new Date(seen)));
 }
 
-/** „Krimi“ bei 3:2, „Überraschung“ beim Sieg gegen eine deutlich höhere Klassierung, sonst null. */
-export function highlightKind(m, playersById) {
-  // Uneinig zählt erst, wenn ein Admin entschieden hat; ein Forfait wurde nicht gespielt
-  if (m.status === 'disputed' || m.forfeitBy) return null;
-  const [winner, loser] = m.score1 > m.score2 ? [m.player1Id, m.player2Id] : [m.player2Id, m.player1Id];
-  const [w, l] = [playersById[winner], playersById[loser]];
+/** Nach Wichtigkeit: Eine Partie gehört nur zur ersten Art, die passt. */
+const KINDS = ['Ungeschlagen', 'Überraschung', 'Erster Sieg', 'Krimi'];
+const MAX_HIGHLIGHTS = 3;
+
+/** Hat die Person alle ihre Partien des Monats gewonnen, und ist diese die letzte davon? */
+function completesPerfectMonth(m, winner, season) {
+  const mine = season.matches.filter((x) => x.player1Id === winner || x.player2Id === winner);
+  return (
+    mine.length > 1 &&
+    mine.every((x) => realWinner(x) === winner) &&
+    mine.every((x) => new Date(x.enteredAt) <= new Date(m.enteredAt))
+  );
+}
+
+/**
+ * Art des Highlights oder null: „Ungeschlagen“ beim letzten Spiel eines Monats ohne Niederlage, „Überraschung“ beim
+ * Sieg gegen eine deutlich höhere Klassierung, „Erster Sieg“ beim allerersten in der Liga, „Krimi“ bei 3:2.
+ * Uneinig zählt erst, wenn ein Admin entschieden hat; ein Forfait wurde nicht gespielt.
+ */
+export function highlightKind(m, playersById, season) {
+  const winner = realWinner(m);
+  if (!winner) return null;
+  if (completesPerfectMonth(m, winner, season)) return 'Ungeschlagen';
+  const [w, l] = [playersById[winner], playersById[winner === m.player1Id ? m.player2Id : m.player1Id]];
   if (w && l && sttRank(l.sttClass) - sttRank(w.sttClass) >= SURPRISE) return 'Überraschung';
+  if (season.firstWinIds?.has(m.id)) return 'Erster Sieg';
   return Math.abs(m.score1 - m.score2) === 1 ? 'Krimi' : null;
 }
 
-/** Je die neuste Überraschung und der neuste Krimi der letzten sieben Tage. */
+/** Von jeder Art das neuste Highlight aus `results` (neuste zuerst), die wichtigste Art zuerst. */
+function newestOfEachKind(results, playersById, season) {
+  return KINDS.map((kind) => ({
+    kind,
+    match: results.find((m) => highlightKind(m, playersById, season) === kind),
+  })).filter((h) => h.match);
+}
+
+/** Die Highlights der letzten sieben Tage, höchstens drei. */
 export function highlights(season, playersById, now = new Date()) {
   const week = recentResults(season).filter((m) => now - new Date(m.enteredAt) < WEEK);
-  return ['Überraschung', 'Krimi']
-    .map((kind) => ({ kind, match: week.find((m) => highlightKind(m, playersById) === kind) }))
-    .filter((h) => h.match);
+  return newestOfEachKind(week, playersById, season).slice(0, MAX_HIGHLIGHTS);
 }
+
+/** „alle 3 Spiele“ für „Ungeschlagen“. */
+const allGames = (m, season) => {
+  const winner = realWinner(m);
+  return `alle ${season.matches.filter((x) => x.player1Id === winner || x.player2Id === winner).length} Spiele`;
+};
 
 function Name({ player, onSelect }) {
   return (
@@ -65,7 +97,8 @@ function Name({ player, onSelect }) {
 }
 
 /** Ein Höhepunkt: „Mika gewinnt gegen Noa“, rechts die Sätze, bei den Namen die Klassierung. */
-function Highlight({ kind, match: m, leagueName, playersById, onSelectMember }) {
+function Highlight({ kind, match: m, season, leagueName, playersById, onSelectMember }) {
+  const perfect = kind === 'Ungeschlagen';
   const firstWon = m.score1 > m.score2;
   const [winner, loser] = firstWon ? [m.player1Id, m.player2Id] : [m.player2Id, m.player1Id];
   const person = (id) => (
@@ -77,15 +110,19 @@ function Highlight({ kind, match: m, leagueName, playersById, onSelectMember }) 
     <div className="flex items-center gap-3 py-3">
       <div className="min-w-0 flex-1">
         <div className="text-[11px] font-bold text-[#DE754B]">
-          {kind} in {leagueName}
+          {kind}
+          {kind === 'Erster Sieg' ? ' · ' : ' in '}
+          {leagueName}
         </div>
         <p className="mt-1 text-sm leading-5 text-[#C9CDD3]">
-          {person(winner)} gewinnt gegen {person(loser)}
+          {person(winner)} gewinnt {perfect ? allGames(m, season) : <>gegen {person(loser)}</>}
         </p>
       </div>
-      <span className="shrink-0 text-sm font-bold whitespace-nowrap text-[#F4ECC2] tabular-nums">
-        {Math.max(m.score1, m.score2)} : {Math.min(m.score1, m.score2)}
-      </span>
+      {!perfect && (
+        <span className="shrink-0 text-sm font-bold whitespace-nowrap text-[#F4ECC2] tabular-nums">
+          {Math.max(m.score1, m.score2)} : {Math.min(m.score1, m.score2)}
+        </span>
+      )}
     </div>
   );
 }
@@ -121,17 +158,8 @@ export function NewBadge({ narrow = false }) {
   );
 }
 
-/** Das Highlight für die Zeile: die neuste Überraschung, sonst der neuste Krimi, sonst null. */
-export function previewHighlight(results, playersById) {
-  for (const kind of ['Überraschung', 'Krimi']) {
-    const match = results.find((m) => highlightKind(m, playersById) === kind);
-    if (match) return { kind, match };
-  }
-  return null;
-}
-
 /** „Noa D2 schlägt Mika D1“, davor bei einem Highlight dessen Art. */
-function ShortResult({ match: m, kind, playersById }) {
+function ShortResult({ match: m, kind, season, playersById }) {
   const person = (id) => (
     <>
       {playersById[id]?.nickname || 'Ehemaliges Mitglied'}
@@ -147,8 +175,16 @@ function ShortResult({ match: m, kind, playersById }) {
   return (
     <span className="block min-w-0 truncate text-[13px] font-normal text-[#9CA3AF]">
       {kind && <span className="font-semibold text-[#F3F4F6]">{kind}: </span>}
-      {person(winner)} {m.forfeitBy ? '–' : 'schlägt'} {person(loser)}
-      {m.forfeitBy && ', Forfait'}
+      {kind === 'Ungeschlagen' ? (
+        <>
+          {person(winner)} gewinnt {allGames(m, season)}
+        </>
+      ) : (
+        <>
+          {person(winner)} {m.forfeitBy ? '–' : 'schlägt'} {person(loser)}
+          {m.forfeitBy && ', Forfait'}
+        </>
+      )}
     </span>
   );
 }
@@ -157,9 +193,9 @@ function ShortResult({ match: m, kind, playersById }) {
  * Zeile zu den Resultaten, in „Meine Spiele“ und „Ligen“ gleich: „2 neu“ mit dem letzten Resultat, darunter ein
  * Highlight. Ist das letzte Resultat selbst das Highlight, bleibt es bei einer Zeile. Ohne Neues: „Alle Resultate“.
  */
-export function ResultsRow({ results, playersById, onOpen }) {
+export function ResultsRow({ results, season, playersById, onOpen }) {
   const [last] = results;
-  const top = previewHighlight(results, playersById);
+  const [top] = newestOfEachKind(results, playersById, season);
   const lastIsTop = top?.match === last;
   return (
     <button
@@ -175,11 +211,13 @@ export function ResultsRow({ results, playersById, onOpen }) {
             {last ? `${results.length} neu` : 'Alle Resultate'}
             {last && <span className="sr-only"> bei den Resultaten </span>}
           </span>
-          {last && <ShortResult match={last} kind={lastIsTop ? top.kind : null} playersById={playersById} />}
+          {last && (
+            <ShortResult match={last} kind={lastIsTop ? top.kind : null} season={season} playersById={playersById} />
+          )}
         </span>
         {top && !lastIsTop && (
           <span className="mt-1 block">
-            <ShortResult {...top} playersById={playersById} />
+            <ShortResult {...top} season={season} playersById={playersById} />
           </span>
         )}
       </span>
@@ -227,6 +265,7 @@ export function ResultsTab({ season, me, playersById, onSelectMember, onSeen, on
             <Highlight
               key={h.kind}
               {...h}
+              season={season}
               leagueName={leagues[h.match.leagueId]?.name}
               playersById={playersById}
               onSelectMember={onSelectMember}
