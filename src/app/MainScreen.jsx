@@ -8,7 +8,7 @@ import { PlayerAvatar } from '../components/PlayerAvatar';
 import { PlayerCard } from './PlayerCard';
 import { OpenGames } from './OpenGames';
 import { OwnResults } from './RecentResults';
-import { NewCount, ResultsTab, ResultsRow, newResults, readSeen } from './ResultsTab';
+import { NewBadge, ResultsTab, ResultsRow, newResults, readSeen } from './ResultsTab';
 import { RulesModal } from './RulesModal';
 import { StandingsTab } from './StandingsTab';
 import { RecordLeagueMatchModal } from '../features/league/RecordLeagueMatchModal';
@@ -401,9 +401,7 @@ export function MainScreen({ data }) {
                     <span className="sr-only"> Leute</span>
                   </span>
                 )}
-                {t.id === 'standings' && newCount > 0 && tab !== 'standings' && (
-                  <NewCount count={newCount} narrow={tabs.length > 3} />
-                )}
+                {t.id === 'standings' && newCount > 0 && tab !== 'standings' && <NewBadge narrow={tabs.length > 3} />}
               </button>
             ))}
           </div>

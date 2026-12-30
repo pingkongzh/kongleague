@@ -104,20 +104,19 @@ export function NewDot({ className = '', label = 'neue Resultate' }) {
   );
 }
 
-/** „+3“ im Menü bei „Tabelle“. narrow: Auf sehr schmalen Handys fehlt mit vier Tabs der Platz, dort bleibt der Punkt. */
-export function NewCount({ count, narrow = false }) {
+/** „neu“ im Menü bei „Tabelle“. narrow: Auf sehr schmalen Handys fehlt mit vier Tabs der Platz, dort steht ein Punkt. */
+export function NewBadge({ narrow = false }) {
   return (
     <>
       <span
-        aria-hidden="true"
         className={`relative -top-[0.5px] ml-1.5 inline-block rounded-full bg-[#DE754B]/20 px-1.5 text-[0.8em] leading-[1.7] tracking-normal text-[#DE754B] ${
           narrow ? 'max-[375px]:hidden' : ''
         }`}
       >
-        +{count}
+        <span className="sr-only">, </span>
+        neu
       </span>
-      {narrow && <Dot className="mb-0.5 ml-1.5 h-1.5 w-1.5 min-[375px]:hidden" />}
-      <span className="sr-only">, {count} neu</span>
+      {narrow && <NewDot className="mb-0.5 ml-1.5 min-[375px]:hidden" label="neu" />}
     </>
   );
 }
@@ -168,10 +167,9 @@ export function ResultsRow({ results, playersById, onOpen }) {
       onClick={onOpen}
       className="flex w-full items-center gap-2.5 rounded-3xl border border-[#24272D] bg-[#181A1E] px-3.5 py-3.5 text-left text-sm font-bold text-[#F3F4F6] transition hover:bg-[#1D2025]"
     >
-      {last && <Dot />}
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline gap-2.5">
-          <span className="shrink-0">
+          <span className={`shrink-0 ${last ? 'text-[#DE754B]' : ''}`}>
             {last ? `${results.length} neu` : 'Alle Resultate'}
             {last && <span className="sr-only"> bei den Resultaten </span>}
           </span>
