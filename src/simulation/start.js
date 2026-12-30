@@ -101,9 +101,12 @@ function replaceServer() {
     return rows[0] ?? null;
   };
 
+  const opened = new Promise((resolve) => setTimeout(resolve, 3000));
   window.fetch = async (input, init) => {
     const url = new URL(input instanceof Request ? input.url : input, window.location.href);
     if (url.origin !== backendConfig.url) return realFetch(input, init);
+    // Beim Öffnen kurz warten, damit man das Ladefenster sieht
+    await opened;
     try {
       return Response.json(await answer(new Request(input, init), url));
     } catch (error) {
