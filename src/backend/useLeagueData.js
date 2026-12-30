@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from './client';
 import { errorText, isConnectionError } from './errors';
-import { loadFirstWinIds } from './firstWins';
 import { leagueMoves, previousSeason } from './leagueMoves';
 import { monthLabel, toActiveLeagues, toMatch, toPlayer, toSeason } from './mapping';
 import { possibleNewcomers } from './nextMonthPreview';
@@ -107,7 +106,6 @@ export function useLeagueData(userId) {
       previousMembers = p?.data || [];
     }
     const shown = toSeason(season, leagues, members, matches, profiles.data);
-    const firstWinIds = shown ? await loadFirstWinIds(shown) : new Set();
 
     setState({
       loading: false,
@@ -124,7 +122,7 @@ export function useLeagueData(userId) {
       // Ligen des laufenden Monats mit ihren Leuten (für Player Card und Profil)
       activeLeagues,
       disputedMatches,
-      season: shown && { ...shown, firstWinIds, moves: leagueMoves(shown.leagues, previousMembers) },
+      season: shown && { ...shown, moves: leagueMoves(shown.leagues, previousMembers) },
     });
   }, [userId, selectedSeasonId]);
 

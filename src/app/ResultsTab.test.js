@@ -97,12 +97,6 @@ describe('Höhepunkte', () => {
     expect(kind(['a', 'c'], 3, 1, 'disputed')).toBeNull();
     expect(kind(['a', 'weg'], 3, 0)).toBeNull();
   });
-  it('der erste Sieg geht einem Krimi vor, aber nicht einer Überraschung', () => {
-    const s = { ...season(open), firstWinIds: new Set(['x']) };
-    expect(highlightKind(match('x', '14', ['a', 'b'], 3, 2), players, s)).toBe('Erster Sieg');
-    expect(highlightKind(match('y', '14', ['a', 'b'], 3, 2), players, s)).toBe('Krimi');
-    expect(highlightKind(match('x', '14', ['a', 'c'], 3, 0), players, s)).toBe('Überraschung');
-  });
   describe('ungeschlagen', () => {
     const one = match('eins', '12', ['a', 'b']);
     const two = match('zwei', '14', ['c', 'a'], 1, 3);
@@ -122,18 +116,14 @@ describe('Höhepunkte', () => {
       expect(text(renderToStaticMarkup(row))).toContain('Ungeschlagen: Mika D1 gewinnt alle 2 Spiele');
     });
   });
-  it('höchstens drei untereinander', () => {
-    const s = {
-      ...season([
-        match('perfekt', '14', ['d', 'e']),
-        match('perfekt2', '13', ['d', 'f']),
-        match('überraschung', '12', ['a', 'c']),
-        match('erster', '12', ['b', 'a']),
-        match('krimi', '12', ['c', 'b'], 3, 2),
-      ]),
-      firstWinIds: new Set(['erster']),
-    };
-    expect(highlights(s, players, now).map((h) => h.kind)).toEqual(['Ungeschlagen', 'Überraschung', 'Erster Sieg']);
+  it('höchstens drei untereinander, das wichtigste zuoberst', () => {
+    const s = season([
+      match('krimi', '14', ['c', 'b'], 3, 2),
+      match('überraschung', '13', ['a', 'c']),
+      match('perfekt', '12', ['d', 'e']),
+      match('perfekt zuerst', '11', ['d', 'f']),
+    ]);
+    expect(highlights(s, players, now).map((h) => h.kind)).toEqual(['Ungeschlagen', 'Überraschung', 'Krimi']);
   });
   it('je das neuste der letzten sieben Tage', () => {
     const s = season([

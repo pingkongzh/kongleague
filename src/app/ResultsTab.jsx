@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { sttRank } from '../rules/placement';
-import { realWinner } from '../backend/firstWins';
 import { Level, ProgressBar, ResultRow, RowsBox, recentResults, timeAgo } from './RecentResults';
 import { nameLink } from './nameLink';
 
@@ -35,8 +34,13 @@ export function newResults(season, me, seen) {
 }
 
 /** Nach Wichtigkeit: Eine Partie gehört nur zur ersten Art, die passt. */
-const KINDS = ['Ungeschlagen', 'Überraschung', 'Erster Sieg', 'Krimi'];
-const MAX_HIGHLIGHTS = 3;
+const KINDS = ['Ungeschlagen', 'Überraschung', 'Krimi'];
+
+/** Wer eine Partie gewonnen hat; null ohne Resultat, bei einem Forfait oder solange man uneinig ist. */
+function realWinner(m) {
+  if (m.score1 === null || m.score2 === null || m.status === 'disputed' || m.forfeitBy) return null;
+  return m.score1 > m.score2 ? m.player1Id : m.player2Id;
+}
 
 /** Hat die Person alle ihre Partien des Monats gewonnen, und ist diese die letzte davon? */
 function completesPerfectMonth(m, winner, season) {
@@ -50,7 +54,7 @@ function completesPerfectMonth(m, winner, season) {
 
 /**
  * Art des Highlights oder null: „Ungeschlagen“ beim letzten Spiel eines Monats ohne Niederlage, „Überraschung“ beim
- * Sieg gegen eine deutlich höhere Klassierung, „Erster Sieg“ beim allerersten in der Liga, „Krimi“ bei 3:2.
+ * Sieg gegen eine deutlich höhere Klassierung, „Krimi“ bei 3:2.
  * Uneinig zählt erst, wenn ein Admin entschieden hat; ein Forfait wurde nicht gespielt.
  */
 export function highlightKind(m, playersById, season) {
@@ -59,7 +63,6 @@ export function highlightKind(m, playersById, season) {
   if (completesPerfectMonth(m, winner, season)) return 'Ungeschlagen';
   const [w, l] = [playersById[winner], playersById[winner === m.player1Id ? m.player2Id : m.player1Id]];
   if (w && l && sttRank(l.sttClass) - sttRank(w.sttClass) >= SURPRISE) return 'Überraschung';
-  if (season.firstWinIds?.has(m.id)) return 'Erster Sieg';
   return Math.abs(m.score1 - m.score2) === 1 ? 'Krimi' : null;
 }
 
@@ -71,10 +74,10 @@ function newestOfEachKind(results, playersById, season) {
   })).filter((h) => h.match);
 }
 
-/** Die Highlights der letzten sieben Tage, höchstens drei. */
+/** Die Highlights der letzten sieben Tage, von jeder Art eines. */
 export function highlights(season, playersById, now = new Date()) {
   const week = recentResults(season).filter((m) => now - new Date(m.enteredAt) < WEEK);
-  return newestOfEachKind(week, playersById, season).slice(0, MAX_HIGHLIGHTS);
+  return newestOfEachKind(week, playersById, season);
 }
 
 /** „alle 3 Spiele“ für „Ungeschlagen“. */
@@ -110,9 +113,7 @@ function Highlight({ kind, match: m, season, leagueName, playersById, onSelectMe
     <div className="flex items-center gap-3 py-3">
       <div className="min-w-0 flex-1">
         <div className="text-[11px] font-bold text-[#DE754B]">
-          {kind}
-          {kind === 'Erster Sieg' ? ' · ' : ' in '}
-          {leagueName}
+          {kind} in {leagueName}
         </div>
         <p className="mt-1 text-sm leading-5 text-[#C9CDD3]">
           {person(winner)} gewinnt {perfect ? allGames(m, season) : <>gegen {person(loser)}</>}
