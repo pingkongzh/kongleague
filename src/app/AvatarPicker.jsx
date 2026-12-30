@@ -116,7 +116,7 @@ export function AvatarPicker({ me, onDone, label = 'Bild auswählen', compact = 
         {me.avatarUrl ? (
           <ZoomableAvatar player={preview ? { ...me, avatarUrl: preview } : me} ringClass="ring-[#181A1E]" />
         ) : preview ? (
-          <img src={preview} alt="Vorschau" className="h-16 w-16 rounded-full object-cover ring-1 ring-[#DE754B]/55" />
+          <img src={preview} alt="Vorschau" className="h-16 w-16 rounded-full object-cover ring-1 ring-[#F4ECC2]/15" />
         ) : (
           <PlayerAvatar player={me} sizeClass="h-16 w-16 text-lg" />
         )}
