@@ -10,6 +10,7 @@ import { CloseButton } from '../components/CloseButton';
 import { RecentGames } from './RecentGames';
 import { ZoomableAvatar } from './AvatarZoom';
 import { buildWhatsAppLink, getContextWhatsAppMessage } from '../lib/whatsapp';
+import { shortLevel } from './shortLevel';
 
 /**
  * Spielerkarte im Stil von „Mein Profil“: grosses Bild, Liga und Klassierung, eine ruhige Liste und die
@@ -70,21 +71,21 @@ export function PlayerCard({ player, me, playersById, seasons, activeSeason, act
     <div onClick={onClose} className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 p-3 sm:items-center">
       <div
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[88dvh] w-full max-w-md flex-col gap-3 rounded-2xl border border-[#DE754B]/45 bg-[#181A1E] p-4 shadow-2xl"
+        className="relative flex max-h-[88dvh] w-full max-w-md flex-col gap-3 rounded-2xl border border-[#3A3F49] bg-[#181A1E] p-4 shadow-2xl"
       >
-        <div className="flex shrink-0 items-center justify-between">
-          <h2 className="text-sm font-black text-[#F4ECC2]">{isMe ? 'Meine Player Card' : 'Player Card'}</h2>
+        <h2 className="sr-only">{isMe ? 'Meine Player Card' : 'Player Card'}</h2>
+        <div className="absolute top-4 right-4 z-10">
           <CloseButton onClick={onClose} />
         </div>
 
         {/* Nur dieser Teil scrollt: Schliessen und WhatsApp bleiben auch auf kleinen Handys sichtbar */}
-        <div className="-mt-2.5 min-h-0 overflow-y-auto">
+        <div className="min-h-0 overflow-y-auto">
           <div className="flex flex-col items-center pt-0.5 pb-5">
             <ZoomableAvatar player={player} ringClass="ring-[#181A1E]" sizeClass="h-24 w-24 text-3xl" />
             <h3 className="mt-4.5 max-w-full truncate text-xl font-black text-[#F3F4F6]">{player.nickname}</h3>
             <div className="mt-3 flex flex-wrap justify-center gap-2">
               {place && <Badge quiet={!league}>{place}</Badge>}
-              <Badge>{player.sttClass}</Badge>
+              <Badge>{shortLevel(player.sttClass)}</Badge>
             </div>
           </div>
 
@@ -200,7 +201,7 @@ export function duelText({ viewerWins, viewerLosses }, name) {
 export function ourMatchText(match, viewerId) {
   if (match.score1 === null) return match.status === 'locked' ? 'nicht gespielt' : 'noch offen';
   const [own, other] = match.player1Id === viewerId ? [match.score1, match.score2] : [match.score2, match.score1];
-  if (match.forfeitBy) return `${own}:${other}, Forfait`;
+  if (match.forfeitBy) return `Forfait, ${own > other ? 'gewonnen' : 'verloren'}`;
   if (match.status === 'disputed') return `${own}:${other}, ein Admin entscheidet`;
   return `${own}:${other} ${own > other ? 'gewonnen' : 'verloren'}`;
 }

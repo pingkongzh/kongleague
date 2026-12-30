@@ -67,7 +67,7 @@ export function RecordLeagueMatchModal({
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-3 sm:items-center">
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-md space-y-3.5 rounded-2xl border border-[#DE754B]/45 bg-[#181A1E] p-4 shadow-2xl"
+        className="w-full max-w-md space-y-3.5 rounded-2xl border border-[#3A3F49] bg-[#181A1E] p-4 shadow-2xl"
       >
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-black text-[#F4ECC2]">{texts.title}</h3>
@@ -138,7 +138,7 @@ export function RecordLeagueMatchModal({
         {error && (
           <p
             role="alert"
-            className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200"
+            className="rounded-xl border border-[#DE754B] bg-[#291711] px-4 py-3 text-sm font-bold text-[#F4ECC2]"
           >
             {error}
           </p>

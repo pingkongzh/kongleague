@@ -39,9 +39,9 @@ describe('Eigene offene Spiele', () => {
     expect(html).not.toContain('>Jona<');
     expect(html.match(/>Resultat</g)).toHaveLength(2);
   });
-  it('Titel und Liga, ohne Monat und Frist', () => {
+  it('Titel ohne Liga, Monat und Frist', () => {
     expect(render()).toContain('>Noch 2 Spiele<');
-    expect(render()).toContain('>Liga 4<');
+    expect(render()).not.toContain('Liga 4');
     expect(render()).not.toContain('22:00');
   });
   it('nach der Resultatsperre ohne WhatsApp, mit dem Stand statt dem Knopf', () => {

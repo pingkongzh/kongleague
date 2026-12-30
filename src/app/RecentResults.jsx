@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { monthName } from './MonthTab';
-import { ForfeitMark } from './ForfeitMark';
+import { MatchScore } from './MatchScore';
 import { nameLink } from './nameLink';
+import { shortLevel } from './shortLevel';
 
 /** Alle Partien des Monats mit Resultat, über alle Ligen, das zuletzt eingetragene zuerst. */
 export function recentResults(season) {
@@ -39,10 +40,10 @@ function Name({ player, lost, onSelect }) {
   );
 }
 
-/** Klassierung, klein und grau beim Namen; „≈ D-Niveau“ gekürzt auf „≈ D“, damit die Namen Platz haben. */
+/** Klassierung, klein und grau beim Namen. */
 export function Level({ player }) {
   return player ? (
-    <span className="shrink-0 text-[11px] font-normal text-[#8E95A2]">{player.sttClass?.replace('-Niveau', '')}</span>
+    <span className="shrink-0 text-[11px] font-normal text-[#8E95A2]">{shortLevel(player.sttClass)}</span>
   ) : null;
 }
 
@@ -65,14 +66,13 @@ export function ResultRow({ match: m, playersById, onSelectMember, children }) {
         <div className="pb-2.5 text-[11px] leading-4 text-[#8E95A2]">{children}</div>
       </div>
       <span className="shrink-0 text-sm font-bold whitespace-nowrap text-[#D1D5DB] tabular-nums">
-        <ForfeitMark match={m} />
-        {m.score1} : {m.score2}
+        <MatchScore match={m} />
       </span>
     </div>
   );
 }
 
-/** Eigene Partie aus eigener Sicht: nur das Gegenüber, „Gewonnen“, „Verloren“ oder „Forfait“ und die eigenen Sätze zuerst. */
+/** Eigene Partie aus eigener Sicht: nur das Gegenüber, „Gewonnen“ oder „Verloren“ und die eigenen Sätze zuerst. */
 function OwnRow({ match: m, me, playersById, onSelectMember, children }) {
   const isFirst = m.player1Id === me.id;
   const [mine, theirs] = isFirst ? [m.score1, m.score2] : [m.score2, m.score1];
@@ -84,20 +84,20 @@ function OwnRow({ match: m, me, playersById, onSelectMember, children }) {
           <Name player={playersById[isFirst ? m.player2Id : m.player1Id]} onSelect={onSelectMember} />
         </div>
         <div className="pb-4 text-xs leading-5 text-[#8E95A2]">
-          {[m.forfeitBy ? 'Forfait' : won ? 'Gewonnen' : 'Verloren', timeAgo(m.enteredAt)].filter(Boolean).join(' · ')}
+          {[won ? 'Gewonnen' : 'Verloren', !m.forfeitBy && timeAgo(m.enteredAt)].filter(Boolean).join(' · ')}
         </div>
       </div>
       {children}
       <span
-        className={`shrink-0 text-xl font-bold whitespace-nowrap tabular-nums ${won ? 'text-[#F4ECC2]' : 'text-[#9CA3AF]'}`}
+        className={`shrink-0 ${m.forfeitBy ? 'text-sm' : 'text-xl'} font-bold whitespace-nowrap tabular-nums ${won ? 'text-[#F4ECC2]' : 'text-[#9CA3AF]'}`}
       >
-        {mine} : {theirs}
+        {m.forfeitBy ? 'Forfait' : `${mine} : ${theirs}`}
       </span>
     </div>
   );
 }
 
-const boxClass = 'divide-y divide-[#22252B] rounded-2xl border border-[#24272D] bg-[#181A1E] px-3.5 text-[13px]';
+const boxClass = 'divide-y divide-[#22252B] rounded-3xl border border-[#24272D] bg-[#181A1E] px-3.5 text-[13px]';
 
 export function RowsBox({ children }) {
   return <div className={boxClass}>{children}</div>;

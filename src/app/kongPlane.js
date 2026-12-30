@@ -67,7 +67,7 @@ function returnHeight(fromRight, boxWidth, low) {
  */
 export function planePose(time, boxWidth, { back = false, roof = false } = {}) {
   const swing = (TAU * time) / 3.4;
-  const y = 3 + 3.2 * Math.sin(swing) + 1.2 * Math.sin(swing * 2.3);
+  const y = 2.4 * Math.sin(swing) + 0.8 * Math.sin(swing * 2.3);
   const tilt = 5.5 * Math.cos(swing) + 1.5 * Math.cos(swing * 2.3);
   const way = time * SPEED;
   if (!back) return { x: way - PLANE_WIDTH, y, tilt };

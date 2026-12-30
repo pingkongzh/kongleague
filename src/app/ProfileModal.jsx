@@ -9,6 +9,7 @@ import { ChangePinForm } from './ChangePinForm';
 import { ListRow, rowClass } from './ListRow';
 import { NotificationSetting } from './Notifications';
 import { Button, Notice, TextInput } from './ui';
+import { shortLevel } from './shortLevel';
 
 /** Zeile, die nur ein Club-Admin ändern kann. */
 function LockedRow({ label, value }) {
@@ -17,6 +18,7 @@ function LockedRow({ label, value }) {
       <span className="font-bold">{label}</span>
       <span className="ml-auto whitespace-nowrap">{value}</span>
       <Lock aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-[#6B7280]" />
+      <span className="sr-only">ändert nur ein Club-Admin</span>
     </div>
   );
 }
@@ -80,13 +82,13 @@ export function ProfileModal({ me, leagueName, notifications, onClose, onSaved, 
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-3 sm:items-center">
-      <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-[#DE754B]/45 bg-[#181A1E] px-4 pt-4 pb-2">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-black text-[#F4ECC2]">Mein Profil</h2>
+      <div className="relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-[#3A3F49] bg-[#181A1E] px-4 pt-4 pb-2">
+        <h2 className="sr-only">Mein Profil</h2>
+        <div className="absolute top-4 right-4">
           <CloseButton onClick={onClose} />
         </div>
 
-        <div className="mt-1 mb-4 flex flex-col items-center">
+        <div className="mb-4 flex flex-col items-center">
           <AvatarPicker
             compact
             me={me}
@@ -104,7 +106,7 @@ export function ProfileModal({ me, leagueName, notifications, onClose, onSaved, 
           >
             <span className="font-black whitespace-nowrap text-[#F4ECC2]">Meine Player Card</span>
             <span className="ml-auto truncate font-bold text-[#DE754B]">
-              {[leagueName, me.sttClass].filter(Boolean).join(' · ')}
+              {[leagueName, shortLevel(me.sttClass)].filter(Boolean).join(' · ')}
             </span>
             <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0 text-[#DE754B]" strokeWidth={2.5} />
           </button>
@@ -142,9 +144,8 @@ export function ProfileModal({ me, leagueName, notifications, onClose, onSaved, 
             <ListRow label="PIN" value="ändern" onClick={() => edit('pin')} />
           )}
           <LockedRow label="WhatsApp" value={formatPhone(me.phone)} />
-          <LockedRow label="Level" value={me.sttClass} />
+          <LockedRow label="Level" value={shortLevel(me.sttClass)} />
         </div>
-        <p className="mt-2 px-1 text-xs text-[#8E95A2]">Nummer und Level ändert ein Club-Admin.</p>
 
         <NotificationSetting notifications={notifications} />
 

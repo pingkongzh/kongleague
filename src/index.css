@@ -39,6 +39,19 @@
       opacity: 0.85;
     }
   }
+  /* Ball neben dem laufenden Monat */
+  --animate-live: live 2.5s ease-out infinite;
+  @keyframes live {
+    0% {
+      opacity: 0.5;
+      transform: scale(1);
+    }
+    70%,
+    100% {
+      opacity: 0;
+      transform: scale(2.7);
+    }
+  }
   --animate-breathe: breathe 4.5s ease-in-out infinite;
   @keyframes breathe {
     50% {
@@ -67,3 +80,124 @@
 /* Niedrige Bildschirme, z. B. kleine iPhones mit eingeblendeter Browserleiste */
 @custom-variant medium (@media (max-height: 780px));
 @custom-variant short (@media (max-height: 680px));
+
+/* Keine Scrollbalken, weder auf der Seite noch in Fenstern und Listen. Gescrollt wird wie gewohnt. */
+@layer base {
+  * {
+    scrollbar-width: none;
+  }
+  /* iPhones vor iOS 18.2 und ältere Browser */
+  ::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Als App auf dem Startbildschirm: Die Seite lässt sich oben und unten nicht über den Rand hinaus ziehen.
+   Im Browser bleibt es wie gewohnt, dort lädt man durch Ziehen neu. */
+@media (display-mode: standalone) {
+  html,
+  body {
+    overscroll-behavior-y: none;
+  }
+}
+
+/*
+ * Feld, dessen Text mit den Grossbuchstaben genau in der Mitte sitzt, in jeder Schrift: iPhone, Windows und Android setzen
+ * die Grundlinie in der Zeile verschieden hoch, darum zählt hier nur die Grundlinie (0.355em = halbe Buchstabenhöhe).
+ * --pill-h: Höhe, --pill-beside: Schriftgrösse des Texts daneben, auf dessen Mitte das Feld rückt.
+ */
+@layer components {
+  .caps-pill {
+    position: relative;
+    bottom: calc(0.355 * (var(--pill-beside, 1em) - 1em));
+    display: inline-block;
+    height: var(--pill-h);
+    line-height: 0;
+    white-space: nowrap;
+  }
+  .caps-pill::before {
+    content: '';
+    display: inline-block;
+    height: calc(var(--pill-h) / 2 + 0.355em);
+  }
+}
+
+/* Ladezeichen (LoadingKong.jsx): ein Schlag pro Runde. Der Ball fliegt wie im Wurf, oben langsam und unten schnell. */
+.kong-loading {
+  --beat: 0.95s;
+  --size: min(60vw, 250px);
+  width: var(--size);
+  height: var(--size);
+  translate: 0 1%; /* das Logo hat unten etwas mehr Luft */
+
+  [data-part='hip'] {
+    transform-origin: 48px 58px;
+  }
+  [data-part='front'] {
+    transform-origin: 18px 96px;
+  }
+  /* Masse wie im Logo (100 × 102): so liegt der Ball beim Schlag genau auf dem Hintern */
+  [data-part='ball'] {
+    left: 85%;
+    top: 48%;
+    width: 11%;
+    height: 11%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .kong-loading {
+    [data-part='hip'] {
+      animation: kong-hip var(--beat) infinite;
+    }
+    [data-part='front'] {
+      animation: kong-front var(--beat) infinite;
+    }
+    [data-part='ball'] {
+      animation: kong-ball var(--beat) infinite;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kong-loading [data-part='ball'] {
+    animation: pulse 2s ease-in-out infinite;
+  }
+}
+@keyframes kong-hip {
+  0%,
+  100% {
+    transform: rotate(-10deg);
+    animation-timing-function: ease-out;
+  }
+  30% {
+    transform: rotate(0);
+  }
+  80% {
+    transform: rotate(5deg);
+    animation-timing-function: ease-in;
+  }
+}
+@keyframes kong-front {
+  0%,
+  100% {
+    transform: rotate(-2.5deg);
+  }
+  45% {
+    transform: rotate(0);
+  }
+  80% {
+    transform: rotate(1.5deg);
+  }
+}
+@keyframes kong-ball {
+  0% {
+    transform: translateY(0);
+    animation-timing-function: cubic-bezier(0.33, 0.67, 0.67, 1);
+  }
+  50% {
+    transform: translateY(calc(var(--size) * -0.62));
+    animation-timing-function: cubic-bezier(0.33, 0, 0.67, 0.33);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}

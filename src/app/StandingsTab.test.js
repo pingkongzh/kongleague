@@ -34,7 +34,7 @@ const render = (meId, matches = [], season = {}) =>
   );
 const names = (html) => [...html.matchAll(/Nick-(\w)/g)].map((m) => m[1]).join('');
 
-describe('Tab „Tabelle“', () => {
+describe('Tab „Ligen“', () => {
   it('offen ist die eigene Liga, ohne Liga die oberste', () => {
     expect(initiallyOpenLeague(leagues, 'e').id).toBe('l2');
     expect(initiallyOpenLeague(leagues, 'x').id).toBe('l1');
@@ -48,8 +48,17 @@ describe('Tab „Tabelle“', () => {
     expect(order(render('x'))).toBe('3 Ligen, Liga 1, Liga 2, Liga 3');
   });
 
-  it('alle Ligen sind offen', () => {
-    expect([...names(render('e'))].sort().join('')).toBe('abcdefghi');
+  it('nur die eigene Liga ist offen, ohne eigene Liga die oberste', () => {
+    expect([...names(render('e'))].sort().join('')).toBe('def');
+    expect([...names(render('x'))].sort().join('')).toBe('abc');
+  });
+
+  it('zugeklappte Ligen zeigen die offenen Partien, nach dem Monat nicht mehr', () => {
+    const matches = [match('1', 'l1', 'a', 'b', 3, 0), match('2', 'l1', 'a', 'c'), match('3', 'l3', 'g', 'h', 3, 0)];
+    const html = render('e', matches);
+    expect(html).toMatch(/Nick-a(?:(?!Liga).)*>1 offen</);
+    expect(html).toMatch(/Nick-g(?:(?!Liga).)*>fertig</);
+    expect(render('e', matches, { status: 'completed' })).not.toMatch(/>1 offen<|>fertig</);
   });
 
   it('Klassierung hinter dem Namen, ohne Lizenz nur der Buchstabe', () => {
@@ -70,11 +79,18 @@ describe('Tab „Tabelle“', () => {
     expect(html).toMatch(/Nick-b<\/span><span[^>]*>C</);
   });
 
-  it('Chevron hinter dem Namen, wer letzten Monat auf- oder abgestiegen ist', () => {
-    const html = render('e', [], { moves: { e: 'up', a: 'down' } });
-    expect(html.match(/letzten Monat aufgestiegen/g)).toHaveLength(1);
-    expect(html).toMatch(/Nick-a(?:(?!Nick-).)*letzten Monat abgestiegen/);
-    expect(render('e')).not.toContain('letzten Monat');
+  it('Schildchen, aus welcher Liga jemand letzten Monat kam', () => {
+    const html = render('e', [], { moves: { e: 3, d: 1 } });
+    expect(html).toMatch(/Nick-e(?:(?!Nick-).)*aus Liga 3/);
+    expect(html).toMatch(/Nick-d(?:(?!Nick-).)*aus Liga 1/);
+    expect(render('e')).not.toContain('aus Liga');
+  });
+
+  it('erklärt die Farben, sobald es welche gibt', () => {
+    const played = (league, p, q) => [match('1', league, p, q, 3, 0)];
+    expect(render('e')).not.toContain('steigt');
+    expect(render('e', played('l2', 'd', 'e'))).toMatch(/steigt auf.*steigt ab/);
+    expect(render('a', played('l1', 'a', 'b'))).not.toContain('steigt auf');
   });
 
   it('im Moment: ab dem ersten Resultat immer jemand für Auf- und Abstieg, nie dieselbe Person', () => {
@@ -92,7 +108,7 @@ describe('Tab „Tabelle“', () => {
 
   it('jede Zeile ist ein Knopf, der die Player Card öffnet', () => {
     const rows = render('e').match(/<button[^>]*>(?:(?!<\/button>).)*Nick-\w/g);
-    expect(rows).toHaveLength(9);
+    expect(rows).toHaveLength(3);
     rows.forEach((row) => expect(row).not.toContain('disabled=""'));
   });
 
@@ -147,6 +163,7 @@ describe('Partien einer Liga', () => {
   it('Forfait ist gekennzeichnet', () => {
     const m = match('1', 'l1', 'a', 'b', 0, 3);
     expect(games({ open: [], played: [{ ...m, forfeitBy: 'a' }] })).toContain('Forfait');
+    expect(games({ open: [], played: [{ ...m, forfeitBy: 'a' }] })).not.toContain(`${m.score1} : ${m.score2}`);
     expect(games({ open: [], played: [m] })).not.toContain('Forfait');
   });
 });

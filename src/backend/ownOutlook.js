@@ -22,7 +22,7 @@ export function leagueTotals({ players, activeSeason, running, now = new Date() 
  * @param players  alle Mitglieder, mein Status schon so, wie ich ihn gerade gewählt habe
  * @param running  siehe loadRunningMonth
  * @returns null, wenn es nichts zu zeigen gibt (vor dem Start, vor dem 20., Pause, keine Liga), sonst
- *   { final, banned: true } wenn die Pflichtspiele nach der Resultatsperre fehlen, oder
+ *   { final, banned: true, days, hours } wenn die Pflichtspiele nach der Resultatsperre fehlen, oder
  *   { …, outOfReach: true } wenn sie schon vorher nicht mehr möglich sind (mehr als ein Forfait), oder
  *   { final, tier, leagueCount, change, mates, missing, days, hours } mit change 'up' | 'down' | 'stay' | 'back' | 'new'
  *   und der Zeit bis zum neuen Monat (siehe timeUntil)
@@ -34,7 +34,9 @@ export function ownOutlook({ players, meId, activeSeason, running, now = new Dat
   const preview = groupPreview({ players, activeSeason, running, now });
   const { final } = preview;
   const current = running.leagues.findIndex((l) => l.playerIds.includes(meId));
-  if (final && preview.missingGames.some((p) => p.id === meId)) return { final, banned: true };
+  if (final && preview.missingGames.some((p) => p.id === meId)) {
+    return { final, banned: true, ...timeUntil(preview.month, now) };
+  }
   const next = preview.leagues.findIndex((ids) => ids.includes(meId));
   if (next === -1) return null;
 

@@ -8,11 +8,11 @@ describe('Auf- und Absteiger des letzten Monats', () => {
   ];
   const row = (profile_id, tier) => ({ profile_id, leagues: { tier } });
 
-  it('vergleicht die Liga mit dem Vormonat, Neue und Rückkehrer haben kein Zeichen', () => {
+  it('vergleicht die Liga mit dem Vormonat, Neue und Rückkehrer haben kein Schildchen', () => {
     expect(leagueMoves(leagues, [row('a', 1), row('b', 2), row('c', 1), row('d', 3), row('weg', 1)])).toEqual({
-      b: 'up',
-      c: 'down',
-      d: 'up',
+      b: 2,
+      c: 1,
+      d: 3,
     });
     expect(leagueMoves(leagues, [])).toEqual({});
   });

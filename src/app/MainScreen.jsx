@@ -1,15 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { confirmResult, disputeResult, giveForfeit, revokeForfeit, submitResult } from '../backend/actions';
 import { matchState } from '../backend/matchState';
 import { requiredStatus } from '../backend/requiredStatus';
 import { backendConfig } from '../backend/config';
-import { PingkongLogo } from '../components/Logo';
 import { SupportButton } from '../components/SupportButton';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { PlayerCard } from './PlayerCard';
 import { OpenGames } from './OpenGames';
 import { OwnResults } from './RecentResults';
-import { NewDot, ResultsTab, ResultsRow, ResultsTeaser, newResults, readSeen } from './ResultsTab';
+import { NewBadge, ResultsTab, ResultsRow, newResults, newWinner, readSeen } from './ResultsTab';
 import { RulesModal } from './RulesModal';
 import { StandingsTab } from './StandingsTab';
 import { RecordLeagueMatchModal } from '../features/league/RecordLeagueMatchModal';
@@ -18,6 +17,7 @@ import { ConfirmDialog } from './ConfirmDialog';
 import { ForfeitConfirm } from './ForfeitConfirm';
 import { ResultConfirm } from './ResultConfirm';
 import { useHoldUpdate } from './appUpdate';
+import { HeaderBrand } from './HeaderBrand';
 import { InstallHint } from './InstallHint';
 import { NewLeague } from './NewLeague';
 import { newLeagueTier, signUpPhase } from '../backend/monthStart';
@@ -71,9 +71,11 @@ export function openGames({ me, activeSeason, phase }) {
  * Reichen die offenen Spiele nach eigenen Forfaits nicht mehr für die Pflichtspiele, ist man im nächsten Monat gesperrt:
  * Name des Monats danach, sonst null. Nimmt man ein Forfait zurück, fällt das von selbst wieder weg.
  */
-export function bannedUntil({ me, activeSeason }) {
+export function bannedUntil({ me, activeSeason, now = new Date() }) {
   const status = requiredStatus(activeSeason, me.id);
-  return status && status.missing > status.open.length ? monthName(activeSeason.month, 2) : null;
+  // Nach der Resultatsperre lässt sich nichts mehr nachholen
+  const playable = status && now < activeSeason.deadlines.resultLock ? status.open.length : 0;
+  return status && status.missing > playable ? monthName(activeSeason.month, 2) : null;
 }
 
 /**
@@ -172,32 +174,41 @@ export function peopleText(season, players) {
   return `${people} in ${season.leagues.length === 1 ? '1 Liga' : `${season.leagues.length} Ligen`}`;
 }
 
-/** Zuoberst im Tab „Tabelle“: der Monat und wie viele mitspielen. */
+/** Zuoberst im Tab „Ligen“: der Monat und wie viele mitspielen. */
 function MonthTitle({ month, people }) {
   return (
     <div className="flex items-baseline justify-between gap-3 px-0.5 pt-1.5">
-      <h2 className="text-lg leading-6 font-bold text-[#F3F4F6]">{month}</h2>
+      <h2 className="text-[26px] leading-8 font-black text-[#F4ECC2]">{month}</h2>
       <span className="shrink-0 text-[13px] text-[#8E95A2]">{people}</span>
     </div>
   );
 }
 
-/** Tab „Tabelle“ vor dem ersten Monat. */
+/** Tab „Ligen“ vor dem ersten Monat. */
 function NoSeason({ me, nextMonth }) {
-  const { title, text } = beforeStartText(me, nextMonth, 'die Tabelle');
+  const { title, text } = beforeStartText(me, nextMonth, 'alle Ligen');
   return (
     <Card className="space-y-2">
-      <div className="text-xs font-black tracking-wide text-[#DE754B] uppercase">{title}</div>
-      <p className="text-sm text-[#E5E7EB]">{text}</p>
+      <div className="text-sm font-black tracking-wide text-[#DE754B] uppercase">{title}</div>
+      <p className="text-base text-[#E5E7EB]">{text}</p>
     </Card>
   );
 }
+
+// Testversion: ?animation=kopfball zeigt eine Header-Animation bei jedem Laden (Namen in headerShow.js)
+const headerPreview = new URLSearchParams(globalThis.location?.search).get('animation');
 
 export function MainScreen({ data }) {
   const { me, players, playersById, season, activeSeason, seasons, selectSeason, reload } = data;
   const [tab, setTab] = useState(() => tabFromUrl(window.location.search, me.role === 'admin') || 'matches');
   const notifications = useNotifications(me.id);
-  const [view, setView] = useState('table'); // im Tab „Tabelle“: 'table' oder 'results'
+  const [view, setView] = useState('table'); // im Tab „Ligen“: 'table' oder 'results'
+  const header = useRef(null);
+  // Jeder Tab beginnt oben. Wer schon gescrollt hat, behält das Menü an derselben Stelle.
+  useLayoutEffect(() => {
+    const menuTop = header.current.offsetTop + header.current.offsetHeight;
+    if (window.scrollY > menuTop) window.scrollTo(0, menuTop);
+  }, [tab, view]);
   const [seen, setSeen] = useState(readSeen); // letzter Blick auf die Resultate
   const [recording, setRecordingState] = useState(null);
   const [saving, setSaving] = useState({ busy: false, error: '' });
@@ -247,13 +258,15 @@ export function MainScreen({ data }) {
   const newTier = newLeagueTier(season, me.id);
   const phase = signUpPhase(activeSeason);
   const fresh = season ? newResults(season, me, seen) : [];
-  const newCount = fresh.length;
+  const winner = newWinner(season, seen);
+  const hasNews = fresh.length > 0 || winner !== null;
   const tabs = [
     { id: 'matches', label: 'Meine Spiele' },
-    { id: 'standings', label: 'Tabelle' },
+    { id: 'standings', label: 'Ligen' },
     {
       id: 'month',
-      label: `${nextMonth} (${players.filter((p) => p.status === 'active').length})`,
+      label: nextMonth,
+      count: players.filter((p) => p.status === 'active').length,
     },
     ...(isAdmin ? [{ id: 'admin', label: 'Admin' }] : []),
   ];
@@ -341,34 +354,62 @@ export function MainScreen({ data }) {
   return (
     <div className="pb-16">
       {backendConfig.isDevProject && <TestBanner onSwitch={() => setShowSwitcher(true)} />}
-      <header className="sticky top-0 z-30 border-b border-[#22252B] bg-[#060708]/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-3 py-2.5 sm:px-4">
-          <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
-            <PingkongLogo className="h-8 w-8 shrink-0 text-[#F4ECC2] sm:h-9 sm:w-9" />
-            <div>
-              <div className="text-sm font-black tracking-[0.14em] text-[#F4ECC2] uppercase">
-                KONG<span className="text-[#DE754B]">LEAGUE</span>
-              </div>
-              <div className="text-[10px] font-bold tracking-[0.05em] whitespace-nowrap sm:tracking-[0.12em] text-[#DE754B] uppercase">
-                {activeSeason ? activeSeason.label : `Ab ${nextMonth} ${FIRST_MONTH.year}`}
-              </div>
-            </div>
-          </div>
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <button
-              type="button"
-              onClick={() => setShowProfile(true)}
-              title="Mein Profil"
-              className="flex max-w-[6.5rem] items-center gap-1.5 rounded-full bg-[#14161A] py-1 pr-2.5 pl-1 sm:max-w-[10rem] sm:pr-3 text-xs font-bold whitespace-nowrap text-[#F4ECC2] ring-1 ring-[#2B2F37] hover:ring-[#DE754B]"
-            >
-              <PlayerAvatar player={me} sizeClass="h-6 w-6 text-[10px]" />
-              <span className="truncate">{me.nickname}</span>
-            </button>
-          </div>
+      <header ref={header}>
+        <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 py-2.5">
+          <HeaderBrand
+            label={activeSeason ? activeSeason.label : `Ab ${nextMonth} ${FIRST_MONTH.year}`}
+            month={activeSeason?.month || null}
+            preview={backendConfig.isDevProject ? headerPreview : null}
+          />
+          {/* Nur das Foto; der Rand macht die Fläche zum Antippen 44 px gross, ohne etwas zu verschieben */}
+          <button
+            type="button"
+            onClick={() => setShowProfile(true)}
+            title="Mein Profil"
+            aria-label={`Mein Profil, ${me.nickname}`}
+            className="-m-0.5 shrink-0 rounded-full p-0.5 hover:ring-2 hover:ring-[#DE754B]"
+          >
+            <PlayerAvatar player={me} sizeClass="h-10 w-10 text-sm" />
+          </button>
         </div>
       </header>
 
       <main className={`mx-auto max-w-2xl px-4 pt-4 ${tab === 'matches' ? 'space-y-5' : 'space-y-4'}`}>
+        {/* Bleibt beim Scrollen oben stehen, die Kopfzeile scrollt weg */}
+        <div className={`sticky top-0 z-30 -mx-4 -mt-4 bg-[#060708] px-4 py-2 ${tab === 'matches' ? 'mb-3' : 'mb-2'}`}>
+          <div className="flex rounded-2xl bg-[#14161A] p-1 ring-1 ring-[#24272D]">
+            {tabs.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => {
+                  // Nochmals auf denselben Tab tippen führt ganz nach oben, auch zum Profil
+                  if (t.id === tab) window.scrollTo({ top: 0, behavior: 'smooth' });
+                  setTab(t.id);
+                  setView('table');
+                }}
+                className={`min-h-11 flex-auto rounded-xl px-1 text-[13px] font-bold tracking-[-0.01em] whitespace-nowrap transition ${
+                  tabs.length > 3 ? 'max-[359px]:text-[11px]' : ''
+                } ${tab === t.id ? 'bg-[#DE754B] text-[#060708]' : 'text-[#8E95A2] hover:text-[#F4ECC2]'}`}
+              >
+                {t.label}
+                {t.count !== undefined && (
+                  <span
+                    className={`caps-pill -my-1 ml-1.5 rounded-full px-1.5 text-[0.8em] tracking-normal [--pill-beside:1.25em] [--pill-h:1.7em] ${
+                      tab === t.id ? 'bg-[#060708]/15' : 'bg-[#8E95A2]/20'
+                    }`}
+                  >
+                    <span className="sr-only">, </span>
+                    {t.count}
+                    <span className="sr-only"> Leute</span>
+                  </span>
+                )}
+                {t.id === 'standings' && hasNews && <NewBadge narrow={tabs.length > 3} active={tab === t.id} />}
+              </button>
+            ))}
+          </div>
+        </div>
+
         {data.error && (
           <Notice tone="error">
             {data.offline
@@ -377,28 +418,11 @@ export function MainScreen({ data }) {
           </Notice>
         )}
 
-        <div className="flex gap-1 rounded-xl bg-[#14161A] p-1 ring-1 ring-[#DE754B]/25">
-          {tabs.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => {
-                setTab(t.id);
-                setView('table');
-              }}
-              className={`flex-auto rounded-lg px-1.5 py-2 text-[11px] font-bold whitespace-nowrap transition sm:text-xs ${
-                tab === t.id ? 'bg-[#DE754B] text-[#060708]' : 'text-[#8E95A2] hover:text-[#F4ECC2]'
-              }`}
-            >
-              {t.label}
-              {t.id === 'standings' && newCount > 0 && tab !== 'standings' && <NewDot className="mb-0.5 ml-1.5" />}
-            </button>
-          ))}
-        </div>
-
-        {tab === 'matches' && (
-          <ResultsTeaser
+        {tab === 'matches' && hasNews && (
+          <ResultsRow
             results={fresh}
+            winner={winner}
+            season={season}
             playersById={playersById}
             onOpen={() => {
               setTab('standings');
@@ -471,7 +495,13 @@ export function MainScreen({ data }) {
           <MonthTitle month={season ? monthName(season.month) : nextMonth} people={peopleText(season, players)} />
         )}
         {tab === 'standings' && view === 'table' && season && season.leagues.length > 0 && (
-          <ResultsRow newCount={newCount} onOpen={() => setView('results')} />
+          <ResultsRow
+            results={fresh}
+            winner={winner}
+            season={season}
+            playersById={playersById}
+            onOpen={() => setView('results')}
+          />
         )}
         {tab === 'standings' && view === 'results' && season && season.leagues.length > 0 && (
           <ResultsTab

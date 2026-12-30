@@ -2,7 +2,7 @@
 // am Computer, auf dem Handy ist dort die Schrift.
 const STARS = [
   { x: 58, y: 90, size: 10, seconds: 2.6 },
-  { x: 57, y: 10, size: 3, seconds: 3.4 },
+  { x: 62, y: 2, size: 3, seconds: 3.4 },
   { x: 54, y: 126, size: 3, seconds: 3 },
   { x: 146, y: 14, size: 10, seconds: 2.8 },
   { x: 163, y: 30, size: 3, seconds: 3.6 },

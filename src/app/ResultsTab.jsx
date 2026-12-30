@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react';
+import { groupWins } from '../backend/leagueWinner';
 import { sttRank } from '../rules/placement';
 import { Level, ProgressBar, ResultRow, RowsBox, recentResults, timeAgo } from './RecentResults';
+import { monthName } from './MonthTab';
 import { nameLink } from './nameLink';
 
 const FIRST = 8;
 const MORE = 10;
 const WEEK = 7 * 86_400_000;
+const TOP_HIGHLIGHTS = 3; // so viele stehen offen da, der Rest klappt auf; beides mit dem Sieg in Liga 1
+const MAX_HIGHLIGHTS = 10;
 const SURPRISE = 4; // Abstand der Klassierung (sttRank), ab dem ein Sieg als Überraschung gilt
 const STORE_KEY = 'kongleague_results_seen_v1';
 
@@ -33,23 +37,86 @@ export function newResults(season, me, seen) {
   return recentResults(season).filter((m) => !isMine(m, me) && (!seen || new Date(m.enteredAt) > new Date(seen)));
 }
 
-/** „Krimi“ bei 3:2, „Überraschung“ beim Sieg gegen eine deutlich höhere Klassierung, sonst null. */
-export function highlightKind(m, playersById) {
-  // Uneinig zählt erst, wenn ein Admin entschieden hat; ein Forfait wurde nicht gespielt
-  if (m.status === 'disputed' || m.forfeitBy) return null;
-  const [winner, loser] = m.score1 > m.score2 ? [m.player1Id, m.player2Id] : [m.player2Id, m.player1Id];
-  const [w, l] = [playersById[winner], playersById[loser]];
+/** Wer den Vormonat in Liga 1 gewonnen hat, solange man es seit dem Monatswechsel nicht angeschaut hat; sonst null. */
+export function newWinner(season, seen) {
+  if (!season?.lastWinner || (seen && new Date(seen) >= season.createdAt)) return null;
+  return season.lastWinner;
+}
+
+/** Nach Wichtigkeit: Eine Partie gehört nur zur ersten Art, die passt. */
+const GROUP_WIN = 'Gruppensieg';
+const KINDS = ['Ohne Satzverlust', 'Ungeschlagen', GROUP_WIN, 'Überraschung', 'Krimi'];
+
+/** Wer eine Partie gewonnen hat; null ohne Resultat, bei einem Forfait oder solange man uneinig ist. */
+function realWinner(m) {
+  if (m.score1 === null || m.score2 === null || m.status === 'disputed' || m.forfeitBy) return null;
+  return m.score1 > m.score2 ? m.player1Id : m.player2Id;
+}
+
+/** Hat die Person alle ihre Partien des Monats gewonnen, und ist diese die letzte davon? */
+function completesPerfectMonth(m, winner, season) {
+  const mine = season.matches.filter((x) => x.player1Id === winner || x.player2Id === winner);
+  return (
+    mine.length > 1 &&
+    mine.every((x) => realWinner(x) === winner) &&
+    mine.every((x) => new Date(x.enteredAt) <= new Date(m.enteredAt))
+  );
+}
+
+/**
+ * Art des Highlights oder null: beim letzten Spiel eines Monats ohne Niederlage „Ungeschlagen“, wenn alle 3:0 ausgingen
+ * „Ohne Satzverlust“, „Überraschung“ beim Sieg gegen eine deutlich höhere Klassierung, „Krimi“ bei 3:2.
+ * Uneinig zählt erst, wenn ein Admin entschieden hat; ein Forfait wurde nicht gespielt.
+ */
+export function highlightKind(m, playersById, season) {
+  const winner = realWinner(m);
+  if (!winner) return null;
+  if (completesPerfectMonth(m, winner, season)) {
+    const lostSet = season.matches.some(
+      (x) => (x.player1Id === winner && x.score2 > 0) || (x.player2Id === winner && x.score1 > 0),
+    );
+    return lostSet ? 'Ungeschlagen' : 'Ohne Satzverlust';
+  }
+  const [w, l] = [playersById[winner], playersById[winner === m.player1Id ? m.player2Id : m.player1Id]];
   if (w && l && sttRank(l.sttClass) - sttRank(w.sttClass) >= SURPRISE) return 'Überraschung';
   return Math.abs(m.score1 - m.score2) === 1 ? 'Krimi' : null;
 }
 
-/** Je die neuste Überraschung und der neuste Krimi der letzten sieben Tage. */
-export function highlights(season, playersById, now = new Date()) {
-  const week = recentResults(season).filter((m) => now - new Date(m.enteredAt) < WEEK);
-  return ['Überraschung', 'Krimi']
-    .map((kind) => ({ kind, match: week.find((m) => highlightKind(m, playersById) === kind) }))
-    .filter((h) => h.match);
+/**
+ * Alle Highlights aus `results` in deren Reihenfolge, jede Partie höchstens einmal. Wer ungeschlagen ist, hat auch die
+ * Gruppe gewonnen und erscheint dafür nicht noch einmal.
+ */
+function allHighlights(results, playersById, season) {
+  const wins = groupWins(season);
+  const perfect = new Set(
+    season.matches.filter((m) => isPerfect(highlightKind(m, playersById, season))).map((m) => realWinner(m)),
+  );
+  return results.flatMap((match) => {
+    const kind = highlightKind(match, playersById, season);
+    const groupWinner = wins.get(match.id);
+    if (groupWinner && !isPerfect(kind) && !perfect.has(groupWinner)) return [{ kind: GROUP_WIN, match, groupWinner }];
+    return kind ? [{ kind, match }] : [];
+  });
 }
+
+/** Von jeder Art das erste, die wichtigste Art zuerst. */
+const firstOfEachKind = (list) => KINDS.map((kind) => list.find((h) => h.kind === kind)).filter(Boolean);
+
+/** Die Highlights der letzten sieben Tage: zuerst `top` verschiedene Arten, die wichtigste zuerst, dann die neusten. */
+export function highlights(season, playersById, { top = TOP_HIGHLIGHTS, max = MAX_HIGHLIGHTS, now = new Date() } = {}) {
+  const week = recentResults(season).filter((m) => now - new Date(m.enteredAt) < WEEK);
+  const all = allHighlights(week, playersById, season);
+  const first = firstOfEachKind(all).slice(0, top);
+  return [...first, ...all.filter((h) => !first.includes(h))].slice(0, max);
+}
+
+const isPerfect = (kind) => kind === 'Ungeschlagen' || kind === 'Ohne Satzverlust';
+
+/** „alle 3 Spiele“ für einen Monat ohne Niederlage. */
+const allGames = (m, season) => {
+  const winner = realWinner(m);
+  return `alle ${season.matches.filter((x) => x.player1Id === winner || x.player2Id === winner).length} Spiele`;
+};
 
 function Name({ player, onSelect }) {
   return (
@@ -64,8 +131,41 @@ function Name({ player, onSelect }) {
   );
 }
 
+function WinnerRow({ title, player, onSelectMember, children }) {
+  return (
+    <div className="py-3">
+      <div className="text-[11px] font-bold text-[#DE754B]">{title}</div>
+      <p className="mt-1 text-sm leading-5 text-[#C9CDD3]">
+        <span className="whitespace-nowrap">
+          <Name player={player} onSelect={onSelectMember} /> {player && <Level player={player} />}
+        </span>{' '}
+        {children}
+      </p>
+    </div>
+  );
+}
+
+/** Zuoberst in den ersten sieben Tagen eines Monats: wer Liga 1 im Vormonat gewonnen hat. */
+function WinnerHighlight({ winner, playersById, onSelectMember }) {
+  return (
+    <WinnerRow title="Sieg in Liga 1" player={playersById[winner.playerId]} onSelectMember={onSelectMember}>
+      gewinnt den {monthName(winner.month)}
+    </WinnerRow>
+  );
+}
+
+/** „Gruppensieg in Liga 5“, sobald niemand mehr aufholen kann. */
+function GroupWinHighlight({ playerId, leagueName, playersById, onSelectMember }) {
+  return (
+    <WinnerRow title={`${GROUP_WIN} in ${leagueName}`} player={playersById[playerId]} onSelectMember={onSelectMember}>
+      gewinnt die Gruppe
+    </WinnerRow>
+  );
+}
+
 /** Ein Höhepunkt: „Mika gewinnt gegen Noa“, rechts die Sätze, bei den Namen die Klassierung. */
-function Highlight({ kind, match: m, leagueName, playersById, onSelectMember }) {
+function Highlight({ kind, match: m, season, leagueName, playersById, onSelectMember }) {
+  const perfect = isPerfect(kind);
   const firstWon = m.score1 > m.score2;
   const [winner, loser] = firstWon ? [m.player1Id, m.player2Id] : [m.player2Id, m.player1Id];
   const person = (id) => (
@@ -80,42 +180,144 @@ function Highlight({ kind, match: m, leagueName, playersById, onSelectMember }) 
           {kind} in {leagueName}
         </div>
         <p className="mt-1 text-sm leading-5 text-[#C9CDD3]">
-          {person(winner)} gewinnt gegen {person(loser)}
+          {person(winner)} gewinnt {perfect ? allGames(m, season) : <>gegen {person(loser)}</>}
         </p>
       </div>
-      <span className="shrink-0 text-sm font-bold whitespace-nowrap text-[#F4ECC2] tabular-nums">
-        {Math.max(m.score1, m.score2)} : {Math.min(m.score1, m.score2)}
-      </span>
+      {!perfect && (
+        <span className="shrink-0 text-sm font-bold whitespace-nowrap text-[#F4ECC2] tabular-nums">
+          {Math.max(m.score1, m.score2)} : {Math.min(m.score1, m.score2)}
+        </span>
+      )}
     </div>
   );
 }
 
-function Dot({ className = 'h-1.5 w-1.5' }) {
-  return <span aria-hidden="true" className={`inline-block shrink-0 rounded-full bg-[#DE754B] ${className}`} />;
+function Dot({ className = 'h-1.5 w-1.5', color = 'bg-[#DE754B]' }) {
+  return <span aria-hidden="true" className={`inline-block shrink-0 rounded-full ${color} ${className}`} />;
 }
 
 /** Oranger Punkt für Neues, mit Text für Vorleseprogramme. */
-export function NewDot({ className = '', label = 'neue Resultate' }) {
+export function NewDot({ className = '', label = 'neue Resultate', color }) {
   return (
     <>
-      <Dot className={`h-1.5 w-1.5 ${className}`} />
+      <Dot className={`h-1.5 w-1.5 ${className}`} color={color} />
       <span className="sr-only"> {label} </span>
     </>
   );
 }
 
-const newText = (n) => (n === 1 ? '1 neues Resultat' : `${n} neue Resultate`);
+/** „neu“ im Menü bei „Ligen“. narrow: Auf sehr schmalen Handys fehlt mit vier Tabs der Platz, dort steht ein Punkt. active: dunkel auf dem orangen Tab. */
+export function NewBadge({ narrow = false, active = false }) {
+  return (
+    <>
+      <span
+        className={`caps-pill -my-1 ml-1.5 rounded-full px-1.5 text-[0.72em] tracking-wide uppercase [--pill-beside:1.39em] [--pill-h:1.89em] ${
+          active ? 'bg-[#060708]/15 text-[#060708]' : 'bg-[#DE754B]/20 text-[#DE754B]'
+        } ${narrow ? 'max-[375px]:hidden' : ''}`}
+      >
+        <span className="sr-only">, </span>
+        neu
+      </span>
+      {narrow && (
+        <NewDot className="mb-0.5 ml-1.5 min-[375px]:hidden" label="neu" color={active ? 'bg-[#060708]' : undefined} />
+      )}
+    </>
+  );
+}
 
-/** Zeile über der Tabelle, die zu den Resultaten führt: „2 neue Resultate“, sonst „Alle Resultate“. */
-export function ResultsRow({ newCount, onOpen }) {
+const MORE_BUTTON = 'w-full py-2.5 text-xs font-extrabold text-[#DE754B]';
+const SHORT = 'block min-w-0 truncate text-[13px] font-normal text-[#9CA3AF]';
+
+/** levelIfRoom: Auf sehr schmalen Handys ohne Klassierung, damit der ganze Satz Platz hat. */
+function ShortName({ player, levelIfRoom = false }) {
+  return (
+    <>
+      {player?.nickname || 'Ehemaliges Mitglied'}
+      {player?.sttClass && (
+        <span className={levelIfRoom ? 'max-[360px]:hidden' : ''}>
+          {' '}
+          <Level player={player} />
+        </span>
+      )}
+    </>
+  );
+}
+
+function Badge({ children }) {
+  return (
+    <span className="caps-pill shrink-0 rounded-full bg-[#8E95A2]/20 px-2.5 text-[11px] tracking-wide text-[#F4ECC2] uppercase [--pill-beside:13px] [--pill-h:22px]">
+      {children}
+    </span>
+  );
+}
+
+/** „Noa D2 schlägt Mika D1“ */
+function ShortResult({ match: m, playersById }) {
+  const [winner, loser] = m.score1 > m.score2 ? [m.player1Id, m.player2Id] : [m.player2Id, m.player1Id];
+  return (
+    <span className={SHORT}>
+      <ShortName player={playersById[winner]} /> {m.forfeitBy ? '–' : 'schlägt'}{' '}
+      <ShortName player={playersById[loser]} />
+      {m.forfeitBy && ', Forfait'}
+    </span>
+  );
+}
+
+/** Das Highlight in einem Satz: „Noa D2 schlägt Mika D1 3:2“, „Noa D2 gewinnt Liga 5“, „… alle 3 Spiele“. */
+function ShortHighlight({ kind, match: m, groupWinner, season, playersById }) {
+  const person = (id) => <ShortName levelIfRoom player={playersById[id]} />;
+  const winner = groupWinner || realWinner(m);
+  const loser = winner === m.player1Id ? m.player2Id : m.player1Id;
+  return (
+    <span className={SHORT}>
+      {person(winner)} {groupWinner && <>gewinnt {season.leagues.find((l) => l.id === m.leagueId).name}</>}
+      {isPerfect(kind) && <>gewinnt {allGames(m, season)}</>}
+      {!groupWinner && !isPerfect(kind) && (
+        <>
+          schlägt {person(loser)} {Math.max(m.score1, m.score2)}:{Math.min(m.score1, m.score2)}
+        </>
+      )}
+    </span>
+  );
+}
+
+/** „Noa D2 gewinnt Liga 1 im Januar“ */
+function ShortWinner({ winner, playersById }) {
+  return (
+    <span className={SHORT}>
+      <ShortName levelIfRoom player={playersById[winner.playerId]} /> gewinnt Liga 1 im {monthName(winner.month)}
+    </span>
+  );
+}
+
+/**
+ * Zeile zu den Resultaten, in „Meine Spiele“ und „Ligen“ gleich, immer nur ein Satz: „Highlight“ mit dem wichtigsten
+ * neuen Highlight, sonst „2 neu“ mit dem letzten Resultat. Ohne Neues: „Alle Resultate“.
+ * winner: Sieg in Liga 1 im Vormonat, solange neu; er geht den anderen Highlights vor.
+ */
+export function ResultsRow({ results, winner = null, season, playersById, onOpen }) {
+  const [last] = results;
+  const [top] = firstOfEachKind(allHighlights(results, playersById, season));
+  const isHighlight = Boolean(winner || top);
   return (
     <button
       type="button"
       onClick={onOpen}
-      className="flex w-full items-center gap-2.5 rounded-2xl border border-[#24272D] bg-[#181A1E] px-3.5 py-3.5 text-left text-sm font-bold text-[#F3F4F6] transition hover:bg-[#1D2025]"
+      className="flex w-full items-center gap-2.5 rounded-3xl border border-[#24272D] bg-[#181A1E] px-3.5 py-3.5 text-left text-sm font-bold text-[#F3F4F6] transition hover:bg-[#1D2025]"
     >
-      {newCount > 0 && <Dot />}
-      <span className="flex-1">{newCount > 0 ? newText(newCount) : 'Alle Resultate'}</span>
+      <span className="flex min-w-0 flex-1 items-baseline gap-2.5">
+        {last || winner ? (
+          <Badge>
+            {isHighlight ? 'Highlight' : `${results.length} neu`}
+            <span className="sr-only"> bei den Resultaten </span>
+          </Badge>
+        ) : (
+          'Alle Resultate'
+        )}
+        {winner && <ShortWinner winner={winner} playersById={playersById} />}
+        {!winner && top && <ShortHighlight {...top} season={season} playersById={playersById} />}
+        {!isHighlight && last && <ShortResult match={last} playersById={playersById} />}
+      </span>
       <span aria-hidden="true" className="text-[#DE754B]">
         →
       </span>
@@ -123,38 +325,17 @@ export function ResultsRow({ newCount, onOpen }) {
   );
 }
 
-/** Teaser zuoberst in „Meine Spiele“, nur wenn es Neues gibt: eine flache Zeile mit Anzahl und neustem Resultat. */
-export function ResultsTeaser({ results, playersById, onOpen }) {
-  if (results.length === 0) return null;
-  const [m] = results;
-  const [winner, loser] = m.score1 > m.score2 ? [m.player1Id, m.player2Id] : [m.player2Id, m.player1Id];
-  const name = (id) => playersById[id]?.nickname || 'Ehemaliges Mitglied';
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="flex h-11 w-full items-center gap-2.5 rounded-xl border border-[#24272D] bg-[#181A1E] px-3.5 text-left text-[13px] transition hover:bg-[#1D2025]"
-    >
-      <Dot />
-      <span className="flex min-w-0 flex-1 items-baseline gap-2.5">
-        <b className="shrink-0 text-[#F3F4F6]">{newText(results.length)}</b>
-        <span className="truncate text-xs text-[#9CA3AF]">
-          {m.forfeitBy ? `${name(winner)} – ${name(loser)}, Forfait` : `${name(winner)} schlägt ${name(loser)}`}
-        </span>
-      </span>
-      <span aria-hidden="true" className="font-extrabold text-[#DE754B]">
-        →
-      </span>
-    </button>
-  );
-}
+const BoxTitle = ({ children }) => <h2 className="pt-4 pb-3 text-sm font-black text-[#F4ECC2]">{children}</h2>;
 
-/** Tab „Tabelle“, Ansicht „Resultate“: Fortschritt, Höhepunkte und alle Resultate des Monats, das neuste zuerst. */
+/** Tab „Ligen“, Ansicht „Resultate“: Fortschritt, Höhepunkte und alle Resultate des Monats, das neuste zuerst. */
 export function ResultsTab({ season, me, playersById, onSelectMember, onSeen, onBack }) {
   const [count, setCount] = useState(FIRST);
+  const [allOpen, setAllOpen] = useState(false);
   const [seen] = useState(readSeen); // Stand beim Öffnen, damit „Neu“ stehen bleibt, solange man schaut
   const results = recentResults(season);
-  const latest = results[0]?.enteredAt;
+  const winner = season.lastWinner;
+  // Auch ohne Resultate gilt der Sieg im Vormonat danach als angeschaut
+  const latest = results[0]?.enteredAt ?? (winner && season.createdAt.toISOString());
   useEffect(() => {
     if (!latest) return;
     saveSeen(latest);
@@ -163,12 +344,14 @@ export function ResultsTab({ season, me, playersById, onSelectMember, onSeen, on
 
   const leagues = Object.fromEntries(season.leagues.map((l) => [l.id, l]));
   const fresh = new Set(seen ? newResults(season, me, seen).map((m) => m.id) : []);
-  const top = highlights(season, playersById);
+  const taken = winner ? 1 : 0;
+  const topCount = TOP_HIGHLIGHTS - taken;
+  const top = highlights(season, playersById, { top: topCount, max: MAX_HIGHLIGHTS - taken });
   return (
     <div className="space-y-3">
       <button
         type="button"
-        aria-label="Zurück zur Tabelle"
+        aria-label="Zurück zu den Ligen"
         onClick={onBack}
         className="flex items-center gap-2.5 px-0.5 py-1 text-lg font-bold text-[#F3F4F6]"
       >
@@ -180,17 +363,23 @@ export function ResultsTab({ season, me, playersById, onSelectMember, onSeen, on
       <RowsBox>
         <ProgressBar season={season} />
       </RowsBox>
-      {top.length > 0 && (
+      {(winner || top.length > 0) && (
         <RowsBox>
-          {top.map((h) => (
-            <Highlight
-              key={h.kind}
-              {...h}
-              leagueName={leagues[h.match.leagueId]?.name}
-              playersById={playersById}
-              onSelectMember={onSelectMember}
-            />
-          ))}
+          <BoxTitle>Highlights</BoxTitle>
+          {winner && <WinnerHighlight winner={winner} playersById={playersById} onSelectMember={onSelectMember} />}
+          {top.slice(0, allOpen ? undefined : topCount).map((h) => {
+            const shared = { leagueName: leagues[h.match.leagueId]?.name, playersById, onSelectMember };
+            return h.groupWinner ? (
+              <GroupWinHighlight key={h.match.id} playerId={h.groupWinner} {...shared} />
+            ) : (
+              <Highlight key={h.match.id} {...h} season={season} {...shared} />
+            );
+          })}
+          {top.length > topCount && (
+            <button type="button" aria-expanded={allOpen} onClick={() => setAllOpen((o) => !o)} className={MORE_BUTTON}>
+              {allOpen ? 'Weniger anzeigen' : `${top.length - topCount} weitere anzeigen`}
+            </button>
+          )}
         </RowsBox>
       )}
       {results.length === 0 ? (
@@ -199,6 +388,7 @@ export function ResultsTab({ season, me, playersById, onSelectMember, onSeen, on
         </RowsBox>
       ) : (
         <RowsBox>
+          <BoxTitle>Alle Resultate</BoxTitle>
           {results.slice(0, count).map((m) => {
             const own = leagues[m.leagueId]?.playerIds.includes(me.id);
             return (
@@ -209,11 +399,7 @@ export function ResultsTab({ season, me, playersById, onSelectMember, onSeen, on
             );
           })}
           {results.length > count && (
-            <button
-              type="button"
-              onClick={() => setCount((c) => c + MORE)}
-              className="w-full py-2.5 text-xs font-extrabold text-[#DE754B]"
-            >
+            <button type="button" onClick={() => setCount((c) => c + MORE)} className={MORE_BUTTON}>
               Mehr anzeigen
             </button>
           )}

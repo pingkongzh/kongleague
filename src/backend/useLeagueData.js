@@ -2,10 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from './client';
 import { errorText, isConnectionError } from './errors';
 import { leagueMoves, previousSeason } from './leagueMoves';
+import { leagueOneWinner } from './leagueWinner';
 import { monthLabel, toActiveLeagues, toMatch, toPlayer, toSeason } from './mapping';
 import { possibleNewcomers } from './nextMonthPreview';
 
 const RELOAD_EVERY_MS = 60 * 1000;
+const WINNER_SHOWN_MS = 7 * 86_400_000; // so lange nach dem Monatswechsel steht, wer Liga 1 gewonnen hat
 
 /**
  * Wer noch nie in einer Liga war. Wer nach einer Pause zurückkommt, ist nicht neu, wer von Anfang an
@@ -86,13 +88,16 @@ export function useLeagueData(userId) {
     let members = [];
     let matches = [];
     let previousMembers = [];
+    let lastWinner = null;
     if (season) {
       const previous = previousSeason(seasons.data, season);
-      const [l, m, x, p] = await Promise.all([
+      const showWinner = previous && season === active && Date.now() - new Date(season.created_at) < WINNER_SHOWN_MS;
+      const [l, m, x, p, px] = await Promise.all([
         supabase.from('leagues').select('*').eq('season_id', season.id),
         supabase.from('league_members').select('*').eq('season_id', season.id),
         supabase.from('matches').select('*').eq('season_id', season.id),
         previous && supabase.from('league_members').select('profile_id, leagues(tier)').eq('season_id', previous.id),
+        showWinner && supabase.from('matches').select('*').eq('season_id', previous.id),
       ]);
       const error = l.error || m.error || x.error;
       if (error) {
@@ -102,8 +107,10 @@ export function useLeagueData(userId) {
       leagues = l.data;
       members = m.data;
       matches = x.data;
-      // Bei einem Ladefehler fehlen nur die Zeichen für Auf- und Absteiger
+      // Bei einem Ladefehler fehlen nur die Zeichen für Auf- und Absteiger und der Sieg in Liga 1
       previousMembers = p?.data || [];
+      const winnerId = leagueOneWinner(previousMembers, (px?.data || []).map(toMatch));
+      lastWinner = winnerId && { playerId: winnerId, month: previous.month };
     }
     const shown = toSeason(season, leagues, members, matches, profiles.data);
 
@@ -122,7 +129,7 @@ export function useLeagueData(userId) {
       // Ligen des laufenden Monats mit ihren Leuten (für Player Card und Profil)
       activeLeagues,
       disputedMatches,
-      season: shown && { ...shown, moves: leagueMoves(shown.leagues, previousMembers) },
+      season: shown && { ...shown, lastWinner, moves: leagueMoves(shown.leagues, previousMembers) },
     });
   }, [userId, selectedSeasonId]);
 

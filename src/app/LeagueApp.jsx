@@ -6,8 +6,10 @@ import { useLeagueData } from '../backend/useLeagueData';
 import { backendConfig } from '../backend/config';
 import { AvatarPicker } from './AvatarPicker';
 import { ChangePinForm } from './ChangePinForm';
+import { LoadingKong } from './LoadingKong';
 import { MainScreen } from './MainScreen';
 import { SignInScreen } from './SignInScreen';
+import { StartAtTop } from './StartAtTop';
 import { UpdateHint } from './UpdateHint';
 import { Button, Card, Notice } from './ui';
 
@@ -18,8 +20,16 @@ function Loading() {
     return () => clearTimeout(timer);
   }, []);
   return (
-    <div className="px-4 py-20 text-center text-sm text-[#8E95A2]">
-      Lädt …{slow && <p className="mt-2 text-xs">Das dauert länger als sonst. Hast du Empfang?</p>}
+    // Kong steht genau in der Mitte des Bildschirms, der Satz darunter verschiebt ihn nicht
+    <div className="fixed inset-0 flex items-center justify-center">
+      <div className="relative">
+        <LoadingKong />
+        {slow && (
+          <p className="absolute top-full left-1/2 mt-6 w-72 -translate-x-1/2 text-center text-xs text-[#8E95A2]">
+            Das dauert länger als sonst. Hast du Empfang?
+          </p>
+        )}
+      </div>
     </div>
   );
 }
@@ -103,43 +113,55 @@ function SignedIn({ userId }) {
   }
 
   if (data.me.mustChangePin) {
-    return <NewPinScreen userId={userId} onDone={data.reload} />;
+    return (
+      <StartAtTop key="pin">
+        <NewPinScreen userId={userId} onDone={data.reload} />
+      </StartAtTop>
+    );
   }
 
   if (!data.me.avatarUrl && !(backendConfig.isDevProject && skipAvatar)) {
     return (
-      <div className="mx-auto max-w-md space-y-4 px-4 py-10">
-        <Card className="space-y-3">
-          <h1 className="text-sm font-black text-[#F4ECC2]">Foto von dir hochladen</h1>
-          <p className="text-sm font-bold text-[#F3F4F6]">Bitte lade ein Foto hoch, auf dem man dich klar erkennt.</p>
-          <p className="text-xs text-[#E5E7EB]">So erkennen wir uns in der Halle, und die Liga wird weniger anonym.</p>
-          <ul className="space-y-1 text-xs text-[#E5E7EB]">
-            <li>✅ Nur du auf dem Bild, dein Gesicht gut sichtbar</li>
-            <li>❌ Bitte kein Logo, Tier, Landschafts- oder Gruppenbild</li>
-          </ul>
-          <AvatarPicker me={data.me} label="Foto auswählen" onDone={data.reload} />
-        </Card>
-        {backendConfig.isDevProject && (
-          <button
-            type="button"
-            onClick={() => {
-              try {
-                window.sessionStorage.setItem(SKIP_KEY, '1');
-              } catch {
-                // Ohne Speicher gilt das Überspringen nur bis zum Neuladen
-              }
-              setSkipAvatar(true);
-            }}
-            className="w-full rounded-xl border border-dashed border-amber-300/70 bg-amber-400/10 px-3 py-2 text-xs font-bold text-amber-200"
-          >
-            🧪 Überspringen (nur Testversion)
-          </button>
-        )}
-      </div>
+      <StartAtTop key="photo">
+        <div className="mx-auto max-w-md space-y-4 px-4 py-10">
+          <Card className="space-y-6 text-center">
+            <div className="space-y-2 pt-4">
+              <h1 className="text-[26px] leading-8 font-black text-[#F4ECC2]">Zeig dich!</h1>
+              <p className="text-[15px] leading-normal text-[#E5E7EB]">
+                Bitte lade ein Foto hoch, auf dem man dich klar erkennt.
+              </p>
+            </div>
+            <AvatarPicker me={data.me} label="Foto auswählen" large onDone={data.reload} />
+            <p className="pb-2 text-[13px] leading-normal text-balance text-[#8E95A2]">
+              Nur du, Gesicht gut sichtbar. Kein Logo, Tier oder Gruppenbild.
+            </p>
+          </Card>
+          {backendConfig.isDevProject && (
+            <button
+              type="button"
+              onClick={() => {
+                try {
+                  window.sessionStorage.setItem(SKIP_KEY, '1');
+                } catch {
+                  // Ohne Speicher gilt das Überspringen nur bis zum Neuladen
+                }
+                setSkipAvatar(true);
+              }}
+              className="w-full rounded-xl border border-dashed border-amber-300/70 bg-amber-400/10 px-3 py-2 text-xs font-bold text-amber-200"
+            >
+              🧪 Überspringen (nur Testversion)
+            </button>
+          )}
+        </div>
+      </StartAtTop>
     );
   }
 
-  return <MainScreen data={data} />;
+  return (
+    <StartAtTop key="main">
+      <MainScreen data={data} />
+    </StartAtTop>
+  );
 }
 
 /** Neue Version der App mit Login über Telefonnummer und PIN. */
@@ -171,8 +193,11 @@ export default function LeagueApp() {
     };
   }, [loadSession]);
 
+  // Keine Mindesthöhe von einem Bildschirm: In der App vom iPhone-Startbildschirm zählt dort die Leiste mit der Uhrzeit
+  // mit. Die Seite liess sich dadurch um diese Höhe verschieben, und nach dem Anmelden war das Menü abgeschnitten.
+  // Der dunkle Hintergrund kommt vom body.
   return (
-    <div className="min-h-screen bg-[#060708] text-[#F3F4F6] antialiased">
+    <div className="text-[#F3F4F6] antialiased">
       {session === undefined ? (
         <Loading />
       ) : session ? (

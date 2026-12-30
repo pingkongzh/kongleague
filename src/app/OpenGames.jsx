@@ -4,6 +4,7 @@ import { buildWhatsAppLink, getContextWhatsAppMessage } from '../lib/whatsapp';
 import { monthName } from './MonthTab';
 import { nameLink } from './nameLink';
 import { requiredStatus } from '../backend/requiredStatus';
+import { shortLevel } from './shortLevel';
 
 /**
  * Titel über den eigenen Spielen: wie viele noch offen sind, darunter (note) wie viele davon Pflicht sind, am Ende die
@@ -33,15 +34,12 @@ export function gamesTitle({ season, meId, canPlay, missing = null }) {
   return { title, note, played: played.length, total };
 }
 
-/** Titel, Liga und ein Balken pro Spiel, der sich orange füllt. */
-function GamesHeader({ season, me, canPlay, missing, leagueName }) {
+/** Titel und ein Balken pro Spiel, der sich orange füllt. */
+function GamesHeader({ season, me, canPlay, missing }) {
   const { title, note, played, total } = gamesTitle({ season, meId: me.id, canPlay, missing });
   return (
     <div className="px-0.5 pt-1.5">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-[26px] leading-8 font-black text-[#F4ECC2]">{title}</h2>
-        <span className="shrink-0 text-base text-[#8E95A2]">{leagueName}</span>
-      </div>
+      <h2 className="text-[26px] leading-8 font-black text-[#F4ECC2]">{title}</h2>
       {note && <p className="mt-1 text-[15px] text-[#8E95A2]">{note}</p>}
       <div aria-hidden="true" className="mt-3.5 flex gap-1.5">
         {Array.from({ length: total }, (_, i) => (
@@ -55,7 +53,8 @@ function GamesHeader({ season, me, canPlay, missing, leagueName }) {
 /**
  * „Meine Spiele“: die eigenen Partien ohne Resultat. Pro Zeile nur das Gegenüber, denn man selbst
  * spielt ja immer mit; ein Tipp auf Bild oder Name öffnet die Player Card.
- * Monat und Frist stehen nicht hier: der Monat ist im Kopf der App, die Frist ab dem 20. in der Box darüber.
+ * Monat, Liga und Frist stehen nicht hier: der Monat ist im Kopf der App, die Liga im Tab „Ligen“ und die Frist ab
+ * dem 20. in der Box darüber.
  * children: darunter die gespielten in einer Box, ältere eingeklappt (OwnResults).
  * Auf schmalen Handys ist alles etwas enger, damit kurze Namen nicht mitten im Wort umbrechen.
  * showRequired: Pflichtspiele unter dem Titel nennen.
@@ -72,7 +71,6 @@ export function OpenGames({
   onSelectMember,
   children,
 }) {
-  const league = season.leagues.find((l) => l.playerIds.includes(me.id));
   const open = season.matches.filter(
     (m) => (m.player1Id === me.id || m.player2Id === me.id) && (m.score1 === null || m.score2 === null),
   );
@@ -84,7 +82,6 @@ export function OpenGames({
         me={me}
         canPlay={canArrange}
         missing={showRequired ? (requiredStatus(season, me.id)?.missing ?? null) : null}
-        leagueName={league?.name}
       />
       {open.map((m) => {
         const opponent = playersById[m.player1Id === me.id ? m.player2Id : m.player1Id];
@@ -110,7 +107,7 @@ export function OpenGames({
                 >
                   {opponent?.nickname || 'Ehemaliges Mitglied'}
                 </span>
-                <span className="mt-0.5 block text-sm text-[#8E95A2]">{opponent?.sttClass}</span>
+                <span className="mt-0.5 block text-sm text-[#8E95A2]">{shortLevel(opponent?.sttClass)}</span>
               </span>
             </button>
             {canArrange && opponent && (

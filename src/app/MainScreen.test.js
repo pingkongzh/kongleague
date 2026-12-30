@@ -31,11 +31,11 @@ describe('„Meine Spiele“ ohne Liga (#9)', () => {
 });
 
 describe('vor dem ersten Monat', () => {
-  it('Meine Spiele und Tabelle nennen, was dort später steht', () => {
+  it('Meine Spiele und Ligen nennen, was dort später steht', () => {
     const me = { nickname: 'Spony', status: 'active' };
     expect(beforeStartText(me, 'Januar').text).toBe('Im Januar geht es los. Dann findest du hier deine Spiele.');
-    expect(beforeStartText(me, 'Januar', 'die Tabelle').text).toBe(
-      'Im Januar geht es los. Dann findest du hier die Tabelle.',
+    expect(beforeStartText(me, 'Januar', 'alle Ligen').text).toBe(
+      'Im Januar geht es los. Dann findest du hier alle Ligen.',
     );
   });
   it('wer pausiert, wird gefragt', () =>
@@ -148,15 +148,25 @@ describe('Hinweis auf offene Spiele ab dem 20.', () => {
     });
   });
   it('gesperrt erst ab dem zweiten eigenen Forfait, nach dem Zurücknehmen nicht mehr', () => {
+    const january = (played) => ({
+      ...seasonWith(played),
+      month: '2027-01-01',
+      deadlines: { resultLock: new Date('2027-01-31T21:00:00Z') },
+    });
     const until = (...by) => {
-      const s = { ...seasonWith(by.length), month: '2027-01-01' };
+      const s = january(by.length);
       by.forEach((id, i) => (s.matches[i].forfeitBy = id));
-      return bannedUntil({ me: { id: 'a' }, activeSeason: s });
+      return bannedUntil({ me: { id: 'a' }, activeSeason: s, now: new Date('2027-01-22T12:00:00Z') });
     };
     expect(until()).toBeNull();
     expect(until('a')).toBeNull();
     expect(until('a', 'b', 'c')).toBeNull();
     expect(until('a', 'a')).toBe('März');
+    // Nach der Resultatsperre zählen die offenen Spiele nicht mehr
+    const late = (played) =>
+      bannedUntil({ me: { id: 'a' }, activeSeason: january(played), now: new Date('2027-01-31T21:30:00Z') });
+    expect(late(1)).toBe('März');
+    expect(late(2)).toBeNull();
     expect(bannedUntil({ me: { id: 'x' }, activeSeason: seasonWith(0) })).toBeNull();
     expect(bannedUntil({ me: { id: 'a' }, activeSeason: null })).toBeNull();
   });
@@ -168,7 +178,7 @@ describe('Hinweis auf offene Spiele ab dem 20.', () => {
   });
 });
 
-describe('Wie viele mitspielen (Tab „Tabelle“)', () => {
+describe('Wie viele mitspielen (Tab „Ligen“)', () => {
   const league = (...playerIds) => ({ playerIds });
   it('laufender Monat: alle in den Ligen, egal wie sie für den nächsten Monat stehen', () => {
     const players = [{ status: 'paused' }, { status: 'active' }];

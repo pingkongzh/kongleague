@@ -1,11 +1,10 @@
 // Kleine gemeinsame Bausteine der neuen Oberfläche, im Stil der bisherigen App.
 
 import { useEffect, useState } from 'react';
+import { Check } from 'lucide-react';
 
 export function Card({ children, className = '' }) {
-  return (
-    <div className={`rounded-2xl border border-[#24272D] bg-[#181A1E] p-4 ${className}`}>{children}</div>
-  );
+  return <div className={`rounded-3xl border border-[#24272D] bg-[#181A1E] p-4 ${className}`}>{children}</div>;
 }
 
 export function Label({ htmlFor, children, hint }) {
@@ -29,23 +28,6 @@ export function Select({ children, ...props }) {
     <select {...props} className={inputClass}>
       {children}
     </select>
-  );
-}
-
-/** 6-stelliger PIN: nur Ziffern, Zifferntastatur auf dem Handy. */
-export function PinInput({ value, onChange, ...props }) {
-  return (
-    <input
-      {...props}
-      type="password"
-      inputMode="numeric"
-      autoComplete={props.autoComplete || 'current-password'}
-      pattern="\d{6}"
-      maxLength={6}
-      value={value}
-      onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 6))}
-      className={`${inputClass} tracking-[0.5em]`}
-    />
   );
 }
 
@@ -155,7 +137,7 @@ export function NewPinInput({ id, value, onChange }) {
     <div className="space-y-3">
       <div className="flex items-baseline justify-between gap-2">
         <div aria-live="polite">
-          <Label htmlFor={id} hint={step === 'done' ? <span className="text-emerald-300">{text[1]}</span> : text[1]}>
+          <Label htmlFor={id} hint={step === 'done' ? <span className="text-[#F4ECC2]">{text[1]}</span> : text[1]}>
             {text[0]}
           </Label>
         </div>
@@ -187,8 +169,7 @@ export function NewPinInput({ id, value, onChange }) {
 export function Button({ variant = 'primary', className = '', ...props }) {
   const styles = {
     primary: 'bg-[#DE754B] text-[#060708] hover:bg-[#E8875F] disabled:opacity-50',
-    secondary:
-      'bg-[#14161A] text-[#F4ECC2] ring-1 ring-[#2B2F37] hover:ring-[#DE754B] disabled:opacity-50',
+    secondary: 'bg-[#14161A] text-[#F4ECC2] ring-1 ring-[#2B2F37] hover:ring-[#DE754B] disabled:opacity-50',
     danger: 'bg-rose-500/15 text-rose-300 ring-1 ring-rose-500/40 hover:bg-rose-500/25',
   };
   return (
@@ -202,13 +183,21 @@ export function Button({ variant = 'primary', className = '', ...props }) {
 
 export function Notice({ tone = 'info', children }) {
   const styles = {
-    info: 'border-[#DE754B]/35 bg-[#291711]/60 text-[#F4ECC2]',
-    error: 'border-rose-500/40 bg-rose-500/10 text-rose-200',
-    success: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200',
+    info: 'border-[#DE754B]/35 bg-[#291711]/60 px-3 py-2 text-xs text-[#F4ECC2]',
+    error: 'border-[#DE754B] bg-[#291711] px-4 py-3 text-sm font-bold text-[#F4ECC2]',
+    success: 'border-[#3A3E47] bg-[#22252B] px-4 py-3 text-sm font-bold text-[#F4ECC2]',
   };
   return (
-    <div role={tone === 'error' ? 'alert' : 'status'} className={`rounded-xl border px-3 py-2 text-xs ${styles[tone]}`}>
-      {children}
+    <div
+      role={tone === 'error' ? 'alert' : 'status'}
+      className={`rounded-xl border ${tone === 'success' ? 'flex items-center gap-2.5' : ''} ${styles[tone]}`}
+    >
+      {tone === 'success' && (
+        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#DE754B] text-[#060708]">
+          <Check aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={3.5} />
+        </span>
+      )}
+      {tone === 'success' ? <div className="min-w-0">{children}</div> : children}
     </div>
   );
 }
