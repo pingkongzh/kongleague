@@ -3,6 +3,7 @@ import { ChevronDown } from 'lucide-react';
 import { computeStandings, initiallyOpenLeague, promotionCandidateIndex } from '../lib/league';
 import { MatchScore } from './MatchScore';
 import { nameLink } from './nameLink';
+import { shortLevel } from './shortLevel';
 
 const boxClass = 'overflow-hidden rounded-3xl border bg-[#181A1E]';
 
@@ -93,7 +94,7 @@ function StandingRow({ row, rank, possible, isMe, isUp, isDown, fromTier, large,
           </span>
           {row.player?.sttClass && (
             <span className="ml-1.5 shrink-0 text-[11px] font-normal text-[#8E95A2]">
-              {row.player.sttClass.replace('-Niveau', '')}
+              {shortLevel(row.player.sttClass)}
             </span>
           )}
         </span>

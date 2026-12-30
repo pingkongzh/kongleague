@@ -3,6 +3,7 @@ import { ChevronDown } from 'lucide-react';
 import { monthName } from './MonthTab';
 import { MatchScore } from './MatchScore';
 import { nameLink } from './nameLink';
+import { shortLevel } from './shortLevel';
 
 /** Alle Partien des Monats mit Resultat, über alle Ligen, das zuletzt eingetragene zuerst. */
 export function recentResults(season) {
@@ -39,10 +40,10 @@ function Name({ player, lost, onSelect }) {
   );
 }
 
-/** Klassierung, klein und grau beim Namen; „≈ D-Niveau“ gekürzt auf „≈ D“, damit die Namen Platz haben. */
+/** Klassierung, klein und grau beim Namen. */
 export function Level({ player }) {
   return player ? (
-    <span className="shrink-0 text-[11px] font-normal text-[#8E95A2]">{player.sttClass?.replace('-Niveau', '')}</span>
+    <span className="shrink-0 text-[11px] font-normal text-[#8E95A2]">{shortLevel(player.sttClass)}</span>
   ) : null;
 }
 

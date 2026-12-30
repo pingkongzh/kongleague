@@ -4,6 +4,7 @@ import { buildWhatsAppLink, getContextWhatsAppMessage } from '../lib/whatsapp';
 import { monthName } from './MonthTab';
 import { nameLink } from './nameLink';
 import { requiredStatus } from '../backend/requiredStatus';
+import { shortLevel } from './shortLevel';
 
 /**
  * Titel über den eigenen Spielen: wie viele noch offen sind, darunter (note) wie viele davon Pflicht sind, am Ende die
@@ -110,7 +111,7 @@ export function OpenGames({
                 >
                   {opponent?.nickname || 'Ehemaliges Mitglied'}
                 </span>
-                <span className="mt-0.5 block text-sm text-[#8E95A2]">{opponent?.sttClass}</span>
+                <span className="mt-0.5 block text-sm text-[#8E95A2]">{shortLevel(opponent?.sttClass)}</span>
               </span>
             </button>
             {canArrange && opponent && (

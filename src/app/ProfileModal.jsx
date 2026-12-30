@@ -9,6 +9,7 @@ import { ChangePinForm } from './ChangePinForm';
 import { ListRow, rowClass } from './ListRow';
 import { NotificationSetting } from './Notifications';
 import { Button, Notice, TextInput } from './ui';
+import { shortLevel } from './shortLevel';
 
 /** Zeile, die nur ein Club-Admin ändern kann. */
 function LockedRow({ label, value }) {
@@ -104,7 +105,7 @@ export function ProfileModal({ me, leagueName, notifications, onClose, onSaved, 
           >
             <span className="font-black whitespace-nowrap text-[#F4ECC2]">Meine Player Card</span>
             <span className="ml-auto truncate font-bold text-[#DE754B]">
-              {[leagueName, me.sttClass].filter(Boolean).join(' · ')}
+              {[leagueName, shortLevel(me.sttClass)].filter(Boolean).join(' · ')}
             </span>
             <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0 text-[#DE754B]" strokeWidth={2.5} />
           </button>
@@ -142,7 +143,7 @@ export function ProfileModal({ me, leagueName, notifications, onClose, onSaved, 
             <ListRow label="PIN" value="ändern" onClick={() => edit('pin')} />
           )}
           <LockedRow label="WhatsApp" value={formatPhone(me.phone)} />
-          <LockedRow label="Level" value={me.sttClass} />
+          <LockedRow label="Level" value={shortLevel(me.sttClass)} />
         </div>
         <p className="mt-2 px-1 text-xs text-[#8E95A2]">Nummer und Level ändert ein Club-Admin.</p>
 

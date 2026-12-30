@@ -10,6 +10,7 @@ import { CloseButton } from '../components/CloseButton';
 import { RecentGames } from './RecentGames';
 import { ZoomableAvatar } from './AvatarZoom';
 import { buildWhatsAppLink, getContextWhatsAppMessage } from '../lib/whatsapp';
+import { shortLevel } from './shortLevel';
 
 /**
  * Spielerkarte im Stil von „Mein Profil“: grosses Bild, Liga und Klassierung, eine ruhige Liste und die
@@ -84,7 +85,7 @@ export function PlayerCard({ player, me, playersById, seasons, activeSeason, act
             <h3 className="mt-4.5 max-w-full truncate text-xl font-black text-[#F3F4F6]">{player.nickname}</h3>
             <div className="mt-3 flex flex-wrap justify-center gap-2">
               {place && <Badge quiet={!league}>{place}</Badge>}
-              <Badge>{player.sttClass}</Badge>
+              <Badge>{shortLevel(player.sttClass)}</Badge>
             </div>
           </div>
 

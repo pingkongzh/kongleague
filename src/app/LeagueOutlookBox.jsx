@@ -2,6 +2,7 @@ import { PlayerAvatar } from '../components/PlayerAvatar';
 import { requiredGames } from '../rules/ranking';
 import { KongScene } from './KongScene';
 import { CLIMB_SECONDS, climbAt, useMotionTime } from './kongMotion';
+import { shortLevel } from './shortLevel';
 
 export function OutlookTitle({ month }) {
   return (
@@ -77,7 +78,9 @@ export function LeagueOutlookBox({
               <PlayerAvatar player={p} sizeClass="h-14 w-14 text-lg" />
               <span className="mt-2 max-w-full truncate text-[13px] font-bold text-[#F3F4F6]">{p.nickname}</span>
               {p.sttClass && (
-                <span className="max-w-full truncate text-[11px] font-semibold text-[#9CA3AF]">{p.sttClass}</span>
+                <span className="max-w-full truncate text-[11px] font-semibold text-[#9CA3AF]">
+                  {shortLevel(p.sttClass)}
+                </span>
               )}
             </button>
           ))}

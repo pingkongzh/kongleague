@@ -5,6 +5,7 @@ import { ListDialog } from './ListDialog';
 import { ListRow } from './ListRow';
 import { monthName } from './MonthTab';
 import { NameList, Notice } from './ui';
+import { shortLevel } from './shortLevel';
 
 function LeagueRow({ tier, ids, playersById, preview, onSelect }) {
   return (
@@ -31,7 +32,7 @@ function LeagueRow({ tier, ids, playersById, preview, onSelect }) {
             <span className="truncate">{playersById[id]?.nickname}</span>
             {playersById[id]?.sttClass && (
               <span className="shrink-0 rounded bg-[#131417] px-1.5 py-0.5 text-[9px] font-semibold text-[#9CA3AF]">
-                {playersById[id].sttClass}
+                {shortLevel(playersById[id].sttClass)}
               </span>
             )}
           </button>

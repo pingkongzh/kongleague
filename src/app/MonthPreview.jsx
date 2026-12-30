@@ -3,6 +3,7 @@ import { ChevronDown } from 'lucide-react';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { InviteRow } from './InviteRow';
 import { LEVEL_BANDS } from '../backend/nextMonthPreview';
+import { shortLevel } from './shortLevel';
 
 const lastDay = new Intl.DateTimeFormat('de-CH', { timeZone: 'Europe/Zurich', day: 'numeric', month: 'long' });
 const monthOnly = new Intl.DateTimeFormat('de-CH', { timeZone: 'Europe/Zurich', month: 'long' });
@@ -83,7 +84,7 @@ function Face({ player, isMe, large = false, muted = false, onSelect }) {
       </span>
       {player.sttClass && (
         <span className="max-w-full truncate text-[11px] leading-tight font-semibold text-[#9CA3AF]">
-          {player.sttClass}
+          {shortLevel(player.sttClass)}
         </span>
       )}
     </button>
