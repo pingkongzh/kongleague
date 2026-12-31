@@ -23,7 +23,7 @@ export function NewLeague({ tier, size, month, wait, danced, onShow, onDanced })
   return (
     <section ref={ref} className="relative h-[176px] overflow-hidden rounded-3xl border border-[#24272D] bg-[#0C0D10]">
       <div className="absolute inset-y-0 right-0 w-[218px] max-[359px]:-right-12">
-        <KongScene {...showAt(t)} plane={!wait} />
+        <KongScene {...showAt(t)} />
       </div>
       <div className="relative flex h-full flex-col justify-center pl-4">
         <span className="text-xs font-black tracking-wide text-[#DE754B] uppercase">Es ist {month}!</span>

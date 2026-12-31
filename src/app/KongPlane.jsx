@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import planeImage from './assets/flieger-klein.webp';
-import { CLIMB_SECONDS, SHOW_SECONDS } from './kongMotion';
+import { CLIMB_SECONDS } from './kongMotion';
 import { PLANE_HEIGHT, PLANE_WIDTH, drawPlane, flightAt, planePose } from './kongPlane';
 
 const STORAGE_KEY = 'kongleague-flieger';
@@ -27,16 +27,16 @@ function distance(inner, outer) {
  * Der kleine Flieger im Himmel hinter Kong. Gezeichnet wird nur, solange er fliegt, dazwischen ruht alles.
  * Wer auf dem Handy Bewegungen reduziert hat, sieht ihn nicht.
  * Er fliegt durch die ganze Breite der Box (`section`), nicht nur durch das Bild mit Kong.
- * roof: Kong steht auf dem Dach. Der Flieger kommt erst, wenn Kong fertig geklettert oder getanzt hat.
+ * Er kommt erst, wenn Kong fertig geklettert ist.
  */
-export function KongPlane({ roof = false }) {
+export function KongPlane() {
   const ref = useRef(null);
 
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
     const canvas = ref.current;
     const sky = canvas.closest('section');
-    const delay = (roof ? SHOW_SECONDS : CLIMB_SECONDS) + 0.5;
+    const delay = CLIMB_SECONDS + 0.5;
     const ctx = canvas.getContext('2d');
     const image = new Image();
     image.src = planeImage;
@@ -71,7 +71,7 @@ export function KongPlane({ roof = false }) {
       }
       firstBack ??= firstFlightBack();
       const mirrored = back !== firstBack;
-      const { x, y, tilt } = planePose(time, sky.clientWidth, { back: mirrored, roof });
+      const { x, y, tilt } = planePose(time, sky.clientWidth, { back: mirrored });
       offset ??= distance(canvas.parentElement, sky);
       canvas.style.transform = `translate(${x - offset.x}px, ${y - offset.y}px) scaleX(${mirrored ? -1 : 1}) rotate(${tilt}deg)`;
       drawPlane(ctx, image, time);
@@ -97,7 +97,7 @@ export function KongPlane({ roof = false }) {
       cancelAnimationFrame(frame);
       clearTimeout(timer);
     };
-  }, [roof]);
+  }, []);
 
   return (
     <canvas

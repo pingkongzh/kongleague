@@ -52,26 +52,25 @@ export function flightAt(t, boxWidth, delay) {
 
 /** Rückweg: Er kommt rechts tief herein und steigt hinter Haus oder Kong, damit die Schrift frei bleibt. */
 const LOW = 48;
-const LOW_ROOF = 62;
 const CLIMB = 120;
 
-function returnHeight(fromRight, boxWidth, low) {
+function returnHeight(fromRight, boxWidth) {
   // Auf ganz schmalen Handys steht das Haus weiter rechts, also steigt er früher
   const u = Math.max(0, Math.min(1, (fromRight - 15 - Math.min(0, boxWidth - 358)) / CLIMB));
-  return { y: low * (1 - u * u * (3 - 2 * u)), slope: (low * 6 * u * (1 - u)) / CLIMB };
+  return { y: LOW * (1 - u * u * (3 - 2 * u)), slope: (LOW * 6 * u * (1 - u)) / CLIMB };
 }
 
 /**
  * Lage im Flug: auf und ab, die Nase folgt der Bewegung. Hin fliegt er oben von links nach rechts, zurück (back)
  * gespiegelt und tiefer von rechts nach links. tilt: Grad, positiv heisst Nase nach unten.
  */
-export function planePose(time, boxWidth, { back = false, roof = false } = {}) {
+export function planePose(time, boxWidth, { back = false } = {}) {
   const swing = (TAU * time) / 3.4;
   const y = 2.4 * Math.sin(swing) + 0.8 * Math.sin(swing * 2.3);
   const tilt = 5.5 * Math.cos(swing) + 1.5 * Math.cos(swing * 2.3);
   const way = time * SPEED;
   if (!back) return { x: way - PLANE_WIDTH, y, tilt };
-  const low = returnHeight(way - PLANE_WIDTH / 2, boxWidth, roof ? LOW_ROOF : LOW);
+  const low = returnHeight(way - PLANE_WIDTH / 2, boxWidth);
   return { x: boxWidth - way, y: y + low.y, tilt: tilt - low.slope * 28 };
 }
 
