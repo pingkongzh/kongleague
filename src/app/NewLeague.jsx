@@ -1,9 +1,12 @@
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { KongScene } from './KongScene';
 import { DANCE_PAUSE, DRUM_SECONDS, SHOW_SECONDS, showAt, useMotionTime } from './kongMotion';
 
-/** Zuoberst in „Meine Spiele“ vom 1. bis 3. (siehe newLeagueTier): die neue Liga, Kong trommelt und tanzt dazu. */
-export function NewLeague({ tier, size, month }) {
+/** Zuoberst in „Meine Spiele“ am ersten Tag, an dem man die App im neuen Monat öffnet (siehe newLeagueTier): Kong trommelt und tanzt. */
+export function NewLeague({ tier, size, month, onShow }) {
+  // Der Tag zählt erst, wenn sie wirklich zu sehen war
+  const onShown = useRef(onShow);
+  useEffect(() => onShown.current(), []);
   const ref = useRef(null);
   const repeat = useMemo(() => ({ from: DRUM_SECONDS, pause: DANCE_PAUSE, ref }), []);
   const t = useMotionTime(SHOW_SECONDS, repeat);

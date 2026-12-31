@@ -20,6 +20,7 @@ import { useHoldUpdate } from './appUpdate';
 import { HeaderBrand } from './HeaderBrand';
 import { InstallHint } from './InstallHint';
 import { NewLeague } from './NewLeague';
+import { newLeagueShownDay, rememberNewLeague } from './newLeagueDay';
 import { newLeagueTier, signUpPhase } from '../backend/monthStart';
 import { MonthTab, monthName } from './MonthTab';
 import { NextMonthCard } from './MonthPreview';
@@ -255,7 +256,7 @@ export function MainScreen({ data }) {
 
   const isAdmin = me.role === 'admin';
   const nextMonth = nextMonthName(activeSeason);
-  const newTier = newLeagueTier(season, me.id);
+  const newTier = season ? newLeagueTier(season, me.id, newLeagueShownDay(me.id, season.month)) : null;
   const phase = signUpPhase(activeSeason);
   const fresh = season ? newResults(season, me, seen) : [];
   const winner = newWinner(season, seen);
@@ -440,6 +441,7 @@ export function MainScreen({ data }) {
             tier={newTier}
             size={season.leagues.find((l) => l.tier === newTier).playerIds.length}
             month={monthName(season.month)}
+            onShow={() => rememberNewLeague(me.id, season.month)}
           />
         )}
         {tab === 'matches' && !gamesFirst && nextMonthCard}
