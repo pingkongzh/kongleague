@@ -358,8 +358,8 @@ function crackPath(x, y, w, h) {
   return [...rays.map(line), ...rings].join('');
 }
 
-/** Legt die Bühne über die App. Eine Berührung blendet sie aus, damit man sofort weitermachen kann. */
-export function openStage(year, headerBottom, logo) {
+/** Legt die Bühne über die App. Eine Berührung blendet sie aus (`onSkip`), damit man sofort weitermachen kann. */
+export function openStage(year, headerBottom, logo, onSkip) {
   const [w, h] = [window.innerWidth, window.innerHeight];
   const canvas = document.createElement('canvas');
   const c = canvas.getContext('2d');
@@ -452,6 +452,7 @@ export function openStage(year, headerBottom, logo) {
     skipped = true;
     stage.style.opacity = '0';
     if (app) app.style.transform = '';
+    onSkip?.();
   };
   window.addEventListener('pointerdown', skip);
   document.body.append(stage);

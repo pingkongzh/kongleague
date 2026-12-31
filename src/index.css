@@ -23,6 +23,31 @@
       transform: scale(1.15);
     }
   }
+  /* Letzter Tag: Die Kuppe glüht und atmet, Funken steigen auf, siehe KongSparks.jsx */
+  --animate-ember: ember 2.6s ease-in-out infinite;
+  @keyframes ember {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.8;
+    }
+  }
+  --animate-spark: spark 3s ease-out infinite;
+  @keyframes spark {
+    0% {
+      opacity: 0;
+      transform: translate(0, 6px);
+    }
+    20% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: translate(5px, -30px) scale(0.4);
+    }
+  }
   /* Ein Fenster geht aus und später wieder an */
   --animate-window: window 19s linear infinite;
   @keyframes window {

@@ -48,6 +48,7 @@ export function OwnOutlook({ outlook, month, nextMonth, monthAfter, onSelectMemb
     <LeagueOutlookBox
       month={nextMonth}
       days={days}
+      hours={hours}
       tier={outlook.tier}
       leagueCount={outlook.leagueCount}
       mates={outlook.mates}
