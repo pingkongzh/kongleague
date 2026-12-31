@@ -13,12 +13,20 @@ const REST_STEP = 0.9;
 const BELOW = -12;
 /** Immer gleich lang: Je näher der neue Monat, desto flinker klettert er. */
 export const CLIMB_SECONDS = 3.5;
-/** Kong klettert von unten ins Bild bis zum Stand des Tages. days: Tage bis zum neuen Monat, t in Sekunden. */
-export function climbAt(days, t) {
-  // Am letzten Tag greift er schon über das Dach
-  const target = days <= 0 ? FLOORS + 2 : Math.max(0, FLOORS - days);
+/** Fenster über seinen Beinen, die am letzten Tag nach und nach angehen: vier Reihen zu vier. */
+export const LAST_WINDOWS = 16;
+/**
+ * Kong klettert von unten ins Bild bis zum Stand des Tages. days: Tage bis zum neuen Monat, t in Sekunden.
+ * hours: Stunden bis zum neuen Monat. Am letzten Tag rückt er damit jede Stunde etwas vor, bis er übers Dach greift, und
+ * über ihm geht Fenster um Fenster an (extra). Beim Start leuchten alle.
+ */
+export function climbAt(days, t, hours = 24) {
+  const lastDay = days <= 0 ? 1 : days === 1 ? clamp(1 - hours / 24) : 0;
+  const target = Math.max(0, FLOORS - Math.max(1, days)) + 3 * lastDay;
   const u = ease(clamp(t / CLIMB_SECONDS));
-  return { floors: BELOW + (target - BELOW) * u, step: REST_STEP + Math.PI * 7 * (u - 1) };
+  // Erst wenn er fast oben ist
+  const extra = Math.floor(LAST_WINDOWS * lastDay * clamp((u - 0.7) / 0.3));
+  return { floors: BELOW + (target - BELOW) * u, step: REST_STEP + Math.PI * 7 * (u - 1), extra };
 }
 
 const BEAT = 0.17;

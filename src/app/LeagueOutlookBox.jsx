@@ -10,20 +10,21 @@ export function OutlookTitle({ month }) {
   );
 }
 
-export function ClimbingKong({ days }) {
+export function ClimbingKong({ days, hours }) {
   const t = useMotionTime(CLIMB_SECONDS);
-  return <KongScene {...climbAt(days, t)} />;
+  return <KongScene {...climbAt(days, t, hours)} />;
 }
 
 /**
  * Z. B. „Deine Februar-Vorschau“: Liga und Countdown neben dem kletternden Kong, darunter die Spiele, die man hätte.
- * days: Tage bis zum neuen Monat (so hoch ist Kong), change: Auf- oder Abstieg, countdown: Zeit bis zum Start,
+ * days: Tage bis zum neuen Monat (so hoch ist Kong), hours: in Stunden, change: Auf- oder Abstieg, countdown: Zeit bis zum Start,
  * final: steht die Einteilung fest? Sonst steht „Stand heute“ dabei,
  * children: Hinweise unter den Leuten, footer: Satz zuunterst, falls es einen gibt.
  */
 export function LeagueOutlookBox({
   month,
   days,
+  hours,
   tier,
   leagueCount,
   mates,
@@ -40,7 +41,7 @@ export function LeagueOutlookBox({
     <section className="overflow-hidden rounded-3xl border border-[#24272D] bg-[#181A1E]">
       <div className="relative overflow-hidden border-b border-[#24272D] bg-[#0C0D10]">
         <div className="absolute -right-5 bottom-0 h-[176px] w-[250px] max-[379px]:-right-12 max-[339px]:-right-[72px]">
-          <ClimbingKong days={days} />
+          <ClimbingKong days={days} hours={hours} />
         </div>
         {/* Gleich viel Platz über und unter der Schrift, die Box wächst mit den Zeilen. Oben braucht ihn der Flieger. */}
         <div className="relative flex flex-col items-start gap-1.5 pt-9 pb-10 pl-4">

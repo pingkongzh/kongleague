@@ -77,8 +77,11 @@ function Drummer({ x, y, l = 0, r = 1, squash = 0 }) {
   );
 }
 
-/** Die gezeichnete Szene, siehe kongMotion. floors: erklommene Stockwerke, top: Kong steht auf dem Dach. */
-export function KongScene({ floors, top = false, step = 0, l, r, jump = 0, squash = 0, waves = 0 }) {
+/**
+ * Die gezeichnete Szene, siehe kongMotion. floors: erklommene Stockwerke, top: Kong steht auf dem Dach,
+ * extra: Fenster über Kong, die schon leuchten.
+ */
+export function KongScene({ floors, top = false, step = 0, extra = 0, l, r, jump = 0, squash = 0, waves = 0 }) {
   // Beim Klettern liegt das Dach oben und darunter ist Platz für ein Stück Hochhaus, beim Trommeln liegt es unten:
   // drei Reihen Fenster, und über dem Mond fliegt der Flieger
   const height = top ? 162 : 140;
@@ -89,6 +92,8 @@ export function KongScene({ floors, top = false, step = 0, l, r, jump = 0, squas
   // Ab seinen Beinen abwärts ist das Licht an, über ihm noch aus: So leuchten vom ersten Tag an Fenster
   const litBelow = top ? 0 : y + 8;
   const winY = (f) => roof + 10 + f * 10;
+  // Am letzten Tag gehen darüber die obersten vier Reihen Fenster um Fenster an, von unten nach oben
+  const isLit = (f, c) => winY(f) > litBelow || (3 - f) * 4 + c < extra;
   const cx = TOWER.x + TOWER.w / 2;
   return (
     <>
@@ -123,9 +128,9 @@ export function KongScene({ floors, top = false, step = 0, l, r, jump = 0, squas
               y={winY(f)}
               width="8"
               height="6"
-              fill={winY(f) > litBelow ? '#F4ECC2' : '#131417'}
-              opacity={winY(f) > litBelow ? ((f * 3 + c * 5) % 4 === 0 ? 0.35 : 0.85) : 1}
-              className={!top && winY(f) > litBelow && BLINKING[`${f}-${c}`] ? 'motion-safe:animate-window' : undefined}
+              fill={isLit(f, c) ? '#F4ECC2' : '#131417'}
+              opacity={isLit(f, c) ? ((f * 3 + c * 5) % 4 === 0 ? 0.35 : 0.85) : 1}
+              className={!top && isLit(f, c) && BLINKING[`${f}-${c}`] ? 'motion-safe:animate-window' : undefined}
               style={BLINKING[`${f}-${c}`]}
             />
           )),

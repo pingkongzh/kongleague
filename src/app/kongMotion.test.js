@@ -10,6 +10,15 @@ describe('climbAt', () => {
     expect(end(0)).toBeGreaterThan(end(1));
     expect(end(12)).toBe(0);
   });
+  it('rückt am letzten Tag mit den Stunden vor, bis zum Start alle Fenster leuchten', () => {
+    const at = (days, hours) => climbAt(days, CLIMB_SECONDS, hours);
+    expect(at(2, 25).extra).toBe(0);
+    expect(at(1, 24)).toMatchObject({ floors: FLOORS - 1, extra: 0 });
+    expect(at(1, 10).extra).toBe(9);
+    expect(at(1, 9).floors).toBeGreaterThan(at(1, 10).floors);
+    expect(at(1, 1).extra).toBe(15);
+    expect(at(0, 0)).toMatchObject({ floors: FLOORS + 2, extra: 16 });
+  });
   it('kommt jeden Tag von ausserhalb des Bildes und bleibt danach stehen', () => {
     for (const days of [12, 5, 0]) expect(climbAt(days, 0).floors).toBe(-12);
     expect(climbAt(5, 99)).toEqual(climbAt(5, CLIMB_SECONDS));
