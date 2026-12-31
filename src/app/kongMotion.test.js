@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLIMB_SECONDS, DRUM_SECONDS, FLOORS, SHOW_SECONDS, climbAt, drumAt, showAt } from './kongMotion';
+import { CLIMB_SECONDS, DRUM_SECONDS, FLOORS, SHOW_SECONDS, climbAt, drumAt, litAbove, showAt } from './kongMotion';
 
 describe('climbAt', () => {
   const end = (days) => climbAt(days, CLIMB_SECONDS).floors;
@@ -19,6 +19,18 @@ describe('climbAt', () => {
     expect(at(1, 1).extra).toBe(15);
     expect(at(1, 3).heat).toBeGreaterThan(2 * at(1, 10).heat);
     expect(at(0, 0)).toMatchObject({ floors: FLOORS + 2, extra: 16, heat: 1 });
+  });
+  it('lässt das Haus dunkel, bis Kong kommt', () => {
+    const lit = (extra) =>
+      Array.from({ length: 40 }, (_, i) => litAbove(Math.floor(i / 4), i % 4, extra)).filter(Boolean).length;
+    for (const [days, hours] of [
+      [5, 120],
+      [1, 9],
+      [0, 0],
+    ])
+      expect(lit(climbAt(days, 0, hours).extra)).toBe(0);
+    expect(lit(10)).toBe(10);
+    expect(litAbove(3, 0, 1)).toBe(true);
   });
   it('kommt jeden Tag von ausserhalb des Bildes und bleibt danach stehen', () => {
     for (const days of [12, 5, 0]) expect(climbAt(days, 0).floors).toBe(-12);
