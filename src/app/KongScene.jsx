@@ -1,4 +1,5 @@
 import { KongPlane } from './KongPlane';
+import { KongSparks } from './KongSparks';
 import { KongStars } from './KongStars';
 import { FLOORS } from './kongMotion';
 
@@ -79,9 +80,20 @@ function Drummer({ x, y, l = 0, r = 1, squash = 0 }) {
 
 /**
  * Die gezeichnete Szene, siehe kongMotion. floors: erklommene Stockwerke, top: Kong steht auf dem Dach,
- * extra: Fenster über Kong, die schon leuchten.
+ * extra: Fenster über Kong, die schon leuchten, heat: wie stark die Kuppe glüht (0 bis 1).
  */
-export function KongScene({ floors, top = false, step = 0, extra = 0, l, r, jump = 0, squash = 0, waves = 0 }) {
+export function KongScene({
+  floors,
+  top = false,
+  step = 0,
+  extra = 0,
+  heat = 0,
+  l,
+  r,
+  jump = 0,
+  squash = 0,
+  waves = 0,
+}) {
   // Beim Klettern liegt das Dach oben und darunter ist Platz für ein Stück Hochhaus, beim Trommeln liegt es unten:
   // drei Reihen Fenster, und über dem Mond fliegt der Flieger
   const height = top ? 162 : 140;
@@ -108,10 +120,27 @@ export function KongScene({ floors, top = false, step = 0, extra = 0, l, r, jump
             <stop offset="0" stopColor="#DE754B" stopOpacity=".55" />
             <stop offset="1" stopColor="#DE754B" stopOpacity="0" />
           </radialGradient>
+          <radialGradient id="kong-fire">
+            <stop offset="0" stopColor="#FFB347" stopOpacity="1" />
+            <stop offset=".45" stopColor="#F47B2A" stopOpacity=".75" />
+            <stop offset="1" stopColor="#D9481C" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id="kong-ember" cy=".8" r=".85">
+            <stop offset="0" stopColor="#FFF6CF" />
+            <stop offset=".5" stopColor="#FFD166" />
+            <stop offset="1" stopColor="#F9902F" />
+          </radialGradient>
         </defs>
         <circle cx={cx} cy={moon.y} r="92" fill="url(#kong-glow)" opacity={glow} />
         <circle cx={cx} cy={moon.y} r={moon.r} fill="#F4ECC2" opacity={top ? 1 : glow * 0.55} />
+        {heat > 0 && (
+          <g className="motion-safe:animate-ember">
+            <circle cx={cx} cy={moon.y} r={moon.r * (1.3 + heat * 0.7)} fill="url(#kong-fire)" opacity={heat} />
+            <circle cx={cx} cy={moon.y} r={moon.r} fill="url(#kong-ember)" opacity={heat} />
+          </g>
+        )}
       </svg>
+      {heat > 0.5 && <KongSparks width={W} height={height} strength={heat} />}
       <KongPlane roof={top} />
       <svg
         viewBox={`0 0 ${W} ${height}`}
@@ -119,6 +148,7 @@ export function KongScene({ floors, top = false, step = 0, extra = 0, l, r, jump
         aria-hidden="true"
       >
         <rect x={TOWER.x - 4} y={roof} width={TOWER.w + 8} height="6" fill="#2F333B" />
+        {heat > 0 && <rect x={TOWER.x - 4} y={roof} width={TOWER.w + 8} height="1.5" fill="#FFD166" opacity={heat} />}
         <rect x={TOWER.x} y={roof + 6} width={TOWER.w} height={height} fill="#24272D" />
         {Array.from({ length: top ? 3 : 10 }, (_, f) =>
           [0, 1, 2, 3].map((c) => (

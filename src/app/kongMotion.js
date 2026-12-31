@@ -18,15 +18,17 @@ export const LAST_WINDOWS = 16;
 /**
  * Kong klettert von unten ins Bild bis zum Stand des Tages. days: Tage bis zum neuen Monat, t in Sekunden.
  * hours: Stunden bis zum neuen Monat. Am letzten Tag rückt er damit jede Stunde etwas vor, bis er übers Dach greift, und
- * über ihm geht Fenster um Fenster an (extra). Beim Start leuchten alle.
+ * über ihm geht Fenster um Fenster an (extra). Beim Start leuchten alle, und die Kuppe brennt fast (heat, 0 bis 1).
  */
 export function climbAt(days, t, hours = 24) {
   const lastDay = days <= 0 ? 1 : days === 1 ? clamp(1 - hours / 24) : 0;
   const target = Math.max(0, FLOORS - Math.max(1, days)) + 3 * lastDay;
   const u = ease(clamp(t / CLIMB_SECONDS));
   // Erst wenn er fast oben ist
-  const extra = Math.floor(LAST_WINDOWS * lastDay * clamp((u - 0.7) / 0.3));
-  return { floors: BELOW + (target - BELOW) * u, step: REST_STEP + Math.PI * 7 * (u - 1), extra };
+  const arrived = clamp((u - 0.7) / 0.3);
+  const extra = Math.floor(LAST_WINDOWS * lastDay * arrived);
+  const heat = lastDay ** 2 * arrived;
+  return { floors: BELOW + (target - BELOW) * u, step: REST_STEP + Math.PI * 7 * (u - 1), extra, heat };
 }
 
 const BEAT = 0.17;

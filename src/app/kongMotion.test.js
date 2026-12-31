@@ -17,7 +17,8 @@ describe('climbAt', () => {
     expect(at(1, 10).extra).toBe(9);
     expect(at(1, 9).floors).toBeGreaterThan(at(1, 10).floors);
     expect(at(1, 1).extra).toBe(15);
-    expect(at(0, 0)).toMatchObject({ floors: FLOORS + 2, extra: 16 });
+    expect(at(1, 3).heat).toBeGreaterThan(2 * at(1, 10).heat);
+    expect(at(0, 0)).toMatchObject({ floors: FLOORS + 2, extra: 16, heat: 1 });
   });
   it('kommt jeden Tag von ausserhalb des Bildes und bleibt danach stehen', () => {
     for (const days of [12, 5, 0]) expect(climbAt(days, 0).floors).toBe(-12);
