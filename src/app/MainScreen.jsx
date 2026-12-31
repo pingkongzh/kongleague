@@ -20,7 +20,7 @@ import { useHoldUpdate } from './appUpdate';
 import { HeaderBrand } from './HeaderBrand';
 import { InstallHint } from './InstallHint';
 import { NewLeague } from './NewLeague';
-import { newLeagueShownDay, rememberNewLeague } from './newLeagueDay';
+import { hasDanced, newLeagueShownDay, rememberDance, rememberNewLeague } from './newLeagueDay';
 import { newLeagueTier, signUpPhase } from '../backend/monthStart';
 import { MonthTab, monthName } from './MonthTab';
 import { NextMonthCard } from './MonthPreview';
@@ -210,6 +210,7 @@ export function MainScreen({ data }) {
     const menuTop = content.current.offsetTop;
     if (window.scrollY > menuTop) window.scrollTo(0, menuTop);
   }, [tab, view]);
+  const [countdown, setCountdown] = useState(false); // Silvester-Feuerwerk über dem ganzen Bildschirm
   const [seen, setSeen] = useState(readSeen); // letzter Blick auf die Resultate
   const [recording, setRecordingState] = useState(null);
   const [saving, setSaving] = useState({ busy: false, error: '' });
@@ -363,6 +364,7 @@ export function MainScreen({ data }) {
             label={activeSeason ? activeSeason.label : `Ab ${nextMonth} ${FIRST_MONTH.year}`}
             month={activeSeason?.month || null}
             preview={backendConfig.isDevProject ? headerPreview : null}
+            onCountdown={setCountdown}
           />
           {/* Nur das Foto; der Rand macht die Fläche zum Antippen 44 px gross, ohne etwas zu verschieben */}
           <button
@@ -441,7 +443,10 @@ export function MainScreen({ data }) {
             tier={newTier}
             size={season.leagues.find((l) => l.tier === newTier).playerIds.length}
             month={monthName(season.month)}
+            wait={countdown}
+            danced={hasDanced(me.id, season.month)}
             onShow={() => rememberNewLeague(me.id, season.month)}
+            onDanced={() => rememberDance(me.id, season.month)}
           />
         )}
         {tab === 'matches' && !gamesFirst && nextMonthCard}

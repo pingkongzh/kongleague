@@ -1,6 +1,6 @@
-// Bewegung von Kong: Beim Öffnen klettert er, oder er trommelt und tanzt auf dem Dach. Danach hält er still, auf dem Dach nur kurz.
+// Bewegung von Kong: Beim Öffnen klettert er, oder er trommelt und tanzt auf dem Dach. Danach hält er still.
 // Wer auf dem Handy Bewegungen reduziert hat, sieht nur das Endbild.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 /** Stockwerke des Hochhauses, eines pro Tag. */
 export const FLOORS = 11;
@@ -52,8 +52,6 @@ export function drumAt(t) {
 
 const DANCE_BEAT = 0.46;
 const DANCE_BEATS = 15;
-/** Danach hält er kurz still, bevor er wieder tanzt. */
-export const DANCE_PAUSE = 12;
 export const SHOW_SECONDS = DRUM_SECONDS + DANCE_BEATS * DANCE_BEAT;
 
 /** Grundhaltung nach dem Trommeln, von hier beginnt und endet jeder Tanz. */
@@ -133,34 +131,29 @@ export const showAt = (t) => (t < DRUM_SECONDS ? drumAt(t) : danceAt(t - DRUM_SE
 
 /**
  * Sekunden seit dem Öffnen, bis die Bewegung fertig ist.
- * repeat: { from, pause, ref }: nach pause Sekunden ab from wiederholen, solange ref im Bild ist.
+ * wait: noch nicht anfangen, still: schon gesehen, gleich das fertige Bild (wie bei reduzierter Bewegung).
  */
-export function useMotionTime(seconds, repeat = null) {
-  const [reduced] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  const [t, setT] = useState(reduced ? seconds : 0);
-  const from = useRef(0);
+export function useMotionTime(seconds, { wait = false, still = false } = {}) {
+  const [t, setT] = useState(() =>
+    still || window.matchMedia('(prefers-reduced-motion: reduce)').matches ? seconds : 0,
+  );
   const done = t >= seconds;
   useEffect(() => {
-    if (done) {
-      if (!repeat || reduced) return undefined;
-      const timer = setInterval(() => {
-        const box = repeat.ref.current?.getBoundingClientRect();
-        if (document.hidden || !box || box.bottom < 0 || box.top > window.innerHeight) return;
-        from.current = repeat.from;
-        setT(repeat.from);
-      }, repeat.pause * 1000);
-      return () => clearInterval(timer);
+    if (done) return undefined;
+    if (wait) {
+      setT(0);
+      return undefined;
     }
     let frame;
     let start;
     const tick = (now) => {
       start ??= now;
-      const elapsed = Math.min(seconds, from.current + (now - start) / 1000);
+      const elapsed = Math.min(seconds, (now - start) / 1000);
       setT(elapsed);
       if (elapsed < seconds) frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [seconds, done, reduced, repeat]);
+  }, [seconds, done, wait]);
   return t;
 }

@@ -31,3 +31,25 @@ export function rememberNewLeague(meId, month, now = new Date()) {
     // Ohne Speicher gilt es bis zum nächsten Laden
   }
 }
+
+const DANCE_KEY = 'kongleague_kong_getanzt';
+let danced = null;
+
+/** Hat Kong für diese Person in diesem Monat schon ganz getanzt? */
+export function hasDanced(meId, month) {
+  const entry = `${meId} ${month}`;
+  try {
+    return danced === entry || window.localStorage.getItem(DANCE_KEY) === entry;
+  } catch {
+    return danced === entry;
+  }
+}
+
+export function rememberDance(meId, month) {
+  danced = `${meId} ${month}`;
+  try {
+    window.localStorage.setItem(DANCE_KEY, danced);
+  } catch {
+    // Ohne Speicher gilt es bis zum nächsten Laden
+  }
+}

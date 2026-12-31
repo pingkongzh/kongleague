@@ -101,12 +101,14 @@ function draw(
  * blockieren. Bei reduzierter Bewegung bleibt alles ruhig.
  *
  * `label`: Text der Monatszeile, `month`: laufender Monat ('2027-01-01') oder null vor dem Start,
- * `preview`: Name einer Animation, die bei jedem Laden läuft (nur in der Testversion).
+ * `preview`: Name einer Animation, die bei jedem Laden läuft (nur in der Testversion),
+ * `onCountdown`: true, sobald der Countdown über den ganzen Bildschirm ansteht, false, wenn er fertig oder weggetippt ist.
  */
-export function HeaderBrand({ label, month, preview }) {
+export function HeaderBrand({ label, month, preview, onCountdown }) {
   const root = useRef(null);
   const tap = useRef(null);
   const running = Boolean(month);
+  const report = useRef(onCountdown);
 
   useLayoutEffect(() => {
     const el = { root: root.current };
@@ -124,6 +126,7 @@ export function HeaderBrand({ label, month, preview }) {
     const rest = () => {
       cancelAnimationFrame(frame);
       busy = false;
+      report.current?.(false);
       stage?.close();
       stage = null;
       draw(el, { ball: { x: 0, y: 0, opacity: 0 } });
@@ -147,11 +150,13 @@ export function HeaderBrand({ label, month, preview }) {
       if (!name) return;
 
       busy = true;
+      if (name === 'countdown') report.current?.(true);
       const shows = await loadShows().catch(() => ({})); // ohne Verbindung bleibt der Header ruhig
       if (gone) return;
       const show = shows[name];
       if (!show || unseen()) {
         busy = false;
+        report.current?.(false);
         return;
       }
 
@@ -189,7 +194,9 @@ export function HeaderBrand({ label, month, preview }) {
         el.month.style.opacity = '0';
       }
       if (el.spot) el.spot.style.display = 'none';
-      stage = show.openStage?.(now.getFullYear(), el.root.parentElement.getBoundingClientRect().bottom, el.kong);
+      stage = show.openStage?.(now.getFullYear(), el.root.parentElement.getBoundingClientRect().bottom, el.kong, () =>
+        report.current?.(false),
+      );
 
       let begin = null;
       let noted = false;
