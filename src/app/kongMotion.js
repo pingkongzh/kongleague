@@ -15,6 +15,8 @@ const BELOW = -12;
 export const CLIMB_SECONDS = 3.5;
 /** Fenster über seinen Beinen, die am letzten Tag nach und nach angehen: vier Reihen zu vier. */
 export const LAST_WINDOWS = 16;
+/** Ist dieses Fenster eines der ersten `extra`? Sie gehen von unten nach oben an, Reihe 0 liegt unter dem Dach. */
+export const litAbove = (row, column, extra) => row < 4 && (3 - row) * 4 + column < extra;
 /**
  * Kong klettert von unten ins Bild bis zum Stand des Tages. days: Tage bis zum neuen Monat, t in Sekunden.
  * hours: Stunden bis zum neuen Monat. Am letzten Tag rückt er damit jede Stunde etwas vor, bis er übers Dach greift, und

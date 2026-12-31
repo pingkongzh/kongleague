@@ -1,7 +1,7 @@
 import { KongPlane } from './KongPlane';
 import { KongSparks } from './KongSparks';
 import { KongStars } from './KongStars';
-import { FLOORS } from './kongMotion';
+import { FLOORS, litAbove } from './kongMotion';
 
 // Kong am Hochhaus: Vor dem neuen Monat klettert er jeden Tag ein Stück höher, danach steht er oben und trommelt.
 const W = 200;
@@ -102,8 +102,7 @@ export function KongScene({ floors, top = false, step = 0, extra = 0, heat = top
   // Ab seinen Beinen abwärts ist das Licht an, über ihm noch aus: So leuchten vom ersten Tag an Fenster
   const litBelow = top ? 0 : y + 8;
   const winY = (f) => roof + 10 + f * 10;
-  // Am letzten Tag gehen darüber die obersten vier Reihen Fenster um Fenster an, von unten nach oben
-  const isLit = (f, c) => winY(f) > litBelow || (3 - f) * 4 + c < extra;
+  const isLit = (f, c) => winY(f) > litBelow || litAbove(f, c, extra);
   const cx = TOWER.x + TOWER.w / 2;
   return (
     <>
