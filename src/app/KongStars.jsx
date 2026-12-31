@@ -20,7 +20,7 @@ const STARS = [
   { x: -120, y: 122, size: 3, seconds: 3.7, wide: true },
 ];
 
-// Kong auf dem Dach (200 × 162), neben Schallwellen und Schrift
+// Kong auf dem Dach (200 × 162), neben Glut und Schrift
 const ROOF_STARS = [
   { x: 30, y: 58, size: 10, seconds: 2.7 },
   { x: 52, y: 138, size: 3, seconds: 3.4 },

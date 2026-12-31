@@ -90,16 +90,7 @@ function Drummer({ x, y, l = 0, r = 1, squash = 0, raiseL = 0, raiseR = 0, sway 
  * Die gezeichnete Szene, siehe kongMotion. floors: erklommene Stockwerke, top: Kong steht auf dem Dach,
  * extra: Fenster über Kong, die schon leuchten, heat: wie stark die Kuppe glüht (0 bis 1).
  */
-export function KongScene({
-  floors,
-  top = false,
-  step = 0,
-  extra = 0,
-  heat = top ? 1 : 0,
-  jump = 0,
-  waves = 0,
-  ...pose
-}) {
+export function KongScene({ floors, top = false, step = 0, extra = 0, heat = top ? 1 : 0, jump = 0, ...pose }) {
   // Beim Klettern liegt das Dach oben und darunter ist Platz für ein Stück Hochhaus, beim Trommeln liegt es unten:
   // drei Reihen Fenster, und über dem Mond fliegt der Flieger
   const height = top ? 162 : 140;
@@ -172,12 +163,6 @@ export function KongScene({
           )),
         )}
         {top ? <Drummer x={cx} y={roof - jump} {...pose} /> : <Climber y={y} step={step} />}
-        {waves > 0 && (
-          <g stroke="#F4ECC2" strokeWidth="2.5" fill="none" strokeLinecap="round" opacity={waves}>
-            <path d={`M${cx - 54} 68q-8 14 0 28M${cx + 54} 68q8 14 0 28`} />
-            <path d={`M${cx - 63} 61q-11 21 0 42M${cx + 63} 61q11 21 0 42`} opacity=".5" />
-          </g>
-        )}
       </svg>
     </>
   );

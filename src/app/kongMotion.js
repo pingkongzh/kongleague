@@ -39,15 +39,15 @@ const SECOND_ROLL = FIRST_ROLL + BEATS * BEAT + 0.45;
 export const DRUM_SECONDS = SECOND_ROLL + BEATS * BEAT;
 /** Kong springt aufs Dach und trommelt zweimal kurz auf die Brust. l/r: 0 = Faust auf der Brust, 1 = Faust oben. */
 export function drumAt(t) {
-  const rest = { floors: FLOORS, top: true, l: 0, r: 1, jump: 0, squash: 0, waves: 1 };
+  const rest = { floors: FLOORS, top: true, l: 0, r: 1, jump: 0, squash: 0 };
   if (t >= DRUM_SECONDS) return rest;
-  if (t < LAND) return { ...rest, l: 1, jump: 130 * (1 - (t / LAND) ** 2), waves: 0 };
+  if (t < LAND) return { ...rest, l: 1, jump: 130 * (1 - (t / LAND) ** 2) };
   const squash = Math.sin(Math.PI * clamp((t - LAND) / 0.2));
   const start = [SECOND_ROLL, FIRST_ROLL].find((s) => t >= s && t < s + BEATS * BEAT);
-  if (start === undefined) return { ...rest, l: t < FIRST_ROLL ? 1 - clamp((t - LAND) / 0.25) : 0, squash, waves: 0 };
+  if (start === undefined) return { ...rest, l: t < FIRST_ROLL ? 1 - clamp((t - LAND) / 0.25) : 0, squash };
   const beat = (t - start) / BEAT;
   const left = Math.abs(Math.sin((Math.PI * beat) / 2));
-  return { ...rest, l: left, r: 1 - left, squash, waves: 1 - (beat % 1) * 0.8 };
+  return { ...rest, l: left, r: 1 - left, squash };
 }
 
 const DANCE_BEAT = 0.46;
@@ -124,7 +124,6 @@ export function danceAt(t) {
   return {
     floors: FLOORS,
     top: true,
-    waves: 1 - (beats % 1) * 0.6,
     ...Object.fromEntries(Object.keys(STAND).map((k) => [k, from[k] + (to[k] - from[k]) * mix])),
   };
 }
