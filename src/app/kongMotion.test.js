@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLIMB_SECONDS, DRUM_SECONDS, FLOORS, climbAt, drumAt } from './kongMotion';
+import { CLIMB_SECONDS, DRUM_SECONDS, FLOORS, SHOW_SECONDS, climbAt, drumAt, showAt } from './kongMotion';
 
 describe('climbAt', () => {
   const end = (days) => climbAt(days, CLIMB_SECONDS).floors;
@@ -40,6 +40,23 @@ describe('drumAt', () => {
       const [a, b] = [drumAt(t), drumAt(t + 1 / 60)];
       expect(Math.abs(b.l - a.l)).toBeLessThan(0.2);
       expect(Math.abs(b.r - a.r)).toBeLessThan(0.2);
+    }
+  });
+});
+
+describe('showAt', () => {
+  const POSE = ['l', 'r', 'raiseL', 'raiseR', 'sway', 'lean', 'head', 'spin', 'jump', 'squash'];
+
+  it('tanzt nach dem Trommeln und endet in der Grundhaltung', () => {
+    expect(showAt(DRUM_SECONDS)).toMatchObject({ l: 0, r: 1, raiseL: 0, raiseR: 0, spin: 1 });
+    expect(showAt(DRUM_SECONDS + 2.6).raiseL).toBeGreaterThan(60);
+    expect(showAt(SHOW_SECONDS)).toMatchObject({ l: 0, r: 1, raiseL: 0, raiseR: 0, sway: 0, spin: 1, jump: 0 });
+  });
+  it('bewegt sich im Tanz ohne Sprünge', () => {
+    const range = { l: 1, r: 1, raiseL: 100, raiseR: 100, sway: 10, lean: 10, head: 10, spin: 2, jump: 14, squash: 1 };
+    for (let t = DRUM_SECONDS; t < SHOW_SECONDS; t += 1 / 60) {
+      const [a, b] = [showAt(t), showAt(t + 1 / 60)];
+      for (const key of POSE) expect(Math.abs(b[key] - a[key]) / range[key], `${key} bei ${t}`).toBeLessThan(0.35);
     }
   });
 });

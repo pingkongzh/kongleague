@@ -1,13 +1,16 @@
+import { useMemo, useRef } from 'react';
 import { KongScene } from './KongScene';
-import { DRUM_SECONDS, drumAt, useMotionTime } from './kongMotion';
+import { DANCE_PAUSE, DRUM_SECONDS, SHOW_SECONDS, showAt, useMotionTime } from './kongMotion';
 
-/** Zuoberst in „Meine Spiele“ vom 1. bis 3. (siehe newLeagueTier): die neue Liga, Kong trommelt dazu. */
+/** Zuoberst in „Meine Spiele“ vom 1. bis 3. (siehe newLeagueTier): die neue Liga, Kong trommelt und tanzt dazu. */
 export function NewLeague({ tier, size, month }) {
-  const t = useMotionTime(DRUM_SECONDS);
+  const ref = useRef(null);
+  const repeat = useMemo(() => ({ from: DRUM_SECONDS, pause: DANCE_PAUSE, ref }), []);
+  const t = useMotionTime(SHOW_SECONDS, repeat);
   return (
-    <section className="relative h-[176px] overflow-hidden rounded-3xl border border-[#24272D] bg-[#0C0D10]">
+    <section ref={ref} className="relative h-[176px] overflow-hidden rounded-3xl border border-[#24272D] bg-[#0C0D10]">
       <div className="absolute inset-y-0 right-0 w-[218px] max-[359px]:-right-12">
-        <KongScene {...drumAt(t)} />
+        <KongScene {...showAt(t)} />
       </div>
       <div className="relative flex h-full flex-col justify-center pl-4">
         <span className="text-xs font-black tracking-wide text-[#DE754B] uppercase">Es ist {month}!</span>

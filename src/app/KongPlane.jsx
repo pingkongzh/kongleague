@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import planeImage from './assets/flieger-klein.webp';
-import { CLIMB_SECONDS, DRUM_SECONDS } from './kongMotion';
+import { CLIMB_SECONDS, SHOW_SECONDS } from './kongMotion';
 import { PLANE_HEIGHT, PLANE_WIDTH, drawPlane, flightAt, planePose } from './kongPlane';
 
 const STORAGE_KEY = 'kongleague-flieger';
@@ -27,7 +27,7 @@ function distance(inner, outer) {
  * Der kleine Flieger im Himmel hinter Kong. Gezeichnet wird nur, solange er fliegt, dazwischen ruht alles.
  * Wer auf dem Handy Bewegungen reduziert hat, sieht ihn nicht.
  * Er fliegt durch die ganze Breite der Box (`section`), nicht nur durch das Bild mit Kong.
- * roof: Kong steht auf dem Dach. Der Flieger kommt erst, wenn Kong fertig geklettert oder getrommelt hat.
+ * roof: Kong steht auf dem Dach. Der Flieger kommt erst, wenn Kong fertig geklettert oder getanzt hat.
  */
 export function KongPlane({ roof = false }) {
   const ref = useRef(null);
@@ -36,7 +36,7 @@ export function KongPlane({ roof = false }) {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
     const canvas = ref.current;
     const sky = canvas.closest('section');
-    const delay = (roof ? DRUM_SECONDS : CLIMB_SECONDS) + 0.5;
+    const delay = (roof ? SHOW_SECONDS : CLIMB_SECONDS) + 0.5;
     const ctx = canvas.getContext('2d');
     const image = new Image();
     image.src = planeImage;
