@@ -63,7 +63,12 @@ describe('Titel über den eigenen Spielen', () => {
       played: 1,
       total: 3,
     }));
-  it('ein Spiel', () => expect(title([match('1', 'a', 'b')]).title).toBe('Noch 1 Spiel'));
+  it('noch keins gespielt: „Deine …“, nach dem ersten „Noch …“', () => {
+    expect(title([...open, match('3', 'd', 'a')]).title).toBe('Deine 3 Spiele');
+    expect(title([match('1', 'a', 'b')]).title).toBe('Dein Spiel');
+    expect(title([match('1', 'a', 'b'), match('2', 'c', 'a', 3, 1)]).title).toBe('Noch 1 Spiel');
+    expect(title(open, false).title).toBe('0 von 2 gespielt');
+  });
   it('alles gespielt: Bilanz aus eigener Sicht', () =>
     expect(title([match('1', 'a', 'b', 3, 1), match('2', 'c', 'a', 0, 3), match('3', 'd', 'a', 3, 2)])).toMatchObject({
       title: 'Alles gespielt!',
@@ -72,7 +77,12 @@ describe('Titel über den eigenen Spielen', () => {
   it('Pflichtspiele: wie viele noch fehlen, dann geschafft', () => {
     const note = (played, canPlay = true) => {
       const matches = ['b', 'c', 'd'].map((p, i) => (i < played ? match(p, 'a', p, 3, 0) : match(p, 'a', p)));
-      return gamesTitle({ season: { matches }, meId: 'a', canPlay, missing: Math.max(0, 2 - played) }).note;
+      return gamesTitle({
+        season: { matches },
+        meId: 'a',
+        canPlay,
+        missing: Math.max(0, 2 - played),
+      }).note;
     };
     expect(note(0)).toBe('2 davon Pflicht');
     expect(note(1)).toBe('1 davon Pflicht');

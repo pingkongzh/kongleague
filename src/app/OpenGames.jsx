@@ -7,9 +7,10 @@ import { requiredStatus } from '../backend/requiredStatus';
 import { shortLevel } from './shortLevel';
 
 /**
- * Titel über den eigenen Spielen: wie viele noch offen sind, darunter (note) wie viele davon Pflicht sind, am Ende die
- * Bilanz ohne Forfaits, die eigens stehen. canPlay: es sind noch Resultate möglich. missing: fehlende Pflichtspiele,
- * null = nichts dazu schreiben. Nach eigenen Forfaits können es mehr sein, als noch Spiele offen sind.
+ * Titel über den eigenen Spielen: zu Beginn „Deine 3 Spiele“, nach dem ersten „Noch 2 Spiele“, darunter
+ * (note) wie viele davon Pflicht sind, am Ende die Bilanz ohne Forfaits, die eigens stehen. canPlay: es sind noch
+ * Resultate möglich. missing: fehlende Pflichtspiele, null = nichts dazu schreiben. Nach eigenen Forfaits können es
+ * mehr sein, als noch Spiele offen sind.
  */
 export function gamesTitle({ season, meId, canPlay, missing = null }) {
   const mine = season.matches.filter((m) => m.player1Id === meId || m.player2Id === meId);
@@ -22,6 +23,7 @@ export function gamesTitle({ season, meId, canPlay, missing = null }) {
   const forfeits = played.length - real.length;
   let title = `${played.length} von ${total} gespielt`;
   if (open === 0) title = missing > 0 ? 'Alles eingetragen' : 'Alles gespielt!';
+  else if (canPlay && played.length === 0) title = total === 1 ? 'Dein Spiel' : `Deine ${total} Spiele`;
   else if (canPlay) title = `Noch ${open} ${open === 1 ? 'Spiel' : 'Spiele'}`;
   let note = '';
   if (missing > open) note = 'Pflichtspiele nicht mehr möglich';
