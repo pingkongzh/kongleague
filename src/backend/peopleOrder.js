@@ -40,24 +40,35 @@ export function withoutLeague(season, players) {
   return players.filter((p) => ['active', 'paused', 'blocked'].includes(p.status) && !inLeague.has(p.id));
 }
 
-/** Passt die Person zum Filter? Zu „Mein Niveau“ gehört immer auch die eigene Gruppe, wenn sie gemischt ist. */
+/**
+ * Passt die Person zum Filter? 'group' ist „Meine Liga“. Zu „Mein Niveau“ gehört immer auch die eigene Gruppe, wenn sie
+ * gemischt ist.
+ */
 export const fitsLevel = (player, level, me, group) =>
-  level === 'all' || levelBand(player.sttClass) === level || (level === levelBand(me.sttClass) && group.has(player.id));
+  level === 'all' ||
+  (level === 'group' && group.has(player.id)) ||
+  levelBand(player.sttClass) === level ||
+  (level === levelBand(me.sttClass) && group.has(player.id));
 
 /**
- * Filter mit mindestens einer Person: „Mein Niveau“, „Alle“, dann die anderen Niveaus, die nächsten zuerst und bei
- * gleichem Abstand das stärkere. Ohne Klassierung gilt Hobby, wie in der Vorschau. Leer, wenn es nichts zu wählen gibt.
+ * Filter mit mindestens einer Person: „Mein Niveau“, „Meine Liga“, „Alle“, dann die anderen Niveaus, die nächsten zuerst
+ * und bei gleichem Abstand das stärkere. Ohne Klassierung gilt Hobby, wie in der Vorschau. Leer, wenn es nichts zu wählen
+ * gibt. own: gehört zu mir oder zeigt alle, im Gegensatz zu den einzelnen Niveaus.
  */
 export function levelFilters(people, me, group = new Set()) {
   const indexOf = (band) => LEVEL_BANDS.findIndex((b) => b.id === band);
   const mine = indexOf(levelBand(me.sttClass));
   const used = new Set(people.map((p) => levelBand(p.sttClass)));
-  if (people.some((p) => group.has(p.id))) used.add(LEVEL_BANDS[mine].id);
+  const inGroup = people.filter((p) => group.has(p.id));
+  if (inGroup.length > 0) used.add(LEVEL_BANDS[mine].id);
   const bands = LEVEL_BANDS.filter((b) => used.has(b.id)).sort(
     (a, b) => Math.abs(indexOf(a.id) - mine) - Math.abs(indexOf(b.id) - mine) || indexOf(a.id) - indexOf(b.id),
   );
-  if (bands.length < 2) return [];
-  const all = { id: 'all', label: 'Alle' };
+  const all = { id: 'all', label: 'Alle', own: true };
+  const league = inGroup.length > 0 ? [{ id: 'group', label: 'Meine Liga', own: true }] : [];
+  // Alle gleich stark: „Mein Niveau“ wäre dasselbe wie „Alle“
+  if (bands.length < 2) return inGroup.length > 0 && inGroup.length < people.length ? [all, ...league] : [];
   const [first, ...rest] = bands;
-  return indexOf(first.id) === mine ? [{ id: first.id, label: 'Mein Niveau' }, all, ...rest] : [all, ...bands];
+  if (indexOf(first.id) !== mine) return [all, ...bands];
+  return [{ id: first.id, label: 'Mein Niveau', own: true }, ...league, all, ...rest];
 }

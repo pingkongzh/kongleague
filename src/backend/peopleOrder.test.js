@@ -44,9 +44,20 @@ describe('gemischte Gruppe', () => {
   it('„Mein Niveau“ zeigt auch die eigene Gruppe, die anderen Filter nur ihr Niveau', () => {
     expect(names('C')).toEqual(['Ben', 'Cleo', 'Dan', 'Eva', 'Flo']);
     expect(names('D')).toEqual(['Eva']);
+    expect(names('group')).toEqual(['Eva', 'Flo']);
   });
   it('„Mein Niveau“ gibt es auch, wenn nur die Gruppe passt', () =>
-    expect(levelFilters([people[4]], me, group).map((f) => f.label)).toEqual(['Mein Niveau', 'Alle', 'D']));
+    expect(levelFilters([people[4]], me, group).map((f) => f.label)).toEqual([
+      'Mein Niveau',
+      'Meine Liga',
+      'Alle',
+      'D',
+    ]));
+  it('alle gleich stark: nur „Alle“ und „Meine Liga“, und nichts, wenn alle in meiner Liga sind', () => {
+    const same = [person('Eva', 'C9'), person('Ben', 'C7')];
+    expect(levelFilters(same, me, group).map((f) => f.label)).toEqual(['Alle', 'Meine Liga']);
+    expect(levelFilters(same.slice(0, 1), me, group)).toEqual([]);
+  });
   it('ohne Liga ist die Gruppe leer', () => expect(myGroup(season, { id: 'neu' }).size).toBe(0));
 });
 
