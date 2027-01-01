@@ -223,7 +223,7 @@ export function NewDot({ className = '', label = 'neue Resultate' }) {
 export function NewBadge({ count, active = false }) {
   return (
     <span
-      className={`relative -top-2 ml-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 align-middle text-[10px] leading-none font-black tracking-normal text-[#060708] ${
+      className={`caps-pill -my-1 ml-0.5 min-w-4 -translate-y-1.75 rounded-full px-1 text-center text-[10px] font-black tracking-normal text-[#060708] [--pill-beside:13px] [--pill-h:16px] ${
         active ? 'bg-[#F4ECC2]' : 'bg-[#DE754B]'
       }`}
     >
