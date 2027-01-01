@@ -180,7 +180,7 @@ export function peopleText(season, players) {
 /** Zuoberst im Tab „Ligen“: der Monat, vor dem ersten auch, wie viele mitspielen. */
 function MonthTitle({ month, people, children }) {
   return (
-    <div className="flex items-baseline gap-3 px-0.5 pt-1.5">
+    <div className="flex items-baseline gap-3 px-0.5 pt-1.5 max-[359px]:gap-2">
       <h2 className="mr-auto text-[26px] leading-8 font-black text-[#F4ECC2] max-[359px]:text-2xl">{month}</h2>
       {people && <span className="shrink-0 text-[13px] text-[#8E95A2]">{people}</span>}
       {children && <span className="self-center">{children}</span>}
