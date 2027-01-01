@@ -122,6 +122,14 @@ describe('Eigene Partien mit Resultat', () => {
     expect(confirmed).toContain('1 abgeschlossen');
     expect(confirmed).not.toContain('3 : 1');
   });
+  it('der Haken steht eingeklappt in der Zeile, aufgeklappt bei jeder abgeschlossenen Partie', () => {
+    const checks = (html) => html.split('lucide-check').length - 1;
+    const [x, y] = [match('x', '05'), match('y', '06')];
+    expect(checks(own([x, y, match('offen', null, null, null)]))).toBe(1);
+    expect(checks(own([x, y]))).toBe(2);
+    const pending = { ...match('z', '07'), status: 'entered', correctionUntil: '2999-01-01T00:00:00Z' };
+    expect(checks(own([x, y, pending]))).toBe(2);
+  });
   it('ein frisches Forfait bleibt sichtbar, auch beim Gegenüber', () => {
     const open = match('offen', null, null, null);
     const forfeit = (correctionUntil) => ({ ...match('x', '05', 3, 0), forfeitBy: 'b', correctionUntil });
