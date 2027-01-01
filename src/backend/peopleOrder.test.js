@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitsLevel, withoutLeague, levelFilters, myGroup, sortByCloseness } from './peopleOrder';
+import { fitsLevel, withoutLeague, levelFilters, myGroup, outsideTag, sortByCloseness } from './peopleOrder';
 
 const person = (nickname, sttClass, avatarUrl = null) => ({ id: nickname, nickname, sttClass, avatarUrl });
 const people = [
@@ -61,4 +61,20 @@ it('ohne Liga: Neue, Pausierte und Gesperrte, aber keine Ausgeschlossenen', () =
     { id: 'weg', status: 'excluded' },
   ];
   expect(withoutLeague(season, players).map((p) => p.id)).toEqual(['neu', 'pause', 'gesperrt']);
+});
+
+describe('Tags ohne Liga', () => {
+  const outside = new Set(['neu', 'zurück', 'pause', 'gesperrt']);
+  const tag = (id, status) => outsideTag({ id, status }, outside, new Set(['neu']));
+  it('Neu, Zurück oder Pausiert, in einer Liga keiner', () => {
+    expect(tag('neu', 'active')).toBe('Neu');
+    expect(tag('zurück', 'active')).toBe('Zurück');
+    expect(tag('pause', 'paused')).toBe('Pausiert');
+    expect(tag('gesperrt', 'blocked')).toBe('Pausiert');
+    expect(tag('liga', 'paused')).toBeNull();
+  });
+  it('bei gleicher Nähe zuerst Leute in einer Liga, auch ohne Foto', () => {
+    const tags = { Dan: 'Pausiert', Cleo: null };
+    expect(sortByCloseness(people.slice(2, 4), { sttClass: 'C9' }, (p) => tags[p.nickname])[0].nickname).toBe('Cleo');
+  });
 });

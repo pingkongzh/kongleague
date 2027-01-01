@@ -2,12 +2,29 @@
 import { sttRank } from '../rules/placement';
 import { LEVEL_BANDS, levelBand } from './nextMonthPreview';
 
-/** Ähnlichste Klassierung zuerst (wie „auf deinem Niveau“ in der Vorschau), dann mit Foto, dann nach Name. */
-export function sortByCloseness(people, me) {
+const TAG_ORDER = [null, 'Neu', 'Zurück', 'Pausiert'];
+
+/**
+ * Tag für Leute ohne Liga in diesem Monat, sonst null. „Neu“ nur, wer noch nie in einer Liga war; wer nach einer Pause
+ * wieder angemeldet ist, kommt „Zurück“. „Gesperrt“ sehen nur die Person selbst und Admins, darum heisst es „Pausiert“.
+ */
+export function outsideTag(player, outsideIds, newMemberIds) {
+  if (!outsideIds.has(player.id)) return null;
+  if (player.status !== 'active') return 'Pausiert';
+  return newMemberIds.has(player.id) ? 'Neu' : 'Zurück';
+}
+
+/**
+ * Ähnlichste Klassierung zuerst (wie „auf deinem Niveau“ in der Vorschau), dann Leute in einer Liga vor denen mit Tag,
+ * dann mit Foto, dann nach Name.
+ */
+export function sortByCloseness(people, me, tagOf = () => null) {
+  const tagRank = (p) => TAG_ORDER.indexOf(tagOf(p));
   const distance = (p) => Math.abs(sttRank(p.sttClass) - sttRank(me.sttClass));
   return [...people].sort(
     (a, b) =>
       distance(a) - distance(b) ||
+      tagRank(a) - tagRank(b) ||
       Boolean(b.avatarUrl) - Boolean(a.avatarUrl) ||
       (a.nickname || '').localeCompare(b.nickname || '', 'de'),
   );

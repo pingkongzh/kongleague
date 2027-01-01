@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { matchesName } from '../backend/memberSearch';
-import { fitsLevel, levelFilters, myGroup, sortByCloseness } from '../backend/peopleOrder';
+import { fitsLevel, levelFilters, myGroup, outsideTag, sortByCloseness } from '../backend/peopleOrder';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { LevelFilter } from './LevelFilter';
 import { SearchField } from './SearchField';
@@ -8,7 +8,7 @@ import { shortLevel } from './shortLevel';
 
 /**
  * Suche im Tab „Ligen“ nach jemandem aus diesem Monat. outside: wer in keiner Liga ist (withoutLeague),
- * erscheint erst, wenn man den Namen tippt, denn Resultate gibt es dort keine. query: null bei geschlossener Suche. found ist die gesuchte
+ * erscheint auch, mit Tag. query: null bei geschlossener Suche. found ist die gesuchte
  * Person: der einzige Treffer oder das angetippte Gesicht.
  */
 export function usePeopleSearch(season, playersById, outside = []) {
@@ -18,7 +18,7 @@ export function usePeopleSearch(season, playersById, outside = []) {
   const people = [...inLeague, ...outside];
   const isOpen = query !== null;
   const typed = Boolean(query?.trim());
-  const hits = typed ? people.filter((p) => matchesName(p, query)) : inLeague;
+  const hits = typed ? people.filter((p) => matchesName(p, query)) : people;
   const picked = people.find((p) => p.id === pickedId);
   const change = (text, id = null) => {
     setQuery(text);
@@ -41,16 +41,24 @@ export function usePeopleSearch(season, playersById, outside = []) {
   };
 }
 
-/** Gesichter mit Name und Klassierung zum Antippen, wer mir am nächsten ist zuerst. withLevels: nach Niveau eingrenzen, group: siehe myGroup, outsideIds: wer in keiner Liga ist. */
-export function PeoplePicker({
-  people,
-  me,
-  group = new Set(),
-  onPick,
-  withLevels = false,
-  outsideIds = new Set(),
-  nextMonth,
-}) {
+/** Kleiner Tag unten am Foto: „Neu“ orange, sonst grau. */
+function Tag({ children }) {
+  return (
+    <span className="absolute inset-x-0 -bottom-1 text-center text-[10px] leading-none">
+      <span
+        className={`caps-pill rounded-full px-1.5 font-black text-[#060708] ring-2 ring-[#181A1E] [--pill-h:16px] ${
+          children === 'Neu' ? 'bg-[#DE754B]' : 'bg-[#9CA3AF]'
+        }`}
+      >
+        {children}
+      </span>
+      <span className="sr-only"> </span>
+    </span>
+  );
+}
+
+/** Gesichter mit Name und Klassierung zum Antippen, wer mir am nächsten ist zuerst. withLevels: nach Niveau eingrenzen, group: siehe myGroup, tagOf: siehe outsideTag. */
+export function PeoplePicker({ people, me, group = new Set(), onPick, withLevels = false, tagOf = () => null }) {
   const [chosen, setChosen] = useState(null);
   // Mich selbst suche ich nicht, ausser ich tippe meinen Namen
   const others = withLevels ? people.filter((p) => p.id !== me.id) : people;
@@ -59,6 +67,7 @@ export function PeoplePicker({
   const shown = sortByCloseness(
     others.filter((p) => fitsLevel(p, level, me, group)),
     me,
+    tagOf,
   );
   return (
     <div className="rounded-3xl border border-[#24272D] bg-[#181A1E] px-3 pt-3.5 pb-4">
@@ -66,17 +75,15 @@ export function PeoplePicker({
       <div className="grid grid-cols-4 gap-x-2 gap-y-3.5">
         {shown.map((p) => (
           <button key={p.id} type="button" onClick={() => onPick(p)} className="flex min-w-0 flex-col items-center">
-            <PlayerAvatar player={p} sizeClass="h-[58px] w-[58px] text-base" />
+            <span className="relative">
+              <PlayerAvatar player={p} sizeClass="h-[58px] w-[58px] text-base" />
+              {tagOf(p) && <Tag>{tagOf(p)}</Tag>}
+            </span>
             <span className="mt-1.5 max-w-full truncate text-xs leading-tight font-bold text-[#F3F4F6]">
               {p.nickname}
             </span>
             {p.sttClass && (
               <span className="text-[11px] leading-tight font-semibold text-[#9CA3AF]">{shortLevel(p.sttClass)}</span>
-            )}
-            {outsideIds.has(p.id) && (
-              <span className="text-[11px] leading-tight font-semibold text-[#DE754B]">
-                {p.status === 'active' ? `ab ${nextMonth}` : 'keine Liga'}
-              </span>
             )}
           </button>
         ))}
@@ -123,7 +130,7 @@ function OutsideCard({ player, nextMonth, onSelectMember }) {
 }
 
 /** Suchfeld und darunter die Gesichter, bis die Person feststeht. Ohne autoFocus: Die Tastatur würde sie verdecken. */
-export function PeopleSearch({ search, me, nextMonth, onSelectMember }) {
+export function PeopleSearch({ search, me, nextMonth, newMemberIds = new Set(), onSelectMember }) {
   const { query, typed, hits, found, type, pick, groupOf, outsideIds } = search;
   return (
     <>
@@ -135,8 +142,7 @@ export function PeopleSearch({ search, me, nextMonth, onSelectMember }) {
           group={groupOf(me)}
           onPick={pick}
           withLevels={!typed}
-          outsideIds={outsideIds}
-          nextMonth={nextMonth}
+          tagOf={(p) => outsideTag(p, outsideIds, newMemberIds)}
         />
       )}
       {found && outsideIds.has(found.id) && (

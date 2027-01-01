@@ -60,4 +60,16 @@ describe('Leute suchen', () => {
     expect(found('blocked')).toBe(found('paused'));
     expect(search({ typed: true, found: people[1] })).not.toContain('Februar');
   });
+
+  it('Übersicht mit Tag für Leute ohne Liga', () => {
+    const hits = [people[1], { ...people[0], status: 'active' }, { ...people[2], status: 'blocked' }];
+    const tag = (name) =>
+      createElement(PeoplePicker, {
+        people: hits,
+        me,
+        onPick: noop,
+        tagOf: (p) => (p.nickname === name ? 'Neu' : null),
+      });
+    expect(renderToStaticMarkup(tag('Anouk')).match(/>Neu</g)).toHaveLength(1);
+  });
 });
