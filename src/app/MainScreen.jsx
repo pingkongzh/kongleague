@@ -446,6 +446,19 @@ export function MainScreen({ data }) {
             }}
           />
         )}
+        {tab === 'matches' && season && season.leagues.length > 0 && (
+          <FindPeopleRow
+            season={season}
+            playersById={playersById}
+            me={me}
+            onOpen={() => {
+              setTab('standings');
+              setView('table');
+              search.open();
+              window.scrollTo({ top: 0 });
+            }}
+          />
+        )}
         {tab === 'matches' && <InstallHint />}
         {tab === 'matches' && <NotificationHint notifications={notifications} onMessage={setToast} />}
         {tab === 'matches' && newTier && (
@@ -510,19 +523,6 @@ export function MainScreen({ data }) {
               />
             </OpenGames>
           </div>
-        )}
-        {tab === 'matches' && season && season.leagues.length > 0 && (
-          <FindPeopleRow
-            season={season}
-            playersById={playersById}
-            me={me}
-            onOpen={() => {
-              setTab('standings');
-              setView('table');
-              search.open();
-              window.scrollTo({ top: 0 });
-            }}
-          />
         )}
         {tab === 'matches' && gamesFirst && nextMonthCard}
         {tab === 'standings' && view === 'table' && (!season || season.leagues.length > 0) && (
