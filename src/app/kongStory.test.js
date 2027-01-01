@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { STORY_START, juggle, storyAt } from './kongStory';
+import { LOOP, STORY_START, juggle, storyAt } from './kongStory';
 
 describe('storyAt', () => {
   it('beginnt mit Jonglieren im Cockpit', () => {
@@ -8,7 +8,7 @@ describe('storyAt', () => {
   });
 
   it('öffnet bei Kong und beim Ball den Fallschirm, während der Flieger weg ist', () => {
-    for (const s of [7, 30, 600]) {
+    for (const s of [7, 9, 18]) {
       const { kong, ball, plane } = storyAt(STORY_START + s);
       expect([kong.chute, ball.chute]).toEqual([1, 1]);
       expect(plane).toBeNull();
@@ -33,21 +33,42 @@ describe('storyAt', () => {
   });
 
   it('lässt Kong und den Ball am Schluss nebeneinander im Bild schweben', () => {
-    for (let t = STORY_START + 9; t < 120; t += 0.5) {
+    for (let t = STORY_START + 9; t < STORY_START + 15; t += 0.5) {
       const { kong, ball } = storyAt(t);
       expect(kong.y).toBeGreaterThan(-90);
-      expect(kong.y).toBeLessThan(-30);
-      expect(Math.abs(ball.y - 615)).toBeLessThan(20);
+      expect(kong.y).toBeLessThan(5);
+      expect(Math.abs(ball.y - 615)).toBeLessThan(70);
       // Kongs Schläger reicht bis 564, der Schirm des Balls beginnt 54 links von ihm
       expect(ball.x - 54 - (564 + kong.x)).toBeGreaterThan(0);
     }
   });
 
+  it('lässt den Schläger nachkommen, sobald Kong und der Ball am Schirm hängen', () => {
+    const at = (s) => storyAt(STORY_START + s);
+    expect(at(6.9)).toMatchObject({ free: null, kong: { chute: 1 }, ball: { chute: 1 }, paddle: { lost: true } });
+    expect(at(7.5).free.chute).toBe(0);
+    expect(at(9).free.chute).toBe(1);
+  });
+
+  it('räumt den Himmel, bevor Kong wieder hereinfliegt, und beginnt nahtlos von vorne', () => {
+    // Auf dem höchsten Handy liegt die Oberkante der Bordkarte bei etwa 1600, Kongs Schirm beginnt 360 über y = 600
+    const end = storyAt(27.5);
+    expect(end.kong.y).toBeGreaterThan(1360);
+    expect(end.ball.y).toBeGreaterThan(1750);
+    expect(storyAt(27.6).enter.x).toBe(-1300);
+    const last = storyAt(LOOP - 1e-6);
+    expect(last.enter.x).toBeCloseTo(0);
+    expect(last.ball.y).toBeCloseTo(storyAt(0).ball.y, 1);
+    expect(storyAt(LOOP + 3)).toEqual(storyAt(3));
+  });
+
   it('bewegt Kong und den Ball ohne Sprünge', () => {
     const step = 1 / 240;
-    for (let t = 0; t < STORY_START + 10; t += step) {
+    for (let t = 0; t < LOOP + 2; t += step) {
       const a = storyAt(t);
       const b = storyAt(t + step);
+      // Beim Wechsel zum neuen Anflug ist niemand im Bild
+      if (a.kong.y > 1300) continue;
       expect(Math.hypot(b.kong.x - a.kong.x, b.kong.y - a.kong.y)).toBeLessThan(12);
       // Der Ball wechselt nur ausserhalb des Bilds von Fallen auf Schweben
       if (a.ball.y < 1600) expect(Math.hypot(b.ball.x - a.ball.x, b.ball.y - a.ball.y)).toBeLessThan(25);

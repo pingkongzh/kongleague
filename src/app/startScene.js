@@ -363,12 +363,16 @@ function drawOval(ctx, x, y, rx, ry, color) {
 }
 
 /** Hand und Schläger. Die Hand geht mit, der Arm bleibt am Körper: nur das obere Stück wird leicht gestreckt. */
-function drawPaddle(ctx, sheet, { hand, bladeX, bladeY }, ball) {
+function drawPaddle(ctx, sheet, { hand, bladeX, bladeY, lost }, ball) {
   const { x, top, bottom } = HAND;
   const lifted = hand * 0.7;
   const height = bottom - top - lifted;
   ctx.drawImage(sheet, ...PARTS.hand, x, top + lifted, 56, height);
   const grip = bottom - (20 * height) / (bottom - top);
+  if (lost) {
+    drawOval(ctx, 462, grip + 1, 15, 12.3, '#8B775A');
+    return;
+  }
   const tilt = -0.1 + hand * 0.004;
   const ex = bladeX - 30 * Math.cos(tilt);
   const ey = bladeY + 3 - 30 * Math.sin(tilt);
@@ -398,7 +402,43 @@ function drawPaddle(ctx, sheet, { hand, bladeX, bladeY }, ball) {
   drawOval(ctx, 462, grip + 1, 15, 12.3, '#8B775A');
 }
 
-function drawKong(ctx, sheet, { kong, paddle, ball, plane }, t) {
+/** Der verlorene Schläger, von vorne gesehen; `flat` staucht ihn am Anfang auf die Lage in Kongs Hand. */
+function drawFreePaddle(ctx, sheet, { x, y, turn, flat, chute }) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(1, flat);
+  ctx.rotate(turn);
+  if (chute) at(ctx, 0, -26, 0, () => drawChute(ctx, sheet, chute, { length: 92, reach: 20, size: 0.5 }));
+  ctx.fillStyle = '#8A6030';
+  ctx.beginPath();
+  ctx.roundRect(-8, 24, 16, 56, 5);
+  ctx.fill();
+  ctx.fillStyle = '#BC8A47';
+  ctx.beginPath();
+  ctx.roundRect(-5.5, 24, 11, 53, 4);
+  ctx.fill();
+  drawOval(ctx, 0, 0, 37, 40, '#1E130E');
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 33.5, 36.5, 0, 0, TAU);
+  ctx.clip();
+  drawOval(ctx, 0, 0, 34, 37, '#C24127');
+  ctx.fillStyle = '#BC8A47';
+  ctx.beginPath();
+  ctx.moveTo(-30, 26);
+  ctx.quadraticCurveTo(0, 31, 30, 26);
+  ctx.lineTo(30, 45);
+  ctx.lineTo(-30, 45);
+  ctx.fill();
+  ctx.restore();
+  ctx.save();
+  ctx.rotate(-0.6);
+  drawOval(ctx, -3, -20, 15, 6, 'rgba(226, 120, 90, 0.5)');
+  ctx.restore();
+  ctx.restore();
+}
+
+function drawKong(ctx, sheet, { kong, paddle, ball, plane, free, watch }, t) {
   const { air, falling } = kong;
   ctx.translate(KONG_CENTER.x + kong.x, KONG_CENTER.y + kong.y);
   ctx.rotate(kong.turn);
@@ -426,7 +466,14 @@ function drawKong(ctx, sheet, { kong, paddle, ball, plane }, t) {
   };
   const seen = fromKong(ball);
   const far = fromKong({ x: PIVOT.x + (plane?.x ?? 0), y: PIVOT.y + (plane?.y ?? 0) });
-  drawEyes(ctx, { x: seen.x + kong.look * (far.x - seen.x), y: seen.y + kong.look * (far.y - seen.y) });
+  const gaze = { x: seen.x + kong.look * (far.x - seen.x), y: seen.y + kong.look * (far.y - seen.y) };
+  if (watch && free) {
+    // Kurz dem Schläger entgegenschauen, der von oben nachkommt
+    const late = fromKong(free);
+    gaze.x += watch * (late.x - gaze.x);
+    gaze.y += watch * (late.y - gaze.y);
+  }
+  drawEyes(ctx, gaze);
   drawPaddle(ctx, sheet, paddle, seen);
 }
 
@@ -474,6 +521,9 @@ export function drawScene(ctx, { plane, kong: sheet, balloons }, t) {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
+  // Am Ende der Schlaufe kommt der Flieger mit allem wieder herein
+  if (story.enter) ctx.translate(story.enter.x, story.enter.y);
+
   const inPlane = (draw) => {
     if (!story.plane) return;
     ctx.save();
@@ -516,4 +566,5 @@ export function drawScene(ctx, { plane, kong: sheet, balloons }, t) {
   hover(ctx, t, 1 - ball.air);
   drawBall(ctx, sheet, ball, storyAt(Math.max(0, t - 0.055)).ball);
   ctx.restore();
+  if (story.free) drawFreePaddle(ctx, sheet, story.free);
 }

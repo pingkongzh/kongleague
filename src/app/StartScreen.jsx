@@ -15,6 +15,8 @@ const PICTURE = 'absolute inset-0 h-full w-full object-cover';
 const SKY_SHIFT = 'clamp(0px, min(119cqw + var(--card), 216cqw) - 100cqh, 160px)';
 const SKY_POSITION = { objectPosition: `50% calc(-1 * ${SKY_SHIFT})` };
 const PLANE_POSITION = { objectPosition: `50% calc(-1 * min(0.4 * ${SKY_SHIFT}, 45px))` };
+/** Wer hinter die Bordkarte sinkt, kommt unter ihr nicht wieder hervor. */
+const BEHIND_CARD = 'inset(0 0 calc(var(--card) - 60px) 0)';
 const FRAME_MS = 1000 / 30;
 
 function loadImage(src) {
@@ -24,7 +26,7 @@ function loadImage(src) {
 }
 
 /**
- * Kong jongliert im Doppeldecker, dann springt er dem Ball mit dem Fallschirm nach. Hintergrund, Flieger und Ballone erscheinen zusammen, sobald alle geladen sind.
+ * Kong jongliert im Doppeldecker, dann springt er dem Ball mit dem Fallschirm nach, und alles beginnt von vorne. Hintergrund, Flieger und Ballone erscheinen zusammen, sobald alle geladen sind.
  * Wer am Handy „Bewegung reduzieren“ eingestellt hat, sieht das Bild still.
  */
 function FlyingKong() {
@@ -43,13 +45,16 @@ function FlyingKong() {
         drawScene(ctx, { plane, kong, balloons }, 0);
         setReady(true);
         if (still) return;
-        let start = null;
-        let last = -Infinity;
+        // Ist die Seite nicht sichtbar, ruft der Browser `frame` nicht auf: dann wird nichts gezeichnet, und die
+        // Geschichte geht nachher dort weiter, wo sie stand.
+        let time = 0;
+        let last = null;
         const frame = (now) => {
-          start ??= now;
+          last ??= now;
           if (now - last >= FRAME_MS - 2) {
+            time += Math.min(now - last, 100);
             last = now;
-            drawScene(ctx, { plane, kong, balloons }, (now - start) / 1000);
+            drawScene(ctx, { plane, kong, balloons }, time / 1000);
           }
           request = window.requestAnimationFrame(frame);
         };
@@ -76,7 +81,7 @@ function FlyingKong() {
         role="img"
         aria-label="Gorilla Kong fliegt im Sonnenuntergang einen Doppeldecker und jongliert einen Tischtennisball"
         className={PICTURE}
-        style={PLANE_POSITION}
+        style={{ ...PLANE_POSITION, clipPath: BEHIND_CARD }}
       />
     </div>
   );
