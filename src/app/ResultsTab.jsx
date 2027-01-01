@@ -209,13 +209,21 @@ export function NewDot({ className = '', label = 'neue Resultate' }) {
   );
 }
 
-/** Punkt im Menü bei „Ligen“, solange es neue Resultate gibt. active: dunkel auf dem orangen Tab. */
-export function NewBadge({ active = false }) {
+/**
+ * Anzahl neuer Resultate im Menü, hochgestellt in einem Kreis an der Ecke von „Ligen“, wie bei Apps auf dem Handy. Kein
+ * Punkt: Der sähe aus wie der pulsierende Ball in der Kopfzeile. active: creme auf dem orangen Tab.
+ */
+export function NewBadge({ count, active = false }) {
   return (
-    <>
-      <Dot className="mb-1.5 ml-1.5 h-2 w-2" color={active ? 'bg-[#060708]' : undefined} />
-      <span className="sr-only">, neue Resultate</span>
-    </>
+    <span
+      className={`relative -top-2 ml-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 align-middle text-[10px] leading-none font-black tracking-normal text-[#060708] ${
+        active ? 'bg-[#F4ECC2]' : 'bg-[#DE754B]'
+      }`}
+    >
+      <span className="sr-only">, </span>
+      {count}
+      <span className="sr-only"> neu bei den Resultaten</span>
+    </span>
   );
 }
 
