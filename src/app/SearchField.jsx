@@ -39,17 +39,15 @@ export function SearchButton({ open, onClick }) {
       aria-label={open ? 'Suche schliessen' : undefined}
       aria-expanded={open}
       onClick={onClick}
-      className={`-my-2 flex h-11 shrink-0 items-center justify-center gap-2 rounded-full text-[15px] font-bold whitespace-nowrap text-[#F4ECC2] ${
-        open
-          ? 'w-11 border border-[#24272D] bg-[#181A1E]'
-          : 'px-0.5 max-[359px]:gap-1.5 max-[359px]:text-sm hover:text-white'
+      className={`-my-2 flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full text-[13px] font-bold whitespace-nowrap text-[#F4ECC2] ${
+        open ? 'w-11 border border-[#24272D] bg-[#181A1E]' : 'px-0.5 hover:text-white'
       }`}
     >
       {open ? (
         <X aria-hidden="true" className="h-4.5 w-4.5 text-[#DE754B]" strokeWidth={2.5} />
       ) : (
         <>
-          <Search aria-hidden="true" className="h-4.5 w-4.5 text-[#DE754B]" strokeWidth={2.5} />
+          <Search aria-hidden="true" className="h-4 w-4 text-[#DE754B]" strokeWidth={2.5} />
           Wer spielt wo?
         </>
       )}
