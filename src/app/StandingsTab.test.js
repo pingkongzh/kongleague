@@ -21,7 +21,7 @@ const match = (id, leagueId, player1Id, player2Id, score1 = null, score2 = null)
 });
 const noop = () => {};
 
-const render = (meId, matches = [], season = {}, query = '') =>
+const render = (meId, matches = [], season = {}, foundId = undefined) =>
   renderToStaticMarkup(
     createElement(StandingsTab, {
       season: { id: 's', status: 'active', leagues, matches, ...season },
@@ -30,7 +30,7 @@ const render = (meId, matches = [], season = {}, query = '') =>
       canRecord: () => false,
       onRecord: noop,
       onSelectMember: noop,
-      query,
+      foundId,
     }),
   );
 const names = (html) => [...html.matchAll(/Nick-(\w)/g)].map((m) => m[1]).join('');
@@ -54,18 +54,13 @@ describe('Tab „Ligen“', () => {
     expect([...names(render('x'))].sort().join('')).toBe('abc');
   });
 
-  it('Suche zeigt nur die Ligen mit einem Treffer, offen und die Person markiert', () => {
-    const html = render('e', [], {}, 'nick-G');
+  it('gesuchte Person: nur ihre Liga, offen, und nur sie ist markiert', () => {
+    const html = render('e', [], {}, 'g');
     expect(names(html)).toBe('ghi');
     expect(html).not.toContain('Liga 2');
     expect(html.match(/outline-\[#F4ECC2\]/g)).toHaveLength(1);
     expect(html).toMatch(/outline-\[#F4ECC2\](?:(?!<\/button>).)*Nick-g/);
-  });
-
-  it('Suche in der eigenen Liga, ohne Treffer und mit leerem Feld', () => {
-    expect([...names(render('e', [], {}, 'nick-d'))].sort().join('')).toBe('def');
-    expect(render('e', [], {}, 'xyz')).toContain('Niemand mit diesem Namen');
-    expect(render('e', [], {}, '  ')).toBe(render('e'));
+    expect([...names(render('e', [], {}, 'd'))].sort().join('')).toBe('def');
   });
 
   it('zugeklappte Ligen zeigen die offenen Partien, nach dem Monat nicht mehr', () => {

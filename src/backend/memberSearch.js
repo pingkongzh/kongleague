@@ -20,10 +20,6 @@ export function matchesName(player, query) {
   return text !== '' && plain(player?.nickname).includes(text);
 }
 
-/** Die Partien, in denen jemand mit diesem Namen spielt. */
-export const matchesOf = (matches, playersById, query) =>
-  matches.filter((m) => [m.player1Id, m.player2Id].some((id) => matchesName(playersById[id], query)));
-
 export function matchesMember(player, query) {
   const text = plain(query);
   if (!text) return true;

@@ -1,8 +1,8 @@
 import { Search, X } from 'lucide-react';
 import { TextInput } from './ui';
 
-/** Suchfeld mit × zum Leeren. autoFocus: gleich lostippen, wenn das Feld erst auf Wunsch erscheint. */
-export function SearchField({ value, onChange, label, placeholder, autoFocus = false }) {
+/** Suchfeld mit × zum Leeren. */
+export function SearchField({ value, onChange, label, placeholder }) {
   return (
     <div className="relative">
       <TextInput
@@ -11,7 +11,6 @@ export function SearchField({ value, onChange, label, placeholder, autoFocus = f
         enterKeyHint="search"
         autoComplete="off"
         autoCorrect="off"
-        autoFocus={autoFocus}
         aria-label={label}
         placeholder={placeholder}
         className="pr-11"

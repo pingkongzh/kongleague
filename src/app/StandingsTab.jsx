@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
-import { matchesName } from '../backend/memberSearch';
 import { computeStandings, initiallyOpenLeague, promotionCandidateIndex } from '../lib/league';
 import { MatchScore } from './MatchScore';
 import { nameLink } from './nameLink';
@@ -216,12 +215,20 @@ function toggled(set, id) {
 /**
  * Tab „Ligen“: die eigene Liga zuoberst, die anderen darunter und zugeklappt: eine Zeile mit Liga, wer führt
  * und wie viele Partien noch offen sind. Wer in keiner Liga ist, sieht alle der Reihe nach.
- * query: gesuchter Name; dann stehen nur die Ligen mit einem Treffer da, alle offen.
+ * foundId: gesuchte Person; dann steht nur ihre Liga da, offen.
  */
-export function StandingsTab({ season, playersById, me, isAdmin, canRecord, onRecord, onSelectMember, query = '' }) {
-  const searching = query.trim() !== '';
-  const isHit = (id) => matchesName(playersById[id], query);
-  const hasHit = (league) => !searching || league.playerIds.some(isHit);
+export function StandingsTab({
+  season,
+  playersById,
+  me,
+  isAdmin,
+  canRecord,
+  onRecord,
+  onSelectMember,
+  foundId = null,
+}) {
+  const searching = foundId !== null;
+  const hasHit = (league) => !searching || league.playerIds.includes(foundId);
   const leagues = [...season.leagues].sort((a, b) => a.tier - b.tier);
   const home = initiallyOpenLeague(leagues, me.id);
   const isOwn = home.playerIds.includes(me.id);
@@ -303,7 +310,7 @@ export function StandingsTab({ season, playersById, me, isAdmin, canRecord, onRe
               isDown={i === down}
               fromTier={season.moves?.[row.playerId]}
               large={large}
-              isHit={isHit(row.playerId)}
+              isHit={row.playerId === foundId}
               onSelectMember={onSelectMember}
             />
           ))}
@@ -339,14 +346,6 @@ export function StandingsTab({ season, playersById, me, isAdmin, canRecord, onRe
       </div>
     );
   };
-
-  if (searching && !showHome && others.length === 0) {
-    return (
-      <p className={`${boxClass} border-[#24272D] p-4 text-sm text-[#C9CDD3]`}>
-        Niemand mit diesem Namen in den Ligen von diesem Monat.
-      </p>
-    );
-  }
 
   return (
     <div className="space-y-2">

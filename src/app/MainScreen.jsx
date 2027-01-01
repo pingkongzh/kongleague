@@ -10,7 +10,8 @@ import { OpenGames } from './OpenGames';
 import { OwnResults } from './RecentResults';
 import { FoundResults, NewBadge, ResultsTab, ResultsRow, newResults, newWinner, readSeen } from './ResultsTab';
 import { RulesModal } from './RulesModal';
-import { SearchButton, SearchField } from './SearchField';
+import { PeopleSearch, usePeopleSearch } from './PeopleSearch';
+import { SearchButton } from './SearchField';
 import { StandingsTab } from './StandingsTab';
 import { RecordLeagueMatchModal } from '../features/league/RecordLeagueMatchModal';
 import { AdminTab } from './AdminTab';
@@ -23,7 +24,6 @@ import { InstallHint } from './InstallHint';
 import { NewLeague } from './NewLeague';
 import { hasDanced, newLeagueShownDay, rememberDance, rememberNewLeague } from './newLeagueDay';
 import { newLeagueTier, signUpPhase } from '../backend/monthStart';
-import { matchesName } from '../backend/memberSearch';
 import { MonthTab, monthName } from './MonthTab';
 import { NextMonthCard } from './MonthPreview';
 import { nextMonthPreview } from '../backend/nextMonthPreview';
@@ -206,8 +206,7 @@ export function MainScreen({ data }) {
   const { me, players, playersById, season, activeSeason, seasons, selectSeason, reload } = data;
   const [tab, setTab] = useState(() => tabFromUrl(window.location.search, me.role === 'admin') || 'matches');
   const notifications = useNotifications(me.id);
-  const [query, setQuery] = useState(null); // gesuchter Name im Tab „Ligen“; null: Suchfeld zu
-  const searching = Boolean(query?.trim());
+  const search = usePeopleSearch(season, playersById);
   const [view, setView] = useState('table'); // im Tab „Ligen“: 'table' oder 'results'
   const content = useRef(null);
   // Jeder Tab beginnt oben. Wer schon gescrollt hat, behält das Menü an derselben Stelle.
@@ -232,7 +231,9 @@ export function MainScreen({ data }) {
   // Offene Fenster nicht durch ein Update schliessen. Im Admin-Tab nie: Dort stehen
   // angefangene Änderungen und temporäre PINs, die nach dem Neuladen weg wären.
   useHoldUpdate(
-    Boolean(recording || asking || memberId || showProfile || showInfo || showSwitcher || searching || tab === 'admin'),
+    Boolean(
+      recording || asking || memberId || showProfile || showInfo || showSwitcher || search.isOpen || tab === 'admin',
+    ),
   );
 
   useEffect(() => {
@@ -399,7 +400,7 @@ export function MainScreen({ data }) {
                   // Nochmals auf denselben Tab tippen führt ganz nach oben, auch zum Profil
                   if (t.id === tab) window.scrollTo({ top: 0, behavior: 'smooth' });
                   setTab(t.id);
-                  setQuery(null);
+                  search.close();
                   setView('table');
                 }}
                 className={`min-h-11 flex-auto rounded-xl px-1 text-[13px] font-bold tracking-[-0.01em] whitespace-nowrap transition ${
@@ -440,7 +441,7 @@ export function MainScreen({ data }) {
             playersById={playersById}
             onOpen={() => {
               setTab('standings');
-              setQuery(null);
+              search.close();
               setView('results');
             }}
           />
@@ -513,13 +514,11 @@ export function MainScreen({ data }) {
         {tab === 'matches' && gamesFirst && nextMonthCard}
         {tab === 'standings' && view === 'table' && (!season || season.leagues.length > 0) && (
           <MonthTitle month={season ? monthName(season.month) : nextMonth} people={peopleText(season, players)}>
-            {season && <SearchButton open={query !== null} onClick={() => setQuery(query === null ? '' : null)} />}
+            {season && <SearchButton open={search.isOpen} onClick={search.toggle} />}
           </MonthTitle>
         )}
-        {tab === 'standings' && view === 'table' && season && query !== null && (
-          <SearchField autoFocus value={query} onChange={setQuery} label="Name suchen" placeholder="Name suchen" />
-        )}
-        {tab === 'standings' && view === 'table' && !searching && season && season.leagues.length > 0 && (
+        {tab === 'standings' && view === 'table' && season && search.isOpen && <PeopleSearch search={search} />}
+        {tab === 'standings' && view === 'table' && !search.isOpen && season && season.leagues.length > 0 && (
           <ResultsRow
             results={fresh}
             winner={winner}
@@ -527,7 +526,7 @@ export function MainScreen({ data }) {
             playersById={playersById}
             onOpen={() => {
               setView('results');
-              setQuery(null);
+              search.close();
             }}
           />
         )}
@@ -545,7 +544,8 @@ export function MainScreen({ data }) {
         {tab === 'standings' &&
           (season ? (
             season.leagues.length > 0 &&
-            view === 'table' && (
+            view === 'table' &&
+            (!search.isOpen || search.found) && (
               <>
                 <StandingsTab
                   key={season.id}
@@ -556,18 +556,17 @@ export function MainScreen({ data }) {
                   canRecord={(m) => describeMatch(m).canRecord}
                   onRecord={openRecord}
                   onSelectMember={setMemberId}
-                  query={query ?? ''}
+                  foundId={search.found?.id ?? null}
                 />
-                {searching &&
-                  season.leagues.some((l) => l.playerIds.some((id) => matchesName(playersById[id], query))) && (
-                    <FoundResults
-                      season={season}
-                      query={query}
-                      me={me}
-                      playersById={playersById}
-                      onSelectMember={setMemberId}
-                    />
-                  )}
+                {search.found && (
+                  <FoundResults
+                    season={season}
+                    found={search.found}
+                    me={me}
+                    playersById={playersById}
+                    onSelectMember={setMemberId}
+                  />
+                )}
               </>
             )
           ) : (

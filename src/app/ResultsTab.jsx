@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { groupWins } from '../backend/leagueWinner';
-import { matchesName, matchesOf } from '../backend/memberSearch';
 import { sttRank } from '../rules/placement';
 import { Level, ProgressBar, ResultRow, RowsBox, recentResults, timeAgo } from './RecentResults';
 import { useHoldUpdate } from './appUpdate';
 import { monthName } from './MonthTab';
 import { nameLink } from './nameLink';
-import { SearchButton, SearchField } from './SearchField';
+import { PeopleSearch, usePeopleSearch } from './PeopleSearch';
+import { SearchButton } from './SearchField';
 
 const FIRST = 8;
 const MORE = 10;
@@ -355,29 +355,23 @@ function ResultList({ title, results, season, me, playersById, onSelectMember, f
   );
 }
 
-/** Die Resultate der gesuchten Leute, das neuste zuerst. */
-export function FoundResults({ season, query, playersById, ...props }) {
-  const results = matchesOf(recentResults(season), playersById, query);
-  const isKnown = season.leagues.some((l) => l.playerIds.some((id) => matchesName(playersById[id], query)));
+/** Die Resultate der gesuchten Person, das neuste zuerst. */
+export function FoundResults({ season, found, ...props }) {
+  const results = recentResults(season).filter((m) => [m.player1Id, m.player2Id].includes(found.id));
   if (results.length === 0) {
     return (
       <RowsBox>
-        <p className="py-4 text-sm text-[#C9CDD3]">
-          {isKnown ? 'Noch kein Resultat in diesem Monat.' : 'Niemand mit diesem Namen in den Ligen von diesem Monat.'}
-        </p>
+        <p className="py-4 text-sm text-[#C9CDD3]">Noch kein Resultat in diesem Monat.</p>
       </RowsBox>
     );
   }
-  return (
-    <ResultList key={query} title="Resultate" results={results} season={season} playersById={playersById} {...props} />
-  );
+  return <ResultList key={found.id} title="Resultate" results={results} season={season} {...props} />;
 }
 
 /** Tab „Ligen“, Ansicht „Resultate“: Fortschritt, Höhepunkte und alle Resultate des Monats, das neuste zuerst. */
 export function ResultsTab({ season, me, playersById, onSelectMember, onSeen, onBack }) {
-  const [query, setQuery] = useState(null); // null: Suchfeld zu
-  const searching = Boolean(query?.trim());
-  useHoldUpdate(searching);
+  const search = usePeopleSearch(season, playersById);
+  useHoldUpdate(search.isOpen);
   const [allOpen, setAllOpen] = useState(false);
   const [seen] = useState(readSeen); // Stand beim Öffnen, damit „Neu“ stehen bleibt, solange man schaut
   const results = recentResults(season);
@@ -409,18 +403,16 @@ export function ResultsTab({ season, me, playersById, onSelectMember, onSeen, on
           </span>
           Resultate
         </button>
-        <SearchButton open={query !== null} onClick={() => setQuery(query === null ? '' : null)} />
+        <SearchButton open={search.isOpen} onClick={search.toggle} />
       </div>
-      {query !== null && (
-        <SearchField autoFocus value={query} onChange={setQuery} label="Name suchen" placeholder="Name suchen" />
-      )}
-      {searching && <FoundResults {...{ season, query, me, playersById, onSelectMember }} />}
-      {!searching && (
+      {search.isOpen && <PeopleSearch search={search} />}
+      {search.found && <FoundResults found={search.found} {...{ season, me, playersById, onSelectMember }} />}
+      {!search.isOpen && (
         <RowsBox>
           <ProgressBar season={season} />
         </RowsBox>
       )}
-      {!searching && (winner || top.length > 0) && (
+      {!search.isOpen && (winner || top.length > 0) && (
         <RowsBox>
           <BoxTitle>Highlights</BoxTitle>
           {winner && <WinnerHighlight winner={winner} playersById={playersById} onSelectMember={onSelectMember} />}
@@ -439,12 +431,12 @@ export function ResultsTab({ season, me, playersById, onSelectMember, onSeen, on
           )}
         </RowsBox>
       )}
-      {!searching && results.length === 0 && (
+      {!search.isOpen && results.length === 0 && (
         <RowsBox>
           <p className="py-4 text-sm text-[#C9CDD3]">Noch keine Resultate. Das erste erscheint hier.</p>
         </RowsBox>
       )}
-      {!searching && results.length > 0 && (
+      {!search.isOpen && results.length > 0 && (
         <ResultList title="Alle Resultate" {...{ results, season, me, playersById, onSelectMember, fresh }} />
       )}
     </div>

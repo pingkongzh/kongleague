@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matchesMember, matchesName, matchesOf } from './memberSearch';
+import { matchesMember, matchesName } from './memberSearch';
 
 const player = { nickname: 'Jérôme B.', phone: '+41790000012' };
 
@@ -34,15 +34,5 @@ describe('Suche im Tab „Ligen“', () => {
     expect(matchesName(player, '079 000')).toBe(false);
     expect(matchesName(player, ' ')).toBe(false);
     expect(matchesName(undefined, 'jero')).toBe(false);
-  });
-
-  it('findet die Partien einer Person, egal auf welcher Seite', () => {
-    const people = { a: { nickname: 'Mika' }, b: { nickname: 'Noa' }, c: { nickname: 'Jona' } };
-    const games = [
-      { id: 1, player1Id: 'a', player2Id: 'b' },
-      { id: 2, player1Id: 'b', player2Id: 'c' },
-      { id: 3, player1Id: 'c', player2Id: 'a' },
-    ];
-    expect(matchesOf(games, people, 'mika').map((m) => m.id)).toEqual([1, 3]);
   });
 });
