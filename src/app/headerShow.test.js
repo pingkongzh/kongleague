@@ -86,6 +86,11 @@ describe('Einzelne Animationen', () => {
     for (let i = 0; i < 14; i += 1) expect(month(i)).toMatchObject({ next: true, height: 1 });
   });
 
+  it('Countdown gilt erst ab null als gesehen, vorher unterbrochen läuft er nochmals', () => {
+    expect(SHOWS.countdown.seenAt).toBe(ZERO);
+    expect(SHOWS.countdown.seenAt).toBeLessThan(SHOWS.countdown.length);
+  });
+
   it('Anzeigetafel: am Schluss steht überall der neue Text', () => {
     const { month } = SHOWS.tafel.frame(SHOWS.tafel.length, g);
     for (let i = 0; i < 14; i += 1) expect(month(i)).toMatchObject({ next: true, height: 1 });
