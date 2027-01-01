@@ -39,7 +39,7 @@ describe('Eigene offene Spiele', () => {
     expect(html).not.toContain('>Jona<');
     expect(html.match(/>Resultat</g)).toHaveLength(2);
   });
-  it('Liga und Gruppengrösse unter dem Titel, ausser Kong zeigt sie schon', () => {
+  it('Liga und Gruppengrösse über dem Titel, ausser Kong zeigt sie schon', () => {
     expect(render({ showLeague: true })).toContain('>Liga 4 · 4er-Gruppe<');
     expect(render({ showLeague: false })).not.toContain('Liga 4');
   });
