@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { Check, ChevronDown } from 'lucide-react';
 import { monthName } from './MonthTab';
 import { MatchScore } from './MatchScore';
 import { nameLink } from './nameLink';
@@ -72,7 +72,14 @@ export function ResultRow({ match: m, playersById, onSelectMember, children }) {
   );
 }
 
-/** Eigene Partie aus eigener Sicht: nur das Gegenüber, „Gewonnen“ oder „Verloren“ und die eigenen Sätze zuerst. */
+/** Zählt schon, aber das Gegenüber hat noch nicht geantwortet; ein Forfait kann man bis dahin zurücknehmen. */
+const isPending = (match, now = new Date()) =>
+  !['disputed', 'decided'].includes(match.status) && !match.confirmedAt && now < new Date(match.correctionUntil ?? 0);
+
+/**
+ * Eigene Partie aus eigener Sicht: nur das Gegenüber und die eigenen Sätze zuerst, darunter „Wartet auf Bestätigung“
+ * und danach „Gewonnen“ oder „Verloren“.
+ */
 function OwnRow({ match: m, me, playersById, onSelectMember, children }) {
   const isFirst = m.player1Id === me.id;
   const [mine, theirs] = isFirst ? [m.score1, m.score2] : [m.score2, m.score1];
@@ -84,7 +91,9 @@ function OwnRow({ match: m, me, playersById, onSelectMember, children }) {
           <Name player={playersById[isFirst ? m.player2Id : m.player1Id]} onSelect={onSelectMember} />
         </div>
         <div className="pb-4 text-xs leading-5 text-[#8E95A2]">
-          {[won ? 'Gewonnen' : 'Verloren', !m.forfeitBy && timeAgo(m.enteredAt)].filter(Boolean).join(' · ')}
+          {isPending(m) && !m.forfeitBy
+            ? 'Wartet auf Bestätigung'
+            : [won ? 'Gewonnen' : 'Verloren', !m.forfeitBy && timeAgo(m.enteredAt)].filter(Boolean).join(' · ')}
         </div>
       </div>
       {children}
@@ -116,13 +125,11 @@ function RowButton({ onClick, children }) {
 }
 
 /**
- * Hier kann man noch etwas tun oder wartet auf einen Entscheid: solche Partien bleiben immer sichtbar. Ein Forfait
- * auch beim Gegenüber, solange man es zurücknehmen kann, sonst bliebe es unbemerkt.
+ * Hier kann man noch etwas tun oder wartet auf eine Antwort oder einen Entscheid: solche Partien bleiben immer
+ * sichtbar. Ein Forfait auch beim Gegenüber, sonst bliebe es unbemerkt.
  */
 const needsAttention = (match, state) =>
-  match.status === 'disputed' ||
-  (state.canRecord && state.recordLabel === 'Ändern') ||
-  Boolean(match.forfeitBy && new Date() < new Date(match.correctionUntil));
+  match.status === 'disputed' || (state.canRecord && state.recordLabel === 'Ändern') || isPending(match);
 
 /**
  * Eigene Partien mit Resultat, in einer Box unter den offenen (OpenGames). Die abgeschlossenen sind hinter einer Zeile
@@ -169,8 +176,9 @@ export function OwnResults({ season, me, playersById, describeMatch, onRecord, o
           onClick={() => setToggled(!shown)}
           className="flex h-14 w-full items-center justify-between text-left text-[15px] text-[#C9CDD3]"
         >
-          <span>
-            {rest.length} {fresh.length > 0 && (rest.length === 1 ? 'weiteres ' : 'weitere ')}gespielt
+          <span className="flex items-center gap-2">
+            <Check aria-hidden="true" className="h-[18px] w-[18px] shrink-0 text-[#DE754B]" strokeWidth={3} />
+            {rest.length} {fresh.length > 0 && (rest.length === 1 ? 'weiteres ' : 'weitere ')}abgeschlossen
           </span>
           <ChevronDown
             aria-hidden="true"
