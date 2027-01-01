@@ -65,15 +65,15 @@ describe('Zeile zu den Resultaten', () => {
   });
   it('ohne Höhepunkt das neuste, wer gewonnen hat zuerst', () =>
     expect(row([match('x', '14', ['a', 'b'], 1, 3), match('y', '13', ['a', 'b'])])).toBe(
-      'Resultate 2 neu Noa D2 schlägt Mika D1→',
+      'Resultate 2 neu Noa D2 schlägt Mika D1 und 1 weiteres→',
     ));
   it('mit einem Highlight nur dieses, auch wenn es nicht das letzte Resultat ist', () =>
     expect(row([match('x', '14', ['a', 'b'], 1, 3), match('y', '13', ['a', 'b'], 3, 2)])).toBe(
-      'Resultate 2 neu Highlight Mika D1 schlägt Noa D2 3:2→',
+      'Resultate 2 neu Highlight Mika D1 schlägt Noa D2 3:2 und 1 weiteres→',
     ));
   it('eine Überraschung geht vor einem Krimi', () =>
     expect(row([match('x', '14', ['a', 'b'], 3, 2), match('y', '13', ['c', 'a'], 0, 3)])).toBe(
-      'Resultate 2 neu Highlight Mika D1 schlägt Jona C9 3:0→',
+      'Resultate 2 neu Highlight Mika D1 schlägt Jona C9 3:0 und 1 weiteres→',
     ));
   it('Forfait: niemand „schlägt“ jemanden', () =>
     expect(row([{ ...match('x', '14', ['a', 'b'], 0, 3), forfeitBy: 'a' }])).toBe(
@@ -137,7 +137,7 @@ describe('Höhepunkte', () => {
         season: season(games, trio),
         playersById: players,
       });
-      expect(text(renderToStaticMarkup(row))).toBe('Resultate 3 neu Highlight Jona C9 gewinnt Liga 3→');
+      expect(text(renderToStaticMarkup(row))).toBe('Resultate 3 neu Highlight Jona C9 gewinnt Liga 3 und 2 weitere→');
     });
     it('wer ungeschlagen ist, erscheint nicht zweimal', () => {
       const s = season([match('eins', '12', ['a', 'b'], 3, 1), match('zwei', '14', ['a', 'c'])], trio);
@@ -230,7 +230,7 @@ describe('Sieg in Liga 1 im Vormonat', () => {
       'Resultate 1 neu Highlight Jona C9 gewinnt Liga 1 im Januar→',
     );
     expect(text(ResultsRow, { results: [match('x', '14', ['a', 'b'], 1, 3)], winner })).toBe(
-      'Resultate 1 neu Highlight Jona C9 gewinnt Liga 1 im Januar→',
+      'Resultate 1 neu Highlight Jona C9 gewinnt Liga 1 im Januar und 1 neues Resultat→',
     );
   });
   it('zuoberst in der Liste, auch vor dem ersten Resultat', () =>

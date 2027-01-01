@@ -120,7 +120,7 @@ const data = {
   reload() {},
 };
 // Beim ersten Öffnen ein paar neue Resultate statt aller
-if (!localStorage.getItem('kongleague_results_seen_v1')) localStorage.setItem('kongleague_results_seen_v1', ago(14));
+if (!localStorage.getItem('kongleague_results_seen_v1')) localStorage.setItem('kongleague_results_seen_v1', ago(53));
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <>
@@ -131,6 +131,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         className="underline"
         onClick={() => {
           localStorage.removeItem('kongleague_neue_liga');
+          localStorage.removeItem('kongleague_results_seen_v1');
           location.hash = 'kong';
           location.reload();
         }}

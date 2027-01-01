@@ -246,7 +246,7 @@ export function NewBadge({ count, active = false }) {
 
 const MORE_BUTTON = 'w-full py-2.5 text-xs font-extrabold text-[#DE754B]';
 
-const SHORT = 'block min-w-0 truncate text-[13px] font-normal text-[#9CA3AF]';
+const SHORT = 'text-[13px] font-normal text-[#9CA3AF]';
 
 /** levelIfRoom: Auf sehr schmalen Handys ohne Klassierung, damit der ganze Satz Platz hat. */
 function ShortName({ player, levelIfRoom = false }) {
@@ -286,7 +286,10 @@ function ShortHighlight({ kind, match: m, groupWinner, season, playersById }) {
       {isPerfect(kind) && <>gewinnt {allGames(m, season)}</>}
       {!groupWinner && !isPerfect(kind) && (
         <>
-          schlägt {person(loser)} {Math.max(m.score1, m.score2)}:{Math.min(m.score1, m.score2)}
+          schlägt{' '}
+          <span className="whitespace-nowrap">
+            {person(loser)} {Math.max(m.score1, m.score2)}:{Math.min(m.score1, m.score2)}
+          </span>
         </>
       )}
     </span>
@@ -302,12 +305,20 @@ function ShortWinner({ winner, playersById }) {
   );
 }
 
+/** „und 12 weitere“: was neben dem gezeigten Resultat neu ist. Der Sieg im Vormonat ist selbst kein neues Resultat. */
+function moreText(results, winner) {
+  const n = winner ? results.length : results.length - 1;
+  if (n < 1) return null;
+  if (winner) return n === 1 ? 'und 1 neues Resultat' : `und ${n} neue Resultate`;
+  return n === 1 ? 'und 1 weiteres' : `und ${n} weitere`;
+}
+
 /** Zahl am Tab und in der Zeile: Der Sieg in Liga 1 im Vormonat zählt als eine Neuigkeit, solange sonst nichts neu ist. */
 export const newsCount = (results, winner) => results.length || (winner ? 1 : 0);
 
 /**
  * Zeile zu den Resultaten, in „Meine Spiele“ und „Ligen“ gleich: „Resultate“ mit der Anzahl neuer, darunter ein Satz,
- * das wichtigste neue Highlight, sonst das letzte neue Resultat. Ohne Neues steht dort, wie viel schon gespielt ist.
+ * das wichtigste neue Highlight, sonst das letzte neue Resultat, und wie viele es noch gibt. Ohne Neues steht dort, wie viel schon gespielt ist.
  * winner: Sieg in Liga 1 im Vormonat, solange neu; er geht den anderen Highlights vor.
  */
 export function ResultsRow({ results, winner = null, season, playersById, onOpen }) {
@@ -315,6 +326,7 @@ export function ResultsRow({ results, winner = null, season, playersById, onOpen
   const [top] = firstOfEachKind(allHighlights(results, playersById, season));
   const { played, total } = monthProgress(season);
   const count = newsCount(results, winner);
+  const more = moreText(results, winner);
   return (
     <button
       type="button"
@@ -331,8 +343,9 @@ export function ResultsRow({ results, winner = null, season, playersById, onOpen
             </>
           )}
         </span>{' '}
-        <span className="flex items-baseline gap-1.5">
-          {(winner || top) && <span className="shrink-0 text-[13px] text-[#DE754B]">Highlight </span>}
+        {/* Bricht um statt zu kürzen, damit nichts fehlt */}
+        <span className="block text-[13px] leading-[19px]">
+          {(winner || top) && <span className="mr-0.5 text-[13px] text-[#DE754B]">Highlight </span>}
           {winner && <ShortWinner winner={winner} playersById={playersById} />}
           {!winner && top && <ShortHighlight {...top} season={season} playersById={playersById} />}
           {!winner && !top && last && <ShortResult match={last} playersById={playersById} />}
@@ -340,6 +353,12 @@ export function ResultsRow({ results, winner = null, season, playersById, onOpen
             <span className={SHORT}>
               {played > 0 ? `${played} von ${total} Spielen gespielt` : 'Noch kein Spiel gespielt'}
             </span>
+          )}
+          {more && (
+            <>
+              {' '}
+              <span className={`${SHORT} font-semibold whitespace-nowrap text-[#F3F4F6]`}>{more}</span>
+            </>
           )}
         </span>
       </span>
