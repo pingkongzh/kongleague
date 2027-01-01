@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { WhatsAppIcon } from '../components/WhatsApp';
 import { buildWhatsAppLink, getContextWhatsAppMessage } from '../lib/whatsapp';
@@ -11,6 +12,7 @@ import { shortLevel } from './shortLevel';
  * (note) wie viele davon Pflicht sind, am Ende die Bilanz ohne Forfaits, die eigens stehen. canPlay: es sind noch
  * Resultate möglich. missing: fehlende Pflichtspiele, null = nichts dazu schreiben. Nach eigenen Forfaits können es
  * mehr sein, als noch Spiele offen sind.
+ * must: so viele Balken von links gehören zur Pflicht, 0 = nicht zeigen.
  */
 export function gamesTitle({ season, meId, canPlay, missing = null }) {
   const mine = season.matches.filter((m) => m.player1Id === meId || m.player2Id === meId);
@@ -26,21 +28,24 @@ export function gamesTitle({ season, meId, canPlay, missing = null }) {
   else if (canPlay && played.length === 0) title = total === 1 ? 'Dein Spiel' : `Deine ${total} Spiele`;
   else if (canPlay) title = `Noch ${open} ${open === 1 ? 'Spiel' : 'Spiele'}`;
   let note = '';
+  let must = 0;
   if (missing > open) note = 'Pflichtspiele nicht mehr möglich';
   else if (open === 0) {
     note = `${wins} ${wins === 1 ? 'Sieg' : 'Siege'}, ${losses} ${losses === 1 ? 'Niederlage' : 'Niederlagen'}`;
     if (forfeits > 0) note += `, ${forfeits} ${forfeits === 1 ? 'Forfait' : 'Forfaits'}`;
   } else if (canPlay && missing !== null) {
     note = missing > 0 ? `${missing} davon Pflicht` : 'Pflichtspiele geschafft';
+    must = played.length + missing;
   }
-  return { title, note, played: played.length, total };
+  return { title, note, must, played: played.length, total };
 }
 
 /**
  * Titel und ein Balken pro Spiel, der sich orange füllt. Die Liga steht klein über dem Titel, im Stil der Kong-Box.
+ * Die Pflicht ist eine Anzahl, keine bestimmten Partien: Ihre Balken haben einen orangen Rand und „Pflicht“ darunter.
  */
 function GamesHeader({ season, me, canPlay, missing, showLeague }) {
-  const { title, note, played, total } = gamesTitle({ season, meId: me.id, canPlay, missing });
+  const { title, note, must, played, total } = gamesTitle({ season, meId: me.id, canPlay, missing });
   const league = showLeague && season.leagues.find((l) => l.playerIds.includes(me.id));
   return (
     <div className="px-0.5 pt-1.5">
@@ -50,11 +55,25 @@ function GamesHeader({ season, me, canPlay, missing, showLeague }) {
         </p>
       )}
       <h2 className="text-[26px] leading-8 font-black text-[#F4ECC2]">{title}</h2>
-      {note && <p className="mt-1 text-[15px] text-[#8E95A2]">{note}</p>}
-      <div aria-hidden="true" className="mt-3.5 flex gap-1.5">
-        {Array.from({ length: total }, (_, i) => (
-          <span key={i} className={`h-2 flex-1 rounded-full ${i < played ? 'bg-[#DE754B]' : 'bg-[#2B2F37]'}`} />
-        ))}
+      {note && <p className={must > 0 ? 'sr-only' : 'mt-1 text-[15px] text-[#8E95A2]'}>{note}</p>}
+      <div
+        aria-hidden="true"
+        className="mt-4 grid gap-x-1.5 gap-y-2"
+        style={{ gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))` }}
+      >
+        {Array.from({ length: total }, (_, i) => {
+          const empty = i < must ? 'border-2 border-[#DE754B]' : 'bg-[#2B2F37]';
+          return <span key={i} className={`h-3 rounded-full ${i < played ? 'bg-[#DE754B]' : empty}`} />;
+        })}
+        {must > 0 && (
+          <span
+            className={`flex items-center justify-center gap-1 text-[13px] leading-4 font-bold ${must > played ? 'text-[#DE754B]' : 'text-[#C9CDD3]'}`}
+            style={{ gridColumn: `1 / ${must + 1}` }}
+          >
+            Pflicht
+            {must <= played && <Check className="h-3.5 w-3.5 text-[#DE754B]" strokeWidth={3.5} />}
+          </span>
+        )}
       </div>
     </div>
   );
@@ -66,7 +85,7 @@ function GamesHeader({ season, me, canPlay, missing, showLeague }) {
  * Monat und Frist stehen nicht hier: der Monat ist im Kopf der App und die Frist ab dem 20. in der Box darüber.
  * children: darunter die gespielten in einer Box, ältere eingeklappt (OwnResults).
  * Auf schmalen Handys ist alles etwas enger, damit kurze Namen nicht mitten im Wort umbrechen.
- * showRequired: Pflichtspiele unter dem Titel nennen.
+ * showRequired: Pflichtspiele in den Balken zeigen.
  * showLeague: die eigene Liga über dem Titel, false solange Kong sie zeigt.
  * canArrange: false, sobald keine Resultate mehr möglich sind, dann ohne WhatsApp.
  */
