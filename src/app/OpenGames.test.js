@@ -63,6 +63,7 @@ describe('Titel über den eigenen Spielen', () => {
     expect(title([...open, match('3', 'd', 'a', 3, 1), match('4', 'b', 'c')])).toEqual({
       title: 'Noch 2 Spiele',
       note: '',
+      must: 0,
       played: 1,
       total: 3,
     }));
@@ -92,6 +93,15 @@ describe('Titel über den eigenen Spielen', () => {
     expect(note(2)).toBe('Pflichtspiele geschafft');
     expect(note(3)).toBe('3 Siege, 0 Niederlagen');
     expect(note(1, false)).toBe('');
+  });
+  it('Pflicht-Balken: gespielte und noch fehlende, nicht ohne Angabe und nicht am Ende', () => {
+    const must = (played, missing, canPlay = true) => {
+      const matches = ['b', 'c', 'd'].map((p, i) => (i < played ? match(p, 'a', p, 3, 0) : match(p, 'a', p)));
+      return gamesTitle({ season: { matches }, meId: 'a', canPlay, missing }).must;
+    };
+    expect([must(0, 2), must(1, 1), must(2, 0)]).toEqual([2, 2, 2]);
+    expect(must(1, 2)).toBe(3); // eines davon ein eigenes Forfait, das nicht zählt
+    expect([must(1, null), must(3, 0), must(1, 3), must(1, 1, false)]).toEqual([0, 0, 0, 0]);
   });
   it('nach eigenen Forfaits: Pflichtspiele nicht mehr möglich, die Bilanz zählt Forfaits separat', () => {
     const forfeit = (p) => ({ ...match(p, 'a', p, 0, 3), forfeitBy: 'a' });
