@@ -406,8 +406,8 @@ function useLevelFilter(results, season, me, playersById) {
 }
 
 /** Tab „Ligen“, Ansicht „Resultate“: Fortschritt, Höhepunkte und alle Resultate des Monats, das neuste zuerst. */
-export function ResultsTab({ season, me, playersById, onSelectMember, onSeen, onBack }) {
-  const search = usePeopleSearch(season, playersById);
+export function ResultsTab({ season, me, playersById, joining, nextMonth, onSelectMember, onSeen, onBack }) {
+  const search = usePeopleSearch(season, playersById, joining);
   useHoldUpdate(search.isOpen);
   const [allOpen, setAllOpen] = useState(false);
   const [seen] = useState(readSeen); // Stand beim Öffnen, damit „Neu“ stehen bleibt, solange man schaut
@@ -444,8 +444,10 @@ export function ResultsTab({ season, me, playersById, onSelectMember, onSeen, on
         </button>
         <SearchButton open={search.isOpen} onClick={search.toggle} />
       </div>
-      {search.isOpen && <PeopleSearch search={search} me={me} />}
-      {search.found && <FoundResults found={search.found} {...{ season, me, playersById, onSelectMember }} />}
+      {search.isOpen && <PeopleSearch {...{ search, me, nextMonth, onSelectMember }} />}
+      {search.foundInLeague && (
+        <FoundResults found={search.foundInLeague} {...{ season, me, playersById, onSelectMember }} />
+      )}
       {!search.isOpen && (
         <RowsBox>
           <ProgressBar season={season} />

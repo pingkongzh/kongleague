@@ -19,6 +19,7 @@ import {
   readSeen,
 } from './ResultsTab';
 import { RulesModal } from './RulesModal';
+import { joiningNextMonth } from '../backend/peopleOrder';
 import { PeopleSearch, usePeopleSearch } from './PeopleSearch';
 import { SearchButton } from './SearchField';
 import { StandingsTab } from './StandingsTab';
@@ -215,7 +216,8 @@ export function MainScreen({ data }) {
   const { me, players, playersById, season, activeSeason, seasons, selectSeason, reload } = data;
   const [tab, setTab] = useState(() => tabFromUrl(window.location.search, me.role === 'admin') || 'matches');
   const notifications = useNotifications(me.id);
-  const search = usePeopleSearch(season, playersById);
+  const joining = season && season.id === activeSeason?.id ? joiningNextMonth(season, players) : [];
+  const search = usePeopleSearch(season, playersById, joining);
   const [view, setView] = useState('table'); // im Tab „Ligen“: 'table' oder 'results'
   const content = useRef(null);
   // Jeder Tab beginnt oben. Wer schon gescrollt hat, behält das Menü an derselben Stelle.
@@ -528,7 +530,9 @@ export function MainScreen({ data }) {
             {season && <SearchButton open={search.isOpen} onClick={search.toggle} />}
           </MonthTitle>
         )}
-        {tab === 'standings' && view === 'table' && season && search.isOpen && <PeopleSearch search={search} me={me} />}
+        {tab === 'standings' && view === 'table' && season && search.isOpen && (
+          <PeopleSearch {...{ search, me, nextMonth }} onSelectMember={setMemberId} />
+        )}
         {tab === 'standings' && view === 'table' && !search.isOpen && season && season.leagues.length > 0 && (
           <ResultsRow
             results={fresh}
@@ -546,6 +550,8 @@ export function MainScreen({ data }) {
             season={season}
             me={me}
             playersById={playersById}
+            joining={joining}
+            nextMonth={nextMonth}
             onSelectMember={setMemberId}
             onSeen={setSeen}
             onBack={() => setView('table')}
@@ -556,7 +562,7 @@ export function MainScreen({ data }) {
           (season ? (
             season.leagues.length > 0 &&
             view === 'table' &&
-            (!search.isOpen || search.found) && (
+            (!search.isOpen || search.foundInLeague) && (
               <>
                 <StandingsTab
                   key={season.id}
@@ -570,10 +576,10 @@ export function MainScreen({ data }) {
                   foundId={search.found?.id ?? null}
                   people={peopleText(season, players)}
                 />
-                {search.found && (
+                {search.foundInLeague && (
                   <FoundResults
                     season={season}
-                    found={search.found}
+                    found={search.foundInLeague}
                     me={me}
                     playersById={playersById}
                     onSelectMember={setMemberId}

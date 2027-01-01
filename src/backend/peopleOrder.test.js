@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitsLevel, levelFilters, myGroup, sortByCloseness } from './peopleOrder';
+import { fitsLevel, joiningNextMonth, levelFilters, myGroup, sortByCloseness } from './peopleOrder';
 
 const person = (nickname, sttClass, avatarUrl = null) => ({ id: nickname, nickname, sttClass, avatarUrl });
 const people = [
@@ -48,4 +48,16 @@ describe('gemischte Gruppe', () => {
   it('„Mein Niveau“ gibt es auch, wenn nur die Gruppe passt', () =>
     expect(levelFilters([people[4]], me, group).map((f) => f.label)).toEqual(['Mein Niveau', 'Alle', 'D']));
   it('ohne Liga ist die Gruppe leer', () => expect(myGroup(season, { id: 'neu' }).size).toBe(0));
+});
+
+it('nächsten Monat dabei: angemeldet und in keiner Liga, ohne Pausierte und Gesperrte', () => {
+  const season = { leagues: [{ playerIds: ['a', 'b'] }] };
+  const players = [
+    { id: 'a', status: 'active' },
+    { id: 'b', status: 'paused' },
+    { id: 'neu', status: 'active' },
+    { id: 'pause', status: 'paused' },
+    { id: 'gesperrt', status: 'blocked' },
+  ];
+  expect(joiningNextMonth(season, players).map((p) => p.id)).toEqual(['neu']);
 });
