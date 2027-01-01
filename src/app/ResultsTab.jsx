@@ -215,21 +215,32 @@ export function NewDot({ className = '', label = 'neue Resultate' }) {
   );
 }
 
+/** Anzahl neuer Resultate in einem Kreis, am Tab und in der Zeile gleich. */
+function NewCount({ count, className = '', color = 'bg-[#DE754B]' }) {
+  return (
+    <span
+      className={`caps-pill min-w-4 rounded-full px-1 text-center text-[10px] font-black tracking-normal text-[#060708] [--pill-h:16px] ${color} ${className}`}
+    >
+      {count}
+    </span>
+  );
+}
+
 /**
- * Anzahl neuer Resultate im Menü, hochgestellt in einem Kreis an der Ecke von „Ligen“, wie bei Apps auf dem Handy. Kein
- * Punkt: Der sähe aus wie der pulsierende Ball in der Kopfzeile. active: creme auf dem orangen Tab.
+ * Anzahl neuer Resultate im Menü, hochgestellt an der Ecke von „Ligen“, wie bei Apps auf dem Handy. Kein Punkt: Der sähe
+ * aus wie der pulsierende Ball in der Kopfzeile. active: creme auf dem orangen Tab.
  */
 export function NewBadge({ count, active = false }) {
   return (
-    <span
-      className={`caps-pill -my-1 ml-0.5 min-w-4 -translate-y-1.75 rounded-full px-1 text-center text-[10px] font-black tracking-normal text-[#060708] [--pill-beside:13px] [--pill-h:16px] ${
-        active ? 'bg-[#F4ECC2]' : 'bg-[#DE754B]'
-      }`}
-    >
+    <>
       <span className="sr-only">, </span>
-      {count}
+      <NewCount
+        count={count}
+        className="-my-1 ml-0.5 -translate-y-1.75 [--pill-beside:13px]"
+        color={active ? 'bg-[#F4ECC2]' : undefined}
+      />
       <span className="sr-only"> neu bei den Resultaten</span>
-    </span>
+    </>
   );
 }
 
@@ -249,14 +260,6 @@ function ShortName({ player, levelIfRoom = false }) {
         </span>
       )}
     </>
-  );
-}
-
-function Badge({ children }) {
-  return (
-    <span className="caps-pill shrink-0 rounded-full bg-[#8E95A2]/20 px-2.5 text-[11px] tracking-wide text-[#F4ECC2] uppercase [--pill-beside:13px] [--pill-h:22px]">
-      {children}
-    </span>
   );
 }
 
@@ -299,6 +302,9 @@ function ShortWinner({ winner, playersById }) {
   );
 }
 
+/** Zahl am Tab und in der Zeile: Der Sieg in Liga 1 im Vormonat zählt als eine Neuigkeit, solange sonst nichts neu ist. */
+export const newsCount = (results, winner) => results.length || (winner ? 1 : 0);
+
 /**
  * Zeile zu den Resultaten, in „Meine Spiele“ und „Ligen“ gleich: „Resultate“ mit der Anzahl neuer, darunter ein Satz,
  * das wichtigste neue Highlight, sonst das letzte neue Resultat. Ohne Neues steht dort, wie viel schon gespielt ist.
@@ -308,6 +314,7 @@ export function ResultsRow({ results, winner = null, season, playersById, onOpen
   const [last] = results;
   const [top] = firstOfEachKind(allHighlights(results, playersById, season));
   const { played, total } = monthProgress(season);
+  const count = newsCount(results, winner);
   return (
     <button
       type="button"
@@ -316,7 +323,13 @@ export function ResultsRow({ results, winner = null, season, playersById, onOpen
     >
       <span className="min-w-0 flex-1">
         <span className="mb-0.5 flex items-baseline gap-2 text-base leading-6">
-          Resultate {last && <Badge>{results.length} neu</Badge>}
+          Resultate{' '}
+          {count > 0 && (
+            <>
+              <NewCount count={count} className="[--pill-beside:16px]" />
+              <span className="sr-only"> neu</span>
+            </>
+          )}
         </span>{' '}
         <span className="flex items-baseline gap-1.5">
           {(winner || top) && <span className="shrink-0 text-[13px] text-[#DE754B]">Highlight </span>}

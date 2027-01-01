@@ -8,7 +8,16 @@ import { PlayerAvatar } from '../components/PlayerAvatar';
 import { PlayerCard } from './PlayerCard';
 import { OpenGames } from './OpenGames';
 import { OwnResults } from './RecentResults';
-import { FoundResults, NewBadge, ResultsTab, ResultsRow, newResults, newWinner, readSeen } from './ResultsTab';
+import {
+  FoundResults,
+  NewBadge,
+  ResultsTab,
+  ResultsRow,
+  newResults,
+  newWinner,
+  newsCount,
+  readSeen,
+} from './ResultsTab';
 import { RulesModal } from './RulesModal';
 import { PeopleSearch, usePeopleSearch } from './PeopleSearch';
 import { SearchButton } from './SearchField';
@@ -420,7 +429,7 @@ export function MainScreen({ data }) {
                     <span className="sr-only"> Leute</span>
                   </span>
                 )}
-                {t.id === 'standings' && hasNews && <NewBadge count={fresh.length || 1} active={tab === t.id} />}
+                {t.id === 'standings' && hasNews && <NewBadge count={newsCount(fresh, winner)} active={tab === t.id} />}
               </button>
             ))}
           </div>

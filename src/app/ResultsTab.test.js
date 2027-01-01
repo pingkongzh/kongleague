@@ -226,7 +226,9 @@ describe('Sieg in Liga 1 im Vormonat', () => {
     expect(newWinner(null, null)).toBeNull();
   });
   it('Zeile ohne und mit neuen Resultaten', () => {
-    expect(text(ResultsRow, { results: [], winner })).toBe('Resultate  Highlight Jona C9 gewinnt Liga 1 im Januar→');
+    expect(text(ResultsRow, { results: [], winner })).toBe(
+      'Resultate 1 neu Highlight Jona C9 gewinnt Liga 1 im Januar→',
+    );
     expect(text(ResultsRow, { results: [match('x', '14', ['a', 'b'], 1, 3)], winner })).toBe(
       'Resultate 1 neu Highlight Jona C9 gewinnt Liga 1 im Januar→',
     );
