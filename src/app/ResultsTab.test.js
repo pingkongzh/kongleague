@@ -189,6 +189,26 @@ describe('Höhepunkte', () => {
   });
 });
 
+describe('Filter nach Niveau', () => {
+  const games = [match('x', '14', ['a', 'b']), match('y', '13', ['c', 'a'], 3, 2), match('z', '12', ['c', 'x'], 3, 2)];
+  it('„Alle“ zuerst und gewählt, dann mein Niveau und die nächsten, nur mit Resultaten', () => {
+    const html = render([...games, ...open]);
+    const filter = html.match(/aria-label="Niveau".*?<\/div>/)[0];
+    expect(filter.replace(/<[^>]*>/g, ' ').match(/Alle|Mein Niveau|A\/B|C|D|Hobby/g)).toEqual([
+      'Alle',
+      'Mein Niveau',
+      'C',
+    ]);
+    expect(filter).toMatch(/aria-pressed="true"[^>]*>Alle</);
+  });
+  it('fehlt, wenn alle gleich stark sind', () =>
+    expect(render([games[0], ...open])).not.toContain('aria-label="Niveau"'));
+  it('grenzt auch die Highlights ein', () => {
+    const keep = (m) => m.player2Id === 'a';
+    expect(highlights(season([...games, ...open]), players, { now, keep }).map((h) => h.match.id)).toEqual(['y']);
+  });
+});
+
 describe('Sieg in Liga 1 im Vormonat', () => {
   const createdAt = new Date('2027-02-01T00:00:00+01:00');
   const winner = { playerId: 'c', month: '2027-01-01' };

@@ -3,6 +3,7 @@ import { levelBand } from '../backend/nextMonthPreview';
 import { matchesName } from '../backend/memberSearch';
 import { levelFilters, sortByCloseness } from '../backend/peopleOrder';
 import { PlayerAvatar } from '../components/PlayerAvatar';
+import { LevelFilter } from './LevelFilter';
 import { SearchField } from './SearchField';
 import { shortLevel } from './shortLevel';
 
@@ -48,23 +49,7 @@ export function PeoplePicker({ people, me, onPick, withLevels = false }) {
   );
   return (
     <div className="rounded-3xl border border-[#24272D] bg-[#181A1E] px-3 pt-3.5 pb-4">
-      {filters.length > 0 && (
-        <div role="group" aria-label="Niveau" className="mb-4 flex gap-1.5 max-[359px]:gap-1">
-          {filters.map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              aria-pressed={level === f.id}
-              onClick={() => setChosen(f.id)}
-              className={`h-10 flex-auto rounded-full px-2 text-[13px] font-bold whitespace-nowrap max-[359px]:px-1.5 max-[359px]:text-xs ${
-                level === f.id ? 'bg-[#F4ECC2] text-[#060708]' : 'bg-[#252830] text-[#C9CDD3]'
-              }`}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
-      )}
+      {filters.length > 0 && <LevelFilter filters={filters} level={level} onChange={setChosen} className="mb-4" />}
       <div className="grid grid-cols-4 gap-x-2 gap-y-3.5">
         {shown.map((p) => (
           <button key={p.id} type="button" onClick={() => onPick(p)} className="flex min-w-0 flex-col items-center">

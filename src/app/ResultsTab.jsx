@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
 import { groupWins } from '../backend/leagueWinner';
+import { levelBand } from '../backend/nextMonthPreview';
+import { levelFilters } from '../backend/peopleOrder';
 import { sttRank } from '../rules/placement';
 import { Level, ProgressBar, ResultRow, RowsBox, monthProgress, recentResults, timeAgo } from './RecentResults';
 import { useHoldUpdate } from './appUpdate';
 import { monthName } from './MonthTab';
 import { nameLink } from './nameLink';
 import { PeopleSearch, usePeopleSearch } from './PeopleSearch';
+import { LevelFilter } from './LevelFilter';
 import { SearchButton } from './SearchField';
 
 const FIRST = 8;
@@ -105,9 +108,13 @@ function allHighlights(results, playersById, season) {
 /** Von jeder Art das erste, die wichtigste Art zuerst. */
 const firstOfEachKind = (list) => KINDS.map((kind) => list.find((h) => h.kind === kind)).filter(Boolean);
 
-/** Die Highlights der letzten sieben Tage: zuerst `top` verschiedene Arten, die wichtigste zuerst, dann die neusten. */
-export function highlights(season, playersById, { top = TOP_HIGHLIGHTS, max = MAX_HIGHLIGHTS, now = new Date() } = {}) {
-  const week = recentResults(season).filter((m) => now - new Date(m.enteredAt) < WEEK);
+/** Die Highlights der letzten sieben Tage: zuerst `top` verschiedene Arten, die wichtigste zuerst, dann die neusten. keep: nur diese Partien. */
+export function highlights(
+  season,
+  playersById,
+  { top = TOP_HIGHLIGHTS, max = MAX_HIGHLIGHTS, now = new Date(), keep = () => true } = {},
+) {
+  const week = recentResults(season).filter((m) => now - new Date(m.enteredAt) < WEEK && keep(m));
   const all = allHighlights(week, playersById, season);
   const first = firstOfEachKind(all).slice(0, top);
   return [...first, ...all.filter((h) => !first.includes(h))].slice(0, max);
@@ -371,6 +378,20 @@ export function FoundResults({ season, found, ...props }) {
   return <ResultList key={found.id} title="Resultate" results={results} season={season} {...props} />;
 }
 
+/**
+ * Filter nach Niveau wie in der Suche, aber „Alle“ zuerst und schon gewählt: So sieht man beim Öffnen alles Neue. Zur
+ * Wahl stehen nur Niveaus mit Resultaten.
+ */
+function useLevelFilter(results, me, playersById) {
+  const [chosen, setChosen] = useState('all');
+  const people = results.flatMap((m) => [playersById[m.player1Id], playersById[m.player2Id]]).filter(Boolean);
+  const found = levelFilters(people, me);
+  const filters = [...found.filter((f) => f.id === 'all'), ...found.filter((f) => f.id !== 'all')];
+  const level = filters.some((f) => f.id === chosen) ? chosen : 'all';
+  const fits = (id) => level === 'all' || (playersById[id] && levelBand(playersById[id].sttClass) === level);
+  return { filters, level, setLevel: setChosen, fits, keep: (m) => fits(m.player1Id) || fits(m.player2Id) };
+}
+
 /** Tab „Ligen“, Ansicht „Resultate“: Fortschritt, Höhepunkte und alle Resultate des Monats, das neuste zuerst. */
 export function ResultsTab({ season, me, playersById, onSelectMember, onSeen, onBack }) {
   const search = usePeopleSearch(season, playersById);
@@ -378,9 +399,11 @@ export function ResultsTab({ season, me, playersById, onSelectMember, onSeen, on
   const [allOpen, setAllOpen] = useState(false);
   const [seen] = useState(readSeen); // Stand beim Öffnen, damit „Neu“ stehen bleibt, solange man schaut
   const results = recentResults(season);
-  const winner = season.lastWinner;
+  const { filters, level, setLevel, fits, keep } = useLevelFilter(results, me, playersById);
+  const lastWinner = season.lastWinner;
+  const winner = lastWinner && fits(lastWinner.playerId) ? lastWinner : null;
   // Auch ohne Resultate gilt der Sieg im Vormonat danach als angeschaut
-  const latest = results[0]?.enteredAt ?? (winner && season.createdAt.toISOString());
+  const latest = results[0]?.enteredAt ?? (lastWinner && season.createdAt.toISOString());
   useEffect(() => {
     if (!latest) return;
     saveSeen(latest);
@@ -391,7 +414,7 @@ export function ResultsTab({ season, me, playersById, onSelectMember, onSeen, on
   const fresh = new Set(seen ? newResults(season, me, seen).map((m) => m.id) : []);
   const taken = winner ? 1 : 0;
   const topCount = TOP_HIGHLIGHTS - taken;
-  const top = highlights(season, playersById, { top: topCount, max: MAX_HIGHLIGHTS - taken });
+  const top = highlights(season, playersById, { top: topCount, max: MAX_HIGHLIGHTS - taken, keep });
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
@@ -415,6 +438,7 @@ export function ResultsTab({ season, me, playersById, onSelectMember, onSeen, on
           <ProgressBar season={season} />
         </RowsBox>
       )}
+      {!search.isOpen && filters.length > 0 && <LevelFilter filters={filters} level={level} onChange={setLevel} />}
       {!search.isOpen && (winner || top.length > 0) && (
         <RowsBox>
           <BoxTitle>Highlights</BoxTitle>
@@ -440,7 +464,12 @@ export function ResultsTab({ season, me, playersById, onSelectMember, onSeen, on
         </RowsBox>
       )}
       {!search.isOpen && results.length > 0 && (
-        <ResultList title="Alle Resultate" {...{ results, season, me, playersById, onSelectMember, fresh }} />
+        <ResultList
+          key={level}
+          title={level === 'all' ? 'Alle Resultate' : 'Resultate'}
+          results={results.filter(keep)}
+          {...{ season, me, playersById, onSelectMember, fresh }}
+        />
       )}
     </div>
   );
