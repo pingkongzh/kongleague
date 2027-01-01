@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { planNextMonth } from '../rules/rollover';
 import { monthDeadlines } from '../rules/deadlines';
 import {
-  dayNumber,
   countdownText,
   daysUntil,
   deadlineCountdown,
@@ -62,22 +61,16 @@ describe('newLeagueTier', () => {
   });
   const auto = season('2027-02-01T00:00:05+01:00');
 
-  it('gilt am ganzen ersten Tag, an dem man sie sieht, auch wenn das erst am 5. ist', () => {
-    const first = at('2027-02-05T08:00:00+01:00');
-    expect(newLeagueTier(auto, 'me', null, first)).toBe(2);
-    expect(newLeagueTier(auto, 'me', dayNumber(first), at('2027-02-05T23:59:00+01:00'))).toBe(2);
-    expect(newLeagueTier(auto, 'me', dayNumber(first), at('2027-02-06T00:00:00+01:00'))).toBeNull();
-  });
   it('kommt auch noch, wenn der Monat erst später angelegt wird, aber nie vor dem 1.', () => {
     const late = season('2027-02-01T09:00:00+01:00');
-    expect(newLeagueTier(late, 'me', null, at('2027-02-01T09:30:00+01:00'))).toBe(2);
-    expect(newLeagueTier(auto, 'me', null, at('2027-01-31T23:00:00+01:00'))).toBeNull();
+    expect(newLeagueTier(late, 'me', at('2027-02-01T09:30:00+01:00'))).toBe(2);
+    expect(newLeagueTier(auto, 'me', at('2027-01-31T23:00:00+01:00'))).toBeNull();
   });
   it('zeigt nichts ohne Liga, ohne Monat oder in einem abgeschlossenen Monat', () => {
     const now = at('2027-02-01T12:00:00+01:00');
-    expect(newLeagueTier(auto, 'x', null, now)).toBeNull();
-    expect(newLeagueTier(null, 'me', null, now)).toBeNull();
-    expect(newLeagueTier(season('2027-02-01T00:00:05+01:00', { status: 'completed' }), 'me', null, now)).toBeNull();
+    expect(newLeagueTier(auto, 'x', now)).toBeNull();
+    expect(newLeagueTier(null, 'me', now)).toBeNull();
+    expect(newLeagueTier(season('2027-02-01T00:00:05+01:00', { status: 'completed' }), 'me', now)).toBeNull();
   });
 });
 

@@ -3,7 +3,6 @@ import { Search } from 'lucide-react';
 import { LEVEL_BANDS, levelBand } from '../backend/nextMonthPreview';
 import { matchesName } from '../backend/memberSearch';
 import { PlayerAvatar } from '../components/PlayerAvatar';
-import { FaceStack } from './MonthPreview';
 import { SearchField } from './SearchField';
 import { shortLevel } from './shortLevel';
 
@@ -83,8 +82,11 @@ export function PeoplePicker({ people, onPick, withLevels = false }) {
   );
 }
 
-/** In „Meine Spiele“: Zeile zur Suche, mit ein paar Gesichtern aus den anderen Ligen, zuerst die mit Foto. */
-export function FindPeopleRow({ season, playersById, me, onOpen }) {
+/** So viele Gesichter füllen das Banner auch auf schmalen Handys. */
+const BANNER_FACES = 6;
+
+/** In „Meine Spiele“: Banner zur Suche, mit Gesichtern aus den anderen Ligen, zuerst die mit Foto. */
+export function FindPeopleBanner({ season, playersById, me, onOpen }) {
   const others = season.leagues
     .filter((l) => !l.playerIds.includes(me.id))
     .flatMap((l) => l.playerIds.map((id) => playersById[id]))
@@ -95,11 +97,17 @@ export function FindPeopleRow({ season, playersById, me, onOpen }) {
     <button
       type="button"
       onClick={onOpen}
-      className="flex min-h-16 w-full items-center gap-3 rounded-3xl border border-[#24272D] bg-[#181A1E] px-4 text-left transition hover:bg-[#1D2025]"
+      className="block w-full rounded-3xl border border-[#24272D] bg-[#181A1E] p-4 text-left transition hover:bg-[#1D2025]"
     >
-      <Search aria-hidden="true" className="h-5 w-5 shrink-0 text-[#DE754B]" strokeWidth={2.5} />
-      <span className="flex-1 text-base font-semibold text-[#F3F4F6]">Leute finden</span>
-      <FaceStack players={others} />
+      <span className="flex items-center justify-between">
+        <span className="text-xl font-black text-[#F4ECC2]">Leute finden</span>
+        <Search aria-hidden="true" className="h-6 w-6 shrink-0 text-[#DE754B]" strokeWidth={2.5} />
+      </span>
+      <span aria-hidden="true" className="mt-3.5 flex justify-between gap-2">
+        {others.slice(0, BANNER_FACES).map((p) => (
+          <PlayerAvatar key={p.id} player={p} sizeClass="aspect-square w-[14%] max-w-14 text-base" />
+        ))}
+      </span>
     </button>
   );
 }

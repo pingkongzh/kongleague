@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { FindPeopleRow, PeoplePicker, PeopleSearch } from './PeopleSearch.jsx';
+import { FindPeopleBanner, PeoplePicker, PeopleSearch } from './PeopleSearch.jsx';
 
 const people = [
   { id: 'a', nickname: 'Anouk', sttClass: 'D2' },
@@ -18,11 +18,11 @@ const search = (state) =>
   );
 
 describe('Leute suchen', () => {
-  it('Zeile in „Meine Spiele“ mit Gesichtern aus den anderen Ligen, sonst keine Zeile', () => {
+  it('Banner in „Meine Spiele“ mit Gesichtern aus den anderen Ligen, sonst keines', () => {
     const playersById = Object.fromEntries(people.map((p) => [p.id, p]));
     const row = (leagues) =>
       renderToStaticMarkup(
-        createElement(FindPeopleRow, { season: { leagues }, playersById, me: people[0], onOpen: noop }),
+        createElement(FindPeopleBanner, { season: { leagues }, playersById, me: people[0], onOpen: noop }),
       );
     const own = { id: 'l1', playerIds: ['a', 'b'] };
     const html = row([own, { id: 'l2', playerIds: ['c'] }]);

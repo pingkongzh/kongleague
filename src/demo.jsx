@@ -102,7 +102,17 @@ const data = {
 ReactDOM.createRoot(document.getElementById('root')).render(
   <>
     <p className="bg-[#F4ECC2] px-4 py-1.5 text-center text-xs font-bold text-[#060708]">
-      Testseite mit erfundenen Leuten. Eintragen geht hier nicht.
+      Testseite mit erfundenen Leuten.{' '}
+      <button
+        type="button"
+        className="underline"
+        onClick={() => {
+          localStorage.removeItem('kongleague_neue_liga');
+          location.reload();
+        }}
+      >
+        Kong nochmals zeigen
+      </button>
     </p>
     <MainScreen data={data} />
   </>,

@@ -10,7 +10,7 @@ import { OpenGames } from './OpenGames';
 import { OwnResults } from './RecentResults';
 import { FoundResults, NewBadge, ResultsTab, ResultsRow, newResults, newWinner, readSeen } from './ResultsTab';
 import { RulesModal } from './RulesModal';
-import { FindPeopleRow, PeopleSearch, usePeopleSearch } from './PeopleSearch';
+import { FindPeopleBanner, PeopleSearch, usePeopleSearch } from './PeopleSearch';
 import { SearchButton } from './SearchField';
 import { StandingsTab } from './StandingsTab';
 import { RecordLeagueMatchModal } from '../features/league/RecordLeagueMatchModal';
@@ -22,7 +22,7 @@ import { useHoldUpdate } from './appUpdate';
 import { HeaderBrand } from './HeaderBrand';
 import { InstallHint } from './InstallHint';
 import { NewLeague } from './NewLeague';
-import { hasDanced, newLeagueShownDay, rememberDance, rememberNewLeague } from './newLeagueDay';
+import { useNewLeagueOnce } from './newLeagueDay';
 import { newLeagueTier, signUpPhase } from '../backend/monthStart';
 import { MonthTab, monthName } from './MonthTab';
 import { NextMonthCard } from './MonthPreview';
@@ -214,6 +214,7 @@ export function MainScreen({ data }) {
     const menuTop = content.current.offsetTop;
     if (window.scrollY > menuTop) window.scrollTo(0, menuTop);
   }, [tab, view]);
+  const newLeague = useNewLeagueOnce(me.id, season?.month, tab === 'matches');
   const [countdown, setCountdown] = useState(false); // Silvester-Feuerwerk über dem ganzen Bildschirm
   const [seen, setSeen] = useState(readSeen); // letzter Blick auf die Resultate
   const [recording, setRecordingState] = useState(null);
@@ -265,7 +266,7 @@ export function MainScreen({ data }) {
 
   const isAdmin = me.role === 'admin';
   const nextMonth = nextMonthName(activeSeason);
-  const newTier = season ? newLeagueTier(season, me.id, newLeagueShownDay(me.id, season.month)) : null;
+  const newTier = season && newLeague.show ? newLeagueTier(season, me.id) : null;
   const phase = signUpPhase(activeSeason);
   const fresh = season ? newResults(season, me, seen) : [];
   const winner = newWinner(season, seen);
@@ -447,7 +448,7 @@ export function MainScreen({ data }) {
           />
         )}
         {tab === 'matches' && season && season.leagues.length > 0 && (
-          <FindPeopleRow
+          <FindPeopleBanner
             season={season}
             playersById={playersById}
             me={me}
@@ -467,9 +468,7 @@ export function MainScreen({ data }) {
             size={season.leagues.find((l) => l.tier === newTier).playerIds.length}
             month={monthName(season.month)}
             wait={countdown}
-            danced={hasDanced(me.id, season.month)}
-            onShow={() => rememberNewLeague(me.id, season.month)}
-            onDanced={() => rememberDance(me.id, season.month)}
+            onSeen={newLeague.onSeen}
           />
         )}
         {tab === 'matches' && !gamesFirst && nextMonthCard}

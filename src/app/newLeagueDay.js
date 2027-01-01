@@ -1,4 +1,5 @@
-// An welchem Tag die neue Liga in „Meine Spiele“ zuerst gezeigt wurde, pro Person und Monat, nur auf diesem Gerät gemerkt.
+// Das Liga-Banner mit Kong kommt pro Person und Monat nur einmal. Gemerkt wird es nur auf diesem Gerät.
+import { useEffect, useState } from 'react';
 import { dayNumber } from '../backend/monthStart';
 
 const STORE_KEY = 'kongleague_neue_liga';
@@ -6,24 +7,18 @@ let stored = null; // falls sich nichts speichern lässt
 
 const entryFor = (meId, month) => `${meId} ${month} `;
 
-function read() {
+/** War das Banner für diese Person in diesem Monat schon zu sehen? */
+export function hasSeenNewLeague(meId, month) {
+  let entry = stored;
   try {
-    return window.localStorage.getItem(STORE_KEY) ?? stored;
+    entry = window.localStorage.getItem(STORE_KEY) ?? stored;
   } catch {
-    return stored;
+    // Ohne Speicher gilt es bis zum nächsten Laden
   }
+  return Boolean(entry?.startsWith(entryFor(meId, month)));
 }
 
-/** Fortlaufende Nummer des Tags, null, wenn sie diesen Monat noch nie zu sehen war. */
-export function newLeagueShownDay(meId, month) {
-  const entry = read();
-  const prefix = entryFor(meId, month);
-  return entry?.startsWith(prefix) ? Number(entry.slice(prefix.length)) : null;
-}
-
-/** Merkt sich den ersten Tag, spätere ändern nichts mehr. */
 export function rememberNewLeague(meId, month, now = new Date()) {
-  if (newLeagueShownDay(meId, month) !== null) return;
   stored = entryFor(meId, month) + dayNumber(now);
   try {
     window.localStorage.setItem(STORE_KEY, stored);
@@ -32,24 +27,26 @@ export function rememberNewLeague(meId, month, now = new Date()) {
   }
 }
 
-const DANCE_KEY = 'kongleague_kong_getanzt';
-let danced = null;
-
-/** Hat Kong für diese Person in diesem Monat schon ganz getanzt? */
-export function hasDanced(meId, month) {
-  const entry = `${meId} ${month}`;
-  try {
-    return danced === entry || window.localStorage.getItem(DANCE_KEY) === entry;
-  } catch {
-    return danced === entry;
-  }
-}
-
-export function rememberDance(meId, month) {
-  danced = `${meId} ${month}`;
-  try {
-    window.localStorage.setItem(DANCE_KEY, danced);
-  } catch {
-    // Ohne Speicher gilt es bis zum nächsten Laden
-  }
+/**
+ * Soll das Banner jetzt dastehen? Ist es einmal gesehen, bleibt es noch, solange man hinschaut, und ist weg, sobald man
+ * den Tab wechselt (visible: false) oder die App verlässt.
+ */
+export function useNewLeagueOnce(meId, month, visible) {
+  const [looking, setLooking] = useState(null); // Monat, dessen Banner gerade noch offen ist
+  useEffect(() => {
+    if (!visible) {
+      setLooking(null);
+      return undefined;
+    }
+    const onHide = () => document.visibilityState === 'hidden' && setLooking(null);
+    document.addEventListener('visibilitychange', onHide);
+    return () => document.removeEventListener('visibilitychange', onHide);
+  }, [visible]);
+  return {
+    show: Boolean(month) && (looking === month || !hasSeenNewLeague(meId, month)),
+    onSeen: () => {
+      rememberNewLeague(meId, month);
+      setLooking(month);
+    },
+  };
 }

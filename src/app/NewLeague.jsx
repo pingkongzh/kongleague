@@ -1,27 +1,23 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { KongScene } from './KongScene';
 import { SHOW_SECONDS, showAt, useMotionTime } from './kongMotion';
 
+/** So lange muss es zu sehen sein, bis es als gesehen gilt. */
+const SEEN_SECONDS = 3;
+
 /**
- * Zuoberst in „Meine Spiele“ am ersten Tag, an dem man die App im neuen Monat öffnet (siehe newLeagueTier).
- * Kong trommelt und tanzt genau einmal, danach steht er ruhig da.
- * wait: erst nach dem Feuerwerk, danced: war schon zu sehen.
+ * In „Meine Spiele“, wenn man die App im neuen Monat zum ersten Mal öffnet (siehe useNewLeagueOnce).
+ * Kong trommelt und tanzt genau einmal, danach steht er ruhig da. wait: erst nach dem Feuerwerk.
  */
-export function NewLeague({ tier, size, month, wait, danced, onShow, onDanced }) {
-  // Der Tag zählt erst, wenn sie wirklich zu sehen war
-  const onShown = useRef(onShow);
-  useEffect(() => onShown.current(), []);
-  const ref = useRef(null);
-  const [still] = useState(danced);
-  const t = useMotionTime(SHOW_SECONDS, { wait, still });
-  const done = t >= SHOW_SECONDS;
-  const onDone = useRef(onDanced);
+export function NewLeague({ tier, size, month, wait, onSeen }) {
+  const t = useMotionTime(SHOW_SECONDS, { wait });
+  const seen = !wait && t >= SEEN_SECONDS;
+  const report = useRef(onSeen);
   useEffect(() => {
-    // Weggescrollt zählt nicht als gesehen
-    if (done && !still && ref.current.getBoundingClientRect().bottom > 0) onDone.current();
-  }, [done, still]);
+    if (seen) report.current();
+  }, [seen]);
   return (
-    <section ref={ref} className="relative h-[176px] overflow-hidden rounded-3xl border border-[#24272D] bg-[#0C0D10]">
+    <section className="relative h-[176px] overflow-hidden rounded-3xl border border-[#24272D] bg-[#0C0D10]">
       <div className="absolute inset-y-0 right-0 w-[218px] max-[359px]:-right-12">
         <KongScene {...showAt(t)} />
       </div>
