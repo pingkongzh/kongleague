@@ -78,15 +78,18 @@ describe('monthShares', () => {
     ),
   });
 
-  it('zählt Pflichtspiele pro Person, zusätzliche Spiele gleichen nichts aus', () => {
-    // a hat drei Spiele (zählt zwei), b, c und d je eines
+  it('zählt die Leute, die ihre Pflichtspiele geschafft haben', () => {
+    // a hat drei Spiele, b, c und d je eines
     expect(monthShares(running('ab', 'ac', 'ad'))).toEqual({
       games: { done: 3, total: 6, percent: 50 },
-      required: { done: 5, total: 8, percent: 62 },
+      required: { done: 1, total: 4, percent: 25 },
     });
   });
-  it('0 % ohne Spiel, Pflichtspiele können vor den Partien auf 100 % sein', () => {
-    expect(monthShares(running()).games.percent).toBe(0);
+  it('0 % ohne Spiel, die Pflichtspiele können vor den Partien auf 100 % sein', () => {
+    expect(monthShares(running())).toEqual({
+      games: { done: 0, total: 6, percent: 0 },
+      required: { done: 0, total: 4, percent: 0 },
+    });
     const { games, required } = monthShares(running('ab', 'cd', 'ac', 'bd'));
     expect([games.percent, required.percent]).toEqual([66, 100]);
   });

@@ -23,13 +23,13 @@ function LeagueBar({ league, playersById, onSelectMember }) {
   );
 }
 
-function ShareBar({ label, share: { done, total, percent } }) {
+function ShareBar({ label, unit = '', share: { done, total, percent } }) {
   return (
     <span className="block">
       <span className="flex items-baseline gap-2 text-sm">
         <span className="font-bold text-[#F4ECC2]">{label}</span>
         <span className="ml-auto text-xs whitespace-nowrap text-[#8E95A2]">
-          {done} von {total}
+          {done} von {total} {unit}
         </span>
         <b className="w-11 text-right whitespace-nowrap text-[#F3F4F6]">{percent} %</b>
       </span>
@@ -68,7 +68,7 @@ function LeagueColumns({ leagues }) {
   );
 }
 
-/** Im Admin-Tab: wie viele Partien und Pflichtspiele des laufenden Monats gespielt sind und wie weit jede Liga ist, beim Antippen genauer. */
+/** Im Admin-Tab: wie viele Partien des laufenden Monats gespielt sind, wie viele Leute ihre Pflichtspiele haben und wie weit jede Liga ist, beim Antippen genauer. */
 export function MonthProgress({ running, month, playersById, onSelectMember }) {
   const [open, setOpen] = useState(false);
   if (!running) return null;
@@ -83,7 +83,7 @@ export function MonthProgress({ running, month, playersById, onSelectMember }) {
       >
         <span className="min-w-0 flex-1 space-y-4">
           <ShareBar label="Alle Spiele" share={games} />
-          <ShareBar label="Pflichtspiele" share={required} />
+          <ShareBar label="Pflicht erfüllt" unit="Leuten" share={required} />
           <LeagueColumns leagues={leagues} />
         </span>
         <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-[#DE754B]" strokeWidth={2.5} />
