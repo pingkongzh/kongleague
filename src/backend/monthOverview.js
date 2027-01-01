@@ -52,17 +52,13 @@ const share = (done, total) => ({
  * Stand des laufenden Monats über alle Ligen.
  * @param running  wie bei leagueProgress
  * @returns { games, required }, je { done, total, percent }
- *          games: Partien. required: Pflichtspiele, pro Person gezählt. Eine Partie zählt also für beide, und wer mehr
- *          spielt als nötig, gleicht damit nicht aus, was anderen fehlt.
+ *          games: Partien. required: Leute, die ihre Pflichtspiele geschafft haben, von allen in den Ligen. Bewusst
+ *          keine Anzahl Pflichtspiele: Eine Partie zählt für beide, die Summe wäre höher als die Anzahl Partien.
  */
 export function monthShares({ leagues, matches }) {
   const rows = leagues.flatMap(({ id, playerIds }) => rankLeague(playerIds, matches, { seed: id }));
-  const sum = (value) => rows.reduce((total, r) => total + value(r), 0);
   return {
     games: share(matches.filter((m) => m.score1 !== null).length, matches.length),
-    required: share(
-      sum((r) => Math.min(r.played, r.requiredGames)),
-      sum((r) => r.requiredGames),
-    ),
+    required: share(rows.filter((r) => r.meetsRequired).length, rows.length),
   };
 }

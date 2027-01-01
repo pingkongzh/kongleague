@@ -103,7 +103,7 @@ describe('Eigene Partien mit Resultat', () => {
   it('abgeschlossene sind eingeklappt, solange noch ein Spiel offen ist', () => {
     const open = match('offen', null, null, null);
     const html = own([match('x', '05'), open]);
-    expect(html).toContain('1 gespielt');
+    expect(html).toContain('1 abgeschlossen');
     expect(html).not.toContain('3 : 1');
     expect(own([match('x', '05')])).toContain('3 : 1');
   });
@@ -113,10 +113,28 @@ describe('Eigene Partien mit Resultat', () => {
     expect(own([{ ...match('x', '05'), status: 'disputed' }, open])).toContain('3 : 1');
     expect(own([match('x', '05'), open], { canRecord: true, recordLabel: 'Als Admin ändern' })).not.toContain('3 : 1');
   });
+  it('noch nicht bestätigt bleibt sichtbar, auch wenn man nach der Resultatsperre nichts mehr ändern kann', () => {
+    const open = match('offen', null, null, null);
+    const entered = { ...match('x', '05'), status: 'entered', correctionUntil: '2999-01-01T00:00:00Z' };
+    expect(own([entered, open])).toContain('3 : 1');
+    expect(own([entered, open])).toContain('Wartet auf Bestätigung');
+    const confirmed = own([{ ...entered, confirmedAt: '2027-01-05T12:00:00Z' }, open]);
+    expect(confirmed).toContain('1 abgeschlossen');
+    expect(confirmed).not.toContain('3 : 1');
+  });
+  it('der Haken steht eingeklappt in der Zeile, aufgeklappt bei jeder abgeschlossenen Partie', () => {
+    const checks = (html) => html.split('lucide-check').length - 1;
+    const [x, y] = [match('x', '05'), match('y', '06')];
+    expect(checks(own([x, y, match('offen', null, null, null)]))).toBe(1);
+    expect(checks(own([x, y]))).toBe(2);
+    const pending = { ...match('z', '07'), status: 'entered', correctionUntil: '2999-01-01T00:00:00Z' };
+    expect(checks(own([x, y, pending]))).toBe(2);
+  });
   it('ein frisches Forfait bleibt sichtbar, auch beim Gegenüber', () => {
     const open = match('offen', null, null, null);
     const forfeit = (correctionUntil) => ({ ...match('x', '05', 3, 0), forfeitBy: 'b', correctionUntil });
     expect(own([forfeit('2999-01-01T00:00:00Z'), open])).toContain('Forfait');
+    expect(own([forfeit('2999-01-01T00:00:00Z'), open])).not.toContain('Wartet');
     expect(own([forfeit('2020-01-01T00:00:00Z'), open])).not.toContain('Forfait');
   });
   it('nicht einig: Stand ist sichtbar', () =>

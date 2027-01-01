@@ -7,9 +7,10 @@ import { requiredStatus } from '../backend/requiredStatus';
 import { shortLevel } from './shortLevel';
 
 /**
- * Titel über den eigenen Spielen: wie viele noch offen sind, darunter (note) wie viele davon Pflicht sind, am Ende die
- * Bilanz ohne Forfaits, die eigens stehen. canPlay: es sind noch Resultate möglich. missing: fehlende Pflichtspiele,
- * null = nichts dazu schreiben. Nach eigenen Forfaits können es mehr sein, als noch Spiele offen sind.
+ * Titel über den eigenen Spielen: zu Beginn „Deine 3 Spiele“, nach dem ersten „Noch 2 Spiele“, darunter
+ * (note) wie viele davon Pflicht sind, am Ende die Bilanz ohne Forfaits, die eigens stehen. canPlay: es sind noch
+ * Resultate möglich. missing: fehlende Pflichtspiele, null = nichts dazu schreiben. Nach eigenen Forfaits können es
+ * mehr sein, als noch Spiele offen sind.
  */
 export function gamesTitle({ season, meId, canPlay, missing = null }) {
   const mine = season.matches.filter((m) => m.player1Id === meId || m.player2Id === meId);
@@ -22,6 +23,7 @@ export function gamesTitle({ season, meId, canPlay, missing = null }) {
   const forfeits = played.length - real.length;
   let title = `${played.length} von ${total} gespielt`;
   if (open === 0) title = missing > 0 ? 'Alles eingetragen' : 'Alles gespielt!';
+  else if (canPlay && played.length === 0) title = total === 1 ? 'Dein Spiel' : `Deine ${total} Spiele`;
   else if (canPlay) title = `Noch ${open} ${open === 1 ? 'Spiel' : 'Spiele'}`;
   let note = '';
   if (missing > open) note = 'Pflichtspiele nicht mehr möglich';
@@ -34,11 +36,19 @@ export function gamesTitle({ season, meId, canPlay, missing = null }) {
   return { title, note, played: played.length, total };
 }
 
-/** Titel und ein Balken pro Spiel, der sich orange füllt. */
-function GamesHeader({ season, me, canPlay, missing }) {
+/**
+ * Titel und ein Balken pro Spiel, der sich orange füllt. Die Liga steht klein über dem Titel, im Stil der Kong-Box.
+ */
+function GamesHeader({ season, me, canPlay, missing, showLeague }) {
   const { title, note, played, total } = gamesTitle({ season, meId: me.id, canPlay, missing });
+  const league = showLeague && season.leagues.find((l) => l.playerIds.includes(me.id));
   return (
     <div className="px-0.5 pt-1.5">
+      {league && (
+        <p className="mb-1.5 text-xs font-black tracking-wide text-[#DE754B] uppercase">
+          {`${league.name} · ${league.playerIds.length}er-Gruppe`}
+        </p>
+      )}
       <h2 className="text-[26px] leading-8 font-black text-[#F4ECC2]">{title}</h2>
       {note && <p className="mt-1 text-[15px] text-[#8E95A2]">{note}</p>}
       <div aria-hidden="true" className="mt-3.5 flex gap-1.5">
@@ -53,11 +63,11 @@ function GamesHeader({ season, me, canPlay, missing }) {
 /**
  * „Meine Spiele“: die eigenen Partien ohne Resultat. Pro Zeile nur das Gegenüber, denn man selbst
  * spielt ja immer mit; ein Tipp auf Bild oder Name öffnet die Player Card.
- * Monat, Liga und Frist stehen nicht hier: der Monat ist im Kopf der App, die Liga im Tab „Ligen“ und die Frist ab
- * dem 20. in der Box darüber.
+ * Monat und Frist stehen nicht hier: der Monat ist im Kopf der App und die Frist ab dem 20. in der Box darüber.
  * children: darunter die gespielten in einer Box, ältere eingeklappt (OwnResults).
  * Auf schmalen Handys ist alles etwas enger, damit kurze Namen nicht mitten im Wort umbrechen.
  * showRequired: Pflichtspiele unter dem Titel nennen.
+ * showLeague: die eigene Liga über dem Titel, false solange Kong sie zeigt.
  * canArrange: false, sobald keine Resultate mehr möglich sind, dann ohne WhatsApp.
  */
 export function OpenGames({
@@ -67,6 +77,7 @@ export function OpenGames({
   describeMatch,
   canArrange,
   showRequired,
+  showLeague,
   onRecord,
   onSelectMember,
   children,
@@ -82,6 +93,7 @@ export function OpenGames({
         me={me}
         canPlay={canArrange}
         missing={showRequired ? (requiredStatus(season, me.id)?.missing ?? null) : null}
+        showLeague={showLeague}
       />
       {open.map((m) => {
         const opponent = playersById[m.player1Id === me.id ? m.player2Id : m.player1Id];
