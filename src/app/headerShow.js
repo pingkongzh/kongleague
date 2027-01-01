@@ -103,7 +103,9 @@ export function rememberShow(now = new Date()) {
   }
 }
 
-const NEW_YEAR_KEY = 'kongleague_countdown';
+// Neuer Name seit der Korrektur vom 1. Januar: Bis dahin brach ein Tipp während des Zählens den grossen Teil
+// ab, darum sehen ihn alle nochmals
+const NEW_YEAR_KEY = 'kongleague_countdown_2';
 let newYearShown = null; // falls sich nichts speichern lässt
 
 /** Hat dieses Gerät den Countdown dieses Jahr schon gezeigt? */

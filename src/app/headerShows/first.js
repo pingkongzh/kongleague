@@ -133,6 +133,7 @@ function sparksAt(t, list) {
 
 const countdown = {
   length: ZERO + AFTER,
+  seenAt: ZERO, // vorher unterbrochen: läuft beim nächsten Öffnen nochmals
   openStage,
   flips: true,
   frame: (t, g) => {

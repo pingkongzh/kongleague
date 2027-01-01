@@ -102,7 +102,7 @@ function draw(
  *
  * `label`: Text der Monatszeile, `month`: laufender Monat ('2027-01-01') oder null vor dem Start,
  * `preview`: Name einer Animation, die bei jedem Laden läuft (nur in der Testversion),
- * `onCountdown`: true, sobald der Countdown über den ganzen Bildschirm ansteht, false, wenn er fertig oder weggetippt ist.
+ * `onCountdown`: true, sobald der Countdown über den ganzen Bildschirm ansteht, false, wenn er fertig ist.
  */
 export function HeaderBrand({ label, month, preview, onCountdown }) {
   const root = useRef(null);
@@ -144,7 +144,8 @@ export function HeaderBrand({ label, month, preview, onCountdown }) {
       // Weggescrollt oder im Hintergrund: später, wenn man es sieht
       const unseen = () => document.hidden || el.root.getBoundingClientRect().bottom <= 0;
       if (busy || calm || unseen()) return;
-      let name = !shownToday(now) && showFor(now, month, newYearSeen(now));
+      let name = showFor(now, month, newYearSeen(now));
+      if (name !== 'countdown' && shownToday(now)) name = null;
       if (tapped) name = (preview || showsBegun(now)) && nextTap();
       else if (preview && !previewed) name = preview;
       if (!name) return;
@@ -194,16 +195,22 @@ export function HeaderBrand({ label, month, preview, onCountdown }) {
         el.month.style.opacity = '0';
       }
       if (el.spot) el.spot.style.display = 'none';
-      stage = show.openStage?.(now.getFullYear(), el.root.parentElement.getBoundingClientRect().bottom, el.kong, () =>
-        report.current?.(false),
-      );
+      try {
+        stage = show.openStage?.(now.getFullYear(), el.root.parentElement.getBoundingClientRect().bottom, el.kong);
+      } catch {
+        stage = null; // dann nur im Header
+      }
 
       let begin = null;
+      let last = null;
       let noted = false;
       const tick = (time) => {
         begin ??= time;
+        // War die App im Hintergrund, geht es dort weiter, wo es stehen blieb
+        if (last !== null && time - last > 1000) begin += time - last;
+        last = time;
         const t = (time - begin) / 1000 - (tapped ? 0 : WAIT_S);
-        if (t > 0 && !noted) {
+        if (t > (show.seenAt ?? 0) && !noted) {
           noted = true;
           rememberSeen(name);
           if (!tapped) {
@@ -213,8 +220,12 @@ export function HeaderBrand({ label, month, preview, onCountdown }) {
           }
         }
         if (t >= show.length) return rest();
-        draw(el, show.frame(Math.max(0, t), g));
-        stage?.draw(Math.max(0, t));
+        try {
+          draw(el, show.frame(Math.max(0, t), g));
+          stage?.draw(Math.max(0, t));
+        } catch {
+          return rest(); // nie hängen bleiben, sonst wäre die App verdeckt
+        }
         frame = requestAnimationFrame(tick);
       };
       draw(el, show.frame(0, g));

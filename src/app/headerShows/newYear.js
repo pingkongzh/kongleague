@@ -1,7 +1,7 @@
 // Silvester auf dem ganzen Bildschirm: Bei den letzten drei Zahlen bebt die App und ein riesiger Kong taucht auf, bei
 // null springt er hoch und trommelt, dazu Feuerwerk, Goldregen und das neue Jahr aus Funken. Zum Schluss schmettert er
 // einen Ball in den Bildschirm, bis das Glas springt.
-// Liegt über der App, ohne Berührungen abzufangen. HeaderBrand.jsx räumt es am Ende weg.
+// Liegt über der App, HeaderBrand.jsx räumt es am Ende weg.
 import { poseKong } from '../HeaderKong';
 import { CREAM, ORANGE, clamp, between, hop, mix } from './basics';
 import { upright } from './upright';
@@ -358,8 +358,12 @@ function crackPath(x, y, w, h) {
   return [...rays.map(line), ...rings].join('');
 }
 
-/** Legt die Bühne über die App. Eine Berührung blendet sie aus (`onSkip`), damit man sofort weitermachen kann. */
-export function openStage(year, headerBottom, logo, onSkip) {
+/**
+ * Legt die Bühne über die App. Solange nur der Header zählt, kann man die App normal bedienen. Sobald der ganze Bildschirm
+ * zählt, fängt die Bühne Berührungen ab, damit man darunter nichts auslöst. Wegtippen lässt sie sich nicht, sie endet von
+ * selbst.
+ */
+export function openStage(year, headerBottom, logo) {
   const [w, h] = [window.innerWidth, window.innerHeight];
   const canvas = document.createElement('canvas');
   const c = canvas.getContext('2d');
@@ -444,26 +448,18 @@ export function openStage(year, headerBottom, logo, onSkip) {
   const stage = document.createElement('div');
   stage.setAttribute('aria-hidden', 'true');
   stage.dataset.stage = '';
-  stage.style.cssText = `position:fixed;top:0;left:0;width:${w}px;height:${h}px;overflow:hidden;z-index:90;pointer-events:none;transition:opacity .25s`;
+  stage.style.cssText = `position:fixed;top:0;left:0;width:${w}px;height:${h}px;overflow:hidden;z-index:90;pointer-events:none`;
   stage.append(canvas, giant, front);
   const app = document.getElementById('root');
-  let skipped = false;
-  const skip = () => {
-    skipped = true;
-    stage.style.opacity = '0';
-    if (app) app.style.transform = '';
-    onSkip?.();
-  };
-  window.addEventListener('pointerdown', skip);
   document.body.append(stage);
   const digits = [3, 2, 1].map((n) => yearDots(String(n), w, h, bigSize(w, h)));
   const yearText = yearDots(String(year), w, h, Math.min(w * 0.35, h * 0.4, 260));
 
   return {
     draw(t) {
-      if (skipped) return;
       watchSpeed();
       const s = t - ZERO;
+      stage.style.pointerEvents = t >= BIG_AT && s < AFTER - 1 ? 'auto' : 'none';
       const count = countAt(t);
       c.setTransform(sharp, 0, 0, sharp, 0, 0);
       c.clearRect(0, 0, w, h);
@@ -506,7 +502,6 @@ export function openStage(year, headerBottom, logo, onSkip) {
       if (app) app.style.transform = quake ? `translate(${quake[0]}px, ${quake[1]}px)` : '';
     },
     close() {
-      window.removeEventListener('pointerdown', skip);
       stage.remove();
       if (app) app.style.transform = '';
     },
