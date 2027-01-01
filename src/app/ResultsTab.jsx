@@ -275,14 +275,16 @@ function ShortResult({ match: m, playersById }) {
   );
 }
 
-/** Das Highlight in einem Satz: „Noa D2 schlägt Mika D1 3:2“, „Noa D2 gewinnt Liga 5“, „… alle 3 Spiele“. */
+const leagueName = (season, m) => season.leagues.find((l) => l.id === m.leagueId)?.name;
+
+/** Das Highlight in einem Satz, immer mit der Liga: „Noa D2 schlägt Mika D1 3:2 in Liga 5“, „Noa D2 gewinnt Liga 5“. */
 function ShortHighlight({ kind, match: m, groupWinner, season, playersById }) {
   const person = (id) => <ShortName levelIfRoom player={playersById[id]} />;
   const winner = groupWinner || realWinner(m);
   const loser = winner === m.player1Id ? m.player2Id : m.player1Id;
   return (
     <span className={SHORT}>
-      {person(winner)} {groupWinner && <>gewinnt {season.leagues.find((l) => l.id === m.leagueId).name}</>}
+      {person(winner)} {groupWinner && <>gewinnt {leagueName(season, m)}</>}
       {isPerfect(kind) && <>gewinnt {allGames(m, season)}</>}
       {!groupWinner && !isPerfect(kind) && (
         <>
@@ -290,6 +292,12 @@ function ShortHighlight({ kind, match: m, groupWinner, season, playersById }) {
           <span className="whitespace-nowrap">
             {person(loser)} {Math.max(m.score1, m.score2)}:{Math.min(m.score1, m.score2)}
           </span>
+        </>
+      )}
+      {!groupWinner && (
+        <>
+          {' '}
+          <span className="whitespace-nowrap">in {leagueName(season, m)}</span>
         </>
       )}
     </span>
@@ -305,20 +313,13 @@ function ShortWinner({ winner, playersById }) {
   );
 }
 
-/** „und 12 weitere“: was neben dem gezeigten Resultat neu ist. Der Sieg im Vormonat ist selbst kein neues Resultat. */
-function moreText(results, winner) {
-  const n = winner ? results.length : results.length - 1;
-  if (n < 1) return null;
-  if (winner) return n === 1 ? 'und 1 neues Resultat' : `und ${n} neue Resultate`;
-  return n === 1 ? 'und 1 weiteres' : `und ${n} weitere`;
-}
-
 /** Zahl am Tab und in der Zeile: Der Sieg in Liga 1 im Vormonat zählt als eine Neuigkeit, solange sonst nichts neu ist. */
 export const newsCount = (results, winner) => results.length || (winner ? 1 : 0);
 
 /**
  * Zeile zu den Resultaten, in „Meine Spiele“ und „Ligen“ gleich: „Resultate“ mit der Anzahl neuer, darunter ein Satz,
- * das wichtigste neue Highlight, sonst das letzte neue Resultat, und wie viele es noch gibt. Ohne Neues steht dort, wie viel schon gespielt ist.
+ * das wichtigste neue Highlight, sonst das letzte neue Resultat. Davor
+ * steht „Highlight“ und die Liga im Satz, sonst die Liga. Ohne Neues steht dort, wie viel schon gespielt ist.
  * winner: Sieg in Liga 1 im Vormonat, solange neu; er geht den anderen Highlights vor.
  */
 export function ResultsRow({ results, winner = null, season, playersById, onOpen }) {
@@ -326,7 +327,7 @@ export function ResultsRow({ results, winner = null, season, playersById, onOpen
   const [top] = firstOfEachKind(allHighlights(results, playersById, season));
   const { played, total } = monthProgress(season);
   const count = newsCount(results, winner);
-  const more = moreText(results, winner);
+  const label = winner || top ? 'Highlight' : last && leagueName(season, last);
   return (
     <button
       type="button"
@@ -345,7 +346,7 @@ export function ResultsRow({ results, winner = null, season, playersById, onOpen
         </span>{' '}
         {/* Bricht um statt zu kürzen, damit nichts fehlt */}
         <span className="block text-[13px] leading-[19px]">
-          {(winner || top) && <span className="mr-0.5 text-[13px] text-[#DE754B]">Highlight </span>}
+          {label && <span className="mr-0.5 text-[13px] text-[#DE754B]">{label} </span>}
           {winner && <ShortWinner winner={winner} playersById={playersById} />}
           {!winner && top && <ShortHighlight {...top} season={season} playersById={playersById} />}
           {!winner && !top && last && <ShortResult match={last} playersById={playersById} />}
@@ -353,12 +354,6 @@ export function ResultsRow({ results, winner = null, season, playersById, onOpen
             <span className={SHORT}>
               {played > 0 ? `${played} von ${total} Spielen gespielt` : 'Noch kein Spiel gespielt'}
             </span>
-          )}
-          {more && (
-            <>
-              {' '}
-              <span className={`${SHORT} font-semibold whitespace-nowrap text-[#F3F4F6]`}>{more}</span>
-            </>
           )}
         </span>
       </span>
