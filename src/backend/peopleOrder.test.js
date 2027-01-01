@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { levelFilters, sortByCloseness } from './peopleOrder';
+import { fitsLevel, levelFilters, myGroup, sortByCloseness } from './peopleOrder';
 
 const person = (nickname, sttClass, avatarUrl = null) => ({ id: nickname, nickname, sttClass, avatarUrl });
 const people = [
@@ -33,4 +33,19 @@ it('ähnlichste Klassierung zuerst, bei gleicher zuerst mit Foto', () => {
   const order = (sttClass) => sortByCloseness(people, { sttClass }).map((p) => p.nickname);
   expect(order('C9').slice(0, 3)).toEqual(['Dan', 'Cleo', 'Ben']);
   expect(order(null)[0]).toBe('Flo');
+});
+
+describe('gemischte Gruppe', () => {
+  const me = { id: 'ich', sttClass: 'C9' };
+  const season = { leagues: [{ playerIds: ['Ada'] }, { playerIds: ['ich', 'Eva', 'Flo'] }] };
+  const group = myGroup(season, me);
+  const names = (level) => people.filter((p) => fitsLevel(p, level, me, group)).map((p) => p.nickname);
+
+  it('„Mein Niveau“ zeigt auch die eigene Gruppe, die anderen Filter nur ihr Niveau', () => {
+    expect(names('C')).toEqual(['Ben', 'Cleo', 'Dan', 'Eva', 'Flo']);
+    expect(names('D')).toEqual(['Eva']);
+  });
+  it('„Mein Niveau“ gibt es auch, wenn nur die Gruppe passt', () =>
+    expect(levelFilters([people[4]], me, group).map((f) => f.label)).toEqual(['Mein Niveau', 'Alle', 'D']));
+  it('ohne Liga ist die Gruppe leer', () => expect(myGroup(season, { id: 'neu' }).size).toBe(0));
 });

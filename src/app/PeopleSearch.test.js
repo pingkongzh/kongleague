@@ -15,7 +15,16 @@ const search = (state) =>
   renderToStaticMarkup(
     createElement(PeopleSearch, {
       me,
-      search: { query: '', typed: false, hits: people, found: null, type: noop, pick: noop, ...state },
+      search: {
+        query: '',
+        typed: false,
+        hits: people,
+        found: null,
+        type: noop,
+        pick: noop,
+        groupOf: () => new Set(),
+        ...state,
+      },
     }),
   );
 

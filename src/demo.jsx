@@ -30,7 +30,8 @@ names.forEach((l, t) => {
       id,
       nickname,
       displayName: nickname,
-      sttClass: levels[t],
+      // Dario und Schnibbel: gemischte Gruppe, um „Mein Niveau“ auszuprobieren
+      sttClass: ['Dario', 'Schnibbel'].includes(nickname) ? 'D5' : levels[t],
       status: 'active',
       role: 'player',
       createdAt: '2026-12-10T10:00:00Z',
@@ -42,7 +43,7 @@ names.forEach((l, t) => {
   });
   leagues.push({ id: 'l' + t, name: `Liga ${t + 1}`, tier: t + 1, playerIds: ids });
   let c = 0;
-  const cnt = [4, 3, 2, 6, 2, 4, 1, 3, 0, 5, 1][t];
+  const cnt = [4, 3, 2, 6, 3, 4, 1, 3, 0, 5, 1][t];
   for (const [a, b] of [
     [0, 1],
     [2, 3],
@@ -73,7 +74,9 @@ names.forEach((l, t) => {
     });
   }
 });
-const me = players.find((p) => p.nickname === 'Konter-Kim');
+// /demo.html?ich=Dario zeigt die App aus der Sicht einer anderen Person
+const who = new URLSearchParams(window.location.search).get('ich');
+const me = players.find((p) => p.nickname === who) || players.find((p) => p.nickname === 'Konter-Kim');
 const season = {
   id: 's1',
   month: '2027-01',

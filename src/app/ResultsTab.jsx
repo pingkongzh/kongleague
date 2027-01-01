@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { groupWins } from '../backend/leagueWinner';
-import { levelBand } from '../backend/nextMonthPreview';
-import { levelFilters } from '../backend/peopleOrder';
+import { fitsLevel, levelFilters, myGroup } from '../backend/peopleOrder';
 import { sttRank } from '../rules/placement';
 import { Level, ProgressBar, ResultRow, RowsBox, monthProgress, recentResults, timeAgo } from './RecentResults';
 import { useHoldUpdate } from './appUpdate';
@@ -380,15 +379,16 @@ export function FoundResults({ season, found, ...props }) {
 
 /**
  * Filter nach Niveau wie in der Suche, aber „Alle“ zuerst und schon gewählt: So sieht man beim Öffnen alles Neue. Zur
- * Wahl stehen nur Niveaus mit Resultaten.
+ * Wahl stehen nur Niveaus mit Resultaten. Eine Partie passt, sobald eine der beiden Personen passt.
  */
-function useLevelFilter(results, me, playersById) {
+function useLevelFilter(results, season, me, playersById) {
   const [chosen, setChosen] = useState('all');
   const people = results.flatMap((m) => [playersById[m.player1Id], playersById[m.player2Id]]).filter(Boolean);
-  const found = levelFilters(people, me);
+  const group = myGroup(season, me);
+  const found = levelFilters(people, me, group);
   const filters = [...found.filter((f) => f.id === 'all'), ...found.filter((f) => f.id !== 'all')];
   const level = filters.some((f) => f.id === chosen) ? chosen : 'all';
-  const fits = (id) => level === 'all' || (playersById[id] && levelBand(playersById[id].sttClass) === level);
+  const fits = (id) => level === 'all' || Boolean(playersById[id] && fitsLevel(playersById[id], level, me, group));
   return { filters, level, setLevel: setChosen, fits, keep: (m) => fits(m.player1Id) || fits(m.player2Id) };
 }
 
@@ -399,7 +399,7 @@ export function ResultsTab({ season, me, playersById, onSelectMember, onSeen, on
   const [allOpen, setAllOpen] = useState(false);
   const [seen] = useState(readSeen); // Stand beim Öffnen, damit „Neu“ stehen bleibt, solange man schaut
   const results = recentResults(season);
-  const { filters, level, setLevel, fits, keep } = useLevelFilter(results, me, playersById);
+  const { filters, level, setLevel, fits, keep } = useLevelFilter(results, season, me, playersById);
   const lastWinner = season.lastWinner;
   const winner = lastWinner && fits(lastWinner.playerId) ? lastWinner : null;
   // Auch ohne Resultate gilt der Sieg im Vormonat danach als angeschaut

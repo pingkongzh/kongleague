@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { levelBand } from '../backend/nextMonthPreview';
 import { matchesName } from '../backend/memberSearch';
-import { levelFilters, sortByCloseness } from '../backend/peopleOrder';
+import { fitsLevel, levelFilters, myGroup, sortByCloseness } from '../backend/peopleOrder';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { LevelFilter } from './LevelFilter';
 import { SearchField } from './SearchField';
@@ -28,6 +27,7 @@ export function usePeopleSearch(season, playersById) {
     isOpen,
     typed,
     hits,
+    groupOf: (me) => myGroup(season, me),
     found: isOpen ? (picked ?? (typed && hits.length === 1 ? hits[0] : null)) : null,
     type: (text) => change(text),
     pick: (player) => change(player.nickname, player.id),
@@ -36,15 +36,15 @@ export function usePeopleSearch(season, playersById) {
   };
 }
 
-/** Gesichter mit Name und Klassierung zum Antippen, wer mir am nächsten ist zuerst. withLevels: nach Niveau eingrenzen. */
-export function PeoplePicker({ people, me, onPick, withLevels = false }) {
+/** Gesichter mit Name und Klassierung zum Antippen, wer mir am nächsten ist zuerst. withLevels: nach Niveau eingrenzen, group: siehe myGroup. */
+export function PeoplePicker({ people, me, group = new Set(), onPick, withLevels = false }) {
   const [chosen, setChosen] = useState(null);
   // Mich selbst suche ich nicht, ausser ich tippe meinen Namen
   const others = withLevels ? people.filter((p) => p.id !== me.id) : people;
-  const filters = withLevels ? levelFilters(others, me) : [];
+  const filters = withLevels ? levelFilters(others, me, group) : [];
   const level = filters.some((f) => f.id === chosen) ? chosen : (filters[0]?.id ?? 'all');
   const shown = sortByCloseness(
-    others.filter((p) => level === 'all' || levelBand(p.sttClass) === level),
+    others.filter((p) => fitsLevel(p, level, me, group)),
     me,
   );
   return (
@@ -78,11 +78,13 @@ export function PeoplePicker({ people, me, onPick, withLevels = false }) {
 
 /** Suchfeld und darunter die Gesichter, bis die Person feststeht. Ohne autoFocus: Die Tastatur würde sie verdecken. */
 export function PeopleSearch({ search, me }) {
-  const { query, typed, hits, found, type, pick } = search;
+  const { query, typed, hits, found, type, pick, groupOf } = search;
   return (
     <>
       <SearchField value={query} onChange={type} label="Name suchen" placeholder="Name suchen" />
-      {!found && hits.length > 0 && <PeoplePicker people={hits} me={me} onPick={pick} withLevels={!typed} />}
+      {!found && hits.length > 0 && (
+        <PeoplePicker people={hits} me={me} group={groupOf(me)} onPick={pick} withLevels={!typed} />
+      )}
       {typed && hits.length === 0 && (
         <p className="rounded-3xl border border-[#24272D] bg-[#181A1E] p-4 text-sm text-[#C9CDD3]">
           Niemand mit diesem Namen in den Ligen von diesem Monat.
