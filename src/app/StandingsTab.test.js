@@ -31,6 +31,7 @@ const render = (meId, matches = [], season = {}, foundId = undefined) =>
       onRecord: noop,
       onSelectMember: noop,
       foundId,
+      people: '9 Leute',
     }),
   );
 const names = (html) => [...html.matchAll(/Nick-(\w)/g)].map((m) => m[1]).join('');
@@ -43,10 +44,10 @@ describe('Tab „Ligen“', () => {
   });
 
   it('eigene Liga zuoberst, die anderen der Reihe nach', () => {
-    const order = (html) => html.match(/Liga \d|Andere Ligen|3 Ligen/g).join(', ');
-    expect(order(render('e'))).toBe('Liga 2, Andere Ligen, Liga 1, Liga 3');
-    expect(order(render('g'))).toBe('Liga 3, Andere Ligen, Liga 1, Liga 2');
-    expect(order(render('x'))).toBe('3 Ligen, Liga 1, Liga 2, Liga 3');
+    const order = (html) => html.match(/Liga \d|Andere Ligen|Alle Ligen|9 Leute/g).join(', ');
+    expect(order(render('e'))).toBe('Liga 2, Andere Ligen, 9 Leute, Liga 1, Liga 3');
+    expect(order(render('g'))).toBe('Liga 3, Andere Ligen, 9 Leute, Liga 1, Liga 2');
+    expect(order(render('x'))).toBe('Alle Ligen, 9 Leute, Liga 1, Liga 2, Liga 3');
   });
 
   it('nur die eigene Liga ist offen, ohne eigene Liga die oberste', () => {

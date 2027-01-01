@@ -215,6 +215,7 @@ function toggled(set, id) {
 /**
  * Tab „Ligen“: die eigene Liga zuoberst, die anderen darunter und zugeklappt: eine Zeile mit Liga, wer führt
  * und wie viele Partien noch offen sind. Wer in keiner Liga ist, sieht alle der Reihe nach.
+ * people: „45 Leute in 11 Ligen“, steht über den anderen Ligen.
  * foundId: gesuchte Person; dann steht nur ihre Liga da, offen.
  */
 export function StandingsTab({
@@ -226,6 +227,7 @@ export function StandingsTab({
   onRecord,
   onSelectMember,
   foundId = null,
+  people,
 }) {
   const searching = foundId !== null;
   const hasHit = (league) => !searching || league.playerIds.includes(foundId);
@@ -351,8 +353,9 @@ export function StandingsTab({
     <div className="space-y-2">
       {showHome && <div className={`${boxClass} border-[#DE754B]/70`}>{renderLeague(home)}</div>}
       {!searching && leagues.length > 1 && (
-        <div className={`px-0.5 pb-1 text-xs text-[#8E95A2] ${isOwn ? 'pt-3' : 'pt-1'}`}>
-          {isOwn ? 'Andere Ligen' : `${leagues.length} Ligen`}
+        <div className={`flex justify-between gap-3 px-0.5 pb-1 text-xs text-[#8E95A2] ${isOwn ? 'pt-3' : 'pt-1'}`}>
+          <span>{isOwn ? 'Andere Ligen' : 'Alle Ligen'}</span>
+          <span>{people}</span>
         </div>
       )}
       {others.length > 0 && (

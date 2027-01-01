@@ -108,6 +108,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         className="underline"
         onClick={() => {
           localStorage.removeItem('kongleague_neue_liga');
+          location.hash = 'kong';
           location.reload();
         }}
       >
@@ -117,3 +118,9 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     <MainScreen data={data} />
   </>,
 );
+// Gleich im Tab „Ligen“ starten, ausser für Kong
+if (!location.hash)
+  setTimeout(
+    () => [...document.querySelectorAll('button')].find((b) => b.textContent.startsWith('Ligen'))?.click(),
+    300,
+  );

@@ -10,7 +10,7 @@ import { OpenGames } from './OpenGames';
 import { OwnResults } from './RecentResults';
 import { FoundResults, NewBadge, ResultsTab, ResultsRow, newResults, newWinner, readSeen } from './ResultsTab';
 import { RulesModal } from './RulesModal';
-import { FindPeopleBanner, PeopleSearch, usePeopleSearch } from './PeopleSearch';
+import { PeopleSearch, usePeopleSearch } from './PeopleSearch';
 import { SearchButton } from './SearchField';
 import { StandingsTab } from './StandingsTab';
 import { RecordLeagueMatchModal } from '../features/league/RecordLeagueMatchModal';
@@ -177,12 +177,12 @@ export function peopleText(season, players) {
   return `${people} in ${season.leagues.length === 1 ? '1 Liga' : `${season.leagues.length} Ligen`}`;
 }
 
-/** Zuoberst im Tab „Ligen“: der Monat und wie viele mitspielen. */
+/** Zuoberst im Tab „Ligen“: der Monat, vor dem ersten auch, wie viele mitspielen. */
 function MonthTitle({ month, people, children }) {
   return (
     <div className="flex items-baseline gap-3 px-0.5 pt-1.5">
-      <h2 className="mr-auto text-[26px] leading-8 font-black text-[#F4ECC2]">{month}</h2>
-      <span className="shrink-0 text-[13px] text-[#8E95A2]">{people}</span>
+      <h2 className="mr-auto text-[26px] leading-8 font-black text-[#F4ECC2] max-[359px]:text-2xl">{month}</h2>
+      {people && <span className="shrink-0 text-[13px] text-[#8E95A2]">{people}</span>}
       {children && <span className="self-center">{children}</span>}
     </div>
   );
@@ -447,19 +447,6 @@ export function MainScreen({ data }) {
             }}
           />
         )}
-        {tab === 'matches' && season && season.leagues.length > 0 && (
-          <FindPeopleBanner
-            season={season}
-            playersById={playersById}
-            me={me}
-            onOpen={() => {
-              setTab('standings');
-              setView('table');
-              search.open();
-              window.scrollTo({ top: 0 });
-            }}
-          />
-        )}
         {tab === 'matches' && <InstallHint />}
         {tab === 'matches' && <NotificationHint notifications={notifications} onMessage={setToast} />}
         {tab === 'matches' && newTier && (
@@ -525,7 +512,10 @@ export function MainScreen({ data }) {
         )}
         {tab === 'matches' && gamesFirst && nextMonthCard}
         {tab === 'standings' && view === 'table' && (!season || season.leagues.length > 0) && (
-          <MonthTitle month={season ? monthName(season.month) : nextMonth} people={peopleText(season, players)}>
+          <MonthTitle
+            month={season ? monthName(season.month) : nextMonth}
+            people={season ? null : peopleText(season, players)}
+          >
             {season && <SearchButton open={search.isOpen} onClick={search.toggle} />}
           </MonthTitle>
         )}
@@ -569,6 +559,7 @@ export function MainScreen({ data }) {
                   onRecord={openRecord}
                   onSelectMember={setMemberId}
                   foundId={search.found?.id ?? null}
+                  people={peopleText(season, players)}
                 />
                 {search.found && (
                   <FoundResults

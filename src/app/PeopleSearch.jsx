@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Search } from 'lucide-react';
 import { LEVEL_BANDS, levelBand } from '../backend/nextMonthPreview';
 import { matchesName } from '../backend/memberSearch';
 import { PlayerAvatar } from '../components/PlayerAvatar';
@@ -30,7 +29,6 @@ export function usePeopleSearch(season, playersById) {
     found: isOpen ? (picked ?? (typed && hits.length === 1 ? hits[0] : null)) : null,
     type: (text) => change(text),
     pick: (player) => change(player.nickname, player.id),
-    open: () => change(''),
     toggle: () => change(isOpen ? null : ''),
     close: () => change(null),
   };
@@ -79,36 +77,6 @@ export function PeoplePicker({ people, onPick, withLevels = false }) {
         ))}
       </div>
     </div>
-  );
-}
-
-/** So viele Gesichter füllen das Banner auch auf schmalen Handys. */
-const BANNER_FACES = 6;
-
-/** In „Meine Spiele“: Banner zur Suche, mit Gesichtern aus den anderen Ligen, zuerst die mit Foto. */
-export function FindPeopleBanner({ season, playersById, me, onOpen }) {
-  const others = season.leagues
-    .filter((l) => !l.playerIds.includes(me.id))
-    .flatMap((l) => l.playerIds.map((id) => playersById[id]))
-    .filter(Boolean)
-    .sort((a, b) => Boolean(b.avatarUrl) - Boolean(a.avatarUrl));
-  if (others.length === 0) return null;
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="block w-full rounded-3xl border border-[#24272D] bg-[#181A1E] p-4 text-left transition hover:bg-[#1D2025]"
-    >
-      <span className="flex items-center justify-between">
-        <span className="text-xl font-black text-[#F4ECC2]">Leute finden</span>
-        <Search aria-hidden="true" className="h-6 w-6 shrink-0 text-[#DE754B]" strokeWidth={2.5} />
-      </span>
-      <span aria-hidden="true" className="mt-3.5 flex justify-between gap-2">
-        {others.slice(0, BANNER_FACES).map((p) => (
-          <PlayerAvatar key={p.id} player={p} sizeClass="aspect-square w-[14%] max-w-14 text-base" />
-        ))}
-      </span>
-    </button>
   );
 }
 
