@@ -39,9 +39,12 @@ describe('Eigene offene Spiele', () => {
     expect(html).not.toContain('>Jona<');
     expect(html.match(/>Resultat</g)).toHaveLength(2);
   });
-  it('Titel ohne Liga, Monat und Frist', () => {
+  it('Liga und Gruppengrösse unter dem Titel, ausser Kong zeigt sie schon', () => {
+    expect(render({ showLeague: true })).toContain('>Liga 4 · 4er-Gruppe<');
+    expect(render({ showLeague: false })).not.toContain('Liga 4');
+  });
+  it('Titel ohne Monat und Frist', () => {
     expect(render()).toContain('>Noch 2 Spiele<');
-    expect(render()).not.toContain('Liga 4');
     expect(render()).not.toContain('22:00');
   });
   it('nach der Resultatsperre ohne WhatsApp, mit dem Stand statt dem Knopf', () => {

@@ -36,13 +36,28 @@ export function gamesTitle({ season, meId, canPlay, missing = null }) {
   return { title, note, played: played.length, total };
 }
 
-/** Titel und ein Balken pro Spiel, der sich orange füllt. */
-function GamesHeader({ season, me, canPlay, missing }) {
+/**
+ * Titel und ein Balken pro Spiel, der sich orange füllt. Unter dem Titel die Pflichtspiele und die Liga; auf schmalen
+ * Handys rutscht die Liga auf eine eigene Zeile, der Punkt davor verschwindet dann links aus dem Bild.
+ */
+function GamesHeader({ season, me, canPlay, missing, showLeague }) {
   const { title, note, played, total } = gamesTitle({ season, meId: me.id, canPlay, missing });
+  const league = showLeague && season.leagues.find((l) => l.playerIds.includes(me.id));
+  const notes = [note, league && `${league.name} · ${league.playerIds.length}er-Gruppe`].filter(Boolean);
   return (
     <div className="px-0.5 pt-1.5">
       <h2 className="text-[26px] leading-8 font-black text-[#F4ECC2]">{title}</h2>
-      {note && <p className="mt-1 text-[15px] text-[#8E95A2]">{note}</p>}
+      {notes.length > 0 && (
+        <div className="mt-1 overflow-hidden text-[15px] text-[#8E95A2]">
+          <p className="-ml-3 flex flex-wrap">
+            {notes.map((text) => (
+              <span key={text} className="before:inline-block before:w-3 before:text-center before:content-['·']">
+                {text}
+              </span>
+            ))}
+          </p>
+        </div>
+      )}
       <div aria-hidden="true" className="mt-3.5 flex gap-1.5">
         {Array.from({ length: total }, (_, i) => (
           <span key={i} className={`h-2 flex-1 rounded-full ${i < played ? 'bg-[#DE754B]' : 'bg-[#2B2F37]'}`} />
@@ -55,11 +70,10 @@ function GamesHeader({ season, me, canPlay, missing }) {
 /**
  * „Meine Spiele“: die eigenen Partien ohne Resultat. Pro Zeile nur das Gegenüber, denn man selbst
  * spielt ja immer mit; ein Tipp auf Bild oder Name öffnet die Player Card.
- * Monat, Liga und Frist stehen nicht hier: der Monat ist im Kopf der App, die Liga im Tab „Ligen“ und die Frist ab
- * dem 20. in der Box darüber.
+ * Monat und Frist stehen nicht hier: der Monat ist im Kopf der App und die Frist ab dem 20. in der Box darüber.
  * children: darunter die gespielten in einer Box, ältere eingeklappt (OwnResults).
  * Auf schmalen Handys ist alles etwas enger, damit kurze Namen nicht mitten im Wort umbrechen.
- * showRequired: Pflichtspiele unter dem Titel nennen.
+ * showRequired: Pflichtspiele unter dem Titel nennen. showLeague: die eigene Liga auch, solange Kong sie nicht zeigt.
  * canArrange: false, sobald keine Resultate mehr möglich sind, dann ohne WhatsApp.
  */
 export function OpenGames({
@@ -69,6 +83,7 @@ export function OpenGames({
   describeMatch,
   canArrange,
   showRequired,
+  showLeague,
   onRecord,
   onSelectMember,
   children,
@@ -84,6 +99,7 @@ export function OpenGames({
         me={me}
         canPlay={canArrange}
         missing={showRequired ? (requiredStatus(season, me.id)?.missing ?? null) : null}
+        showLeague={showLeague}
       />
       {open.map((m) => {
         const opponent = playersById[m.player1Id === me.id ? m.player2Id : m.player1Id];
