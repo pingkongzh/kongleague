@@ -519,7 +519,7 @@ export function MainScreen({ data }) {
             {season && <SearchButton open={search.isOpen} onClick={search.toggle} />}
           </MonthTitle>
         )}
-        {tab === 'standings' && view === 'table' && season && search.isOpen && <PeopleSearch search={search} />}
+        {tab === 'standings' && view === 'table' && season && search.isOpen && <PeopleSearch search={search} me={me} />}
         {tab === 'standings' && view === 'table' && !search.isOpen && season && season.leagues.length > 0 && (
           <ResultsRow
             results={fresh}

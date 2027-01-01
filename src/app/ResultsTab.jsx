@@ -405,7 +405,7 @@ export function ResultsTab({ season, me, playersById, onSelectMember, onSeen, on
         </button>
         <SearchButton open={search.isOpen} onClick={search.toggle} />
       </div>
-      {search.isOpen && <PeopleSearch search={search} />}
+      {search.isOpen && <PeopleSearch search={search} me={me} />}
       {search.found && <FoundResults found={search.found} {...{ season, me, playersById, onSelectMember }} />}
       {!search.isOpen && (
         <RowsBox>

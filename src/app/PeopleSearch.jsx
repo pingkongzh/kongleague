@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { LEVEL_BANDS, levelBand } from '../backend/nextMonthPreview';
+import { levelBand } from '../backend/nextMonthPreview';
 import { matchesName } from '../backend/memberSearch';
+import { levelFilters, sortByCloseness } from '../backend/peopleOrder';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { SearchField } from './SearchField';
 import { shortLevel } from './shortLevel';
@@ -34,31 +35,32 @@ export function usePeopleSearch(season, playersById) {
   };
 }
 
-/** Gesichter mit Name und Klassierung zum Antippen, zuerst die mit Foto. withLevels: nach Niveau eingrenzen. */
-export function PeoplePicker({ people, onPick, withLevels = false }) {
-  const [band, setBand] = useState(null);
-  const bands = LEVEL_BANDS.filter((b) => people.some((p) => levelBand(p.sttClass) === b.id));
-  const showLevels = withLevels && bands.length > 1;
-  const shown = people
-    .filter((p) => !showLevels || !band || levelBand(p.sttClass) === band)
-    .sort(
-      (a, b) => Boolean(b.avatarUrl) - Boolean(a.avatarUrl) || (a.nickname || '').localeCompare(b.nickname || '', 'de'),
-    );
+/** Gesichter mit Name und Klassierung zum Antippen, wer mir am nächsten ist zuerst. withLevels: nach Niveau eingrenzen. */
+export function PeoplePicker({ people, me, onPick, withLevels = false }) {
+  const [chosen, setChosen] = useState(null);
+  // Mich selbst suche ich nicht, ausser ich tippe meinen Namen
+  const others = withLevels ? people.filter((p) => p.id !== me.id) : people;
+  const filters = withLevels ? levelFilters(others, me) : [];
+  const level = filters.some((f) => f.id === chosen) ? chosen : (filters[0]?.id ?? 'all');
+  const shown = sortByCloseness(
+    others.filter((p) => level === 'all' || levelBand(p.sttClass) === level),
+    me,
+  );
   return (
     <div className="rounded-3xl border border-[#24272D] bg-[#181A1E] px-3 pt-3.5 pb-4">
-      {showLevels && (
-        <div role="group" aria-label="Klassierung" className="mb-4 flex gap-1.5">
-          {[{ id: null, label: 'Alle' }, ...bands].map((b) => (
+      {filters.length > 0 && (
+        <div role="group" aria-label="Niveau" className="mb-4 flex gap-1.5 max-[359px]:gap-1">
+          {filters.map((f) => (
             <button
-              key={b.label}
+              key={f.id}
               type="button"
-              aria-pressed={band === b.id}
-              onClick={() => setBand(b.id)}
-              className={`h-10 min-w-0 flex-1 rounded-full text-[13px] font-bold ${
-                band === b.id ? 'bg-[#F4ECC2] text-[#060708]' : 'bg-[#252830] text-[#C9CDD3]'
+              aria-pressed={level === f.id}
+              onClick={() => setChosen(f.id)}
+              className={`h-10 flex-auto rounded-full px-2 text-[13px] font-bold whitespace-nowrap max-[359px]:px-1.5 max-[359px]:text-xs ${
+                level === f.id ? 'bg-[#F4ECC2] text-[#060708]' : 'bg-[#252830] text-[#C9CDD3]'
               }`}
             >
-              {b.label}
+              {f.label}
             </button>
           ))}
         </div>
@@ -76,17 +78,26 @@ export function PeoplePicker({ people, onPick, withLevels = false }) {
           </button>
         ))}
       </div>
+      {level !== 'all' && (
+        <button
+          type="button"
+          onClick={() => setChosen('all')}
+          className="-mb-3 mt-2 h-11 w-full text-[13px] font-bold text-[#DE754B]"
+        >
+          Alle {others.length} Leute zeigen
+        </button>
+      )}
     </div>
   );
 }
 
 /** Suchfeld und darunter die Gesichter, bis die Person feststeht. Ohne autoFocus: Die Tastatur würde sie verdecken. */
-export function PeopleSearch({ search }) {
+export function PeopleSearch({ search, me }) {
   const { query, typed, hits, found, type, pick } = search;
   return (
     <>
       <SearchField value={query} onChange={type} label="Name suchen" placeholder="Name suchen" />
-      {!found && hits.length > 0 && <PeoplePicker people={hits} onPick={pick} withLevels={!typed} />}
+      {!found && hits.length > 0 && <PeoplePicker people={hits} me={me} onPick={pick} withLevels={!typed} />}
       {typed && hits.length === 0 && (
         <p className="rounded-3xl border border-[#24272D] bg-[#181A1E] p-4 text-sm text-[#C9CDD3]">
           Niemand mit diesem Namen in den Ligen von diesem Monat.

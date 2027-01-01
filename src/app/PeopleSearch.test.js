@@ -8,30 +8,33 @@ const people = [
   { id: 'b', nickname: 'Milo', sttClass: 'C7', avatarUrl: 'milo.jpg' },
   { id: 'c', nickname: 'Juna', sttClass: 'Hobby', avatarUrl: 'juna.jpg' },
 ];
+const me = { id: 'me', nickname: 'Kim', sttClass: 'C9' };
 const noop = () => {};
 const names = (html) => html.match(/>(Anouk|Milo|Juna)</g)?.map((n) => n.slice(1, -1)) ?? [];
 const search = (state) =>
   renderToStaticMarkup(
     createElement(PeopleSearch, {
+      me,
       search: { query: '', typed: false, hits: people, found: null, type: noop, pick: noop, ...state },
     }),
   );
 
 describe('Leute suchen', () => {
-  it('zuerst die Leute mit Foto, nach Name', () => {
-    const html = renderToStaticMarkup(createElement(PeoplePicker, { people, onPick: noop }));
-    expect(names(html)).toEqual(['Juna', 'Milo', 'Anouk']);
+  it('zuerst, wer mir am nächsten ist', () => {
+    const html = renderToStaticMarkup(createElement(PeoplePicker, { people, me, onPick: noop }));
+    expect(names(html)).toEqual(['Milo', 'Anouk', 'Juna']);
   });
 
-  it('vor dem Tippen alle Gesichter, mit Auswahl der Klassierung', () => {
-    const html = search({});
-    expect(names(html)).toHaveLength(3);
-    expect(html).toContain('>Alle<');
-    expect(html).not.toContain('>A/B<'); // hat hier niemand
+  it('vor dem Tippen mein Niveau ohne mich selbst, mit Knopf zu allen', () => {
+    const html = search({ hits: [...people, me] });
+    expect(names(html)).toEqual(['Milo']);
+    expect(html).not.toContain('>Kim<');
+    expect(html).toContain('>Mein Niveau<');
+    expect(html).toContain('Alle 3 Leute zeigen');
   });
 
   it('beim Tippen nur die Treffer, mit der gefundenen Person keine Gesichter mehr', () => {
-    expect(names(search({ query: 'u', typed: true, hits: [people[0], people[2]] }))).toEqual(['Juna', 'Anouk']);
+    expect(names(search({ query: 'u', typed: true, hits: [people[0], people[2]] }))).toEqual(['Anouk', 'Juna']);
     expect(names(search({ query: 'Milo', typed: true, hits: [people[1]], found: people[1] }))).toEqual([]);
     expect(search({ query: 'xyz', typed: true, hits: [] })).toContain('Niemand mit diesem Namen');
   });
