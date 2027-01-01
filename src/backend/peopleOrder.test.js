@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitsLevel, withoutLeague, levelFilters, myGroup, outsideTag, sortByCloseness } from './peopleOrder';
+import { fitsLevel, withoutLeague, levelFilters, myLeague, outsideTag, sortByCloseness } from './peopleOrder';
 
 const person = (nickname, sttClass, avatarUrl = null) => ({ id: nickname, nickname, sttClass, avatarUrl });
 const people = [
@@ -37,28 +37,23 @@ it('ähnlichste Klassierung zuerst, bei gleicher zuerst mit Foto', () => {
 
 describe('gemischte Gruppe', () => {
   const me = { id: 'ich', sttClass: 'C9' };
-  const season = { leagues: [{ playerIds: ['Ada'] }, { playerIds: ['ich', 'Eva', 'Flo'] }] };
-  const group = myGroup(season, me);
-  const names = (level) => people.filter((p) => fitsLevel(p, level, me, group)).map((p) => p.nickname);
+  const season = { leagues: [{ playerIds: ['Ada'] }, { name: 'Liga 2', playerIds: ['ich', 'Eva', 'Flo'] }] };
+  const league = myLeague(season, me);
+  const names = (level) => people.filter((p) => fitsLevel(p, level, me, league)).map((p) => p.nickname);
 
   it('„Mein Niveau“ zeigt auch die eigene Gruppe, die anderen Filter nur ihr Niveau', () => {
     expect(names('C')).toEqual(['Ben', 'Cleo', 'Dan', 'Eva', 'Flo']);
     expect(names('D')).toEqual(['Eva']);
-    expect(names('group')).toEqual(['Eva', 'Flo']);
+    expect(names('league')).toEqual(['Eva', 'Flo']);
   });
   it('„Mein Niveau“ gibt es auch, wenn nur die Gruppe passt', () =>
-    expect(levelFilters([people[4]], me, group).map((f) => f.label)).toEqual([
-      'Mein Niveau',
-      'Meine Liga',
-      'Alle',
-      'D',
-    ]));
-  it('alle gleich stark: nur „Alle“ und „Meine Liga“, und nichts, wenn alle in meiner Liga sind', () => {
+    expect(levelFilters([people[4]], me, league).map((f) => f.label)).toEqual(['Mein Niveau', 'Liga 2', 'Alle', 'D']));
+  it('alle gleich stark: nur „Alle“ und meine Liga, und nichts, wenn alle in meiner Liga sind', () => {
     const same = [person('Eva', 'C9'), person('Ben', 'C7')];
-    expect(levelFilters(same, me, group).map((f) => f.label)).toEqual(['Alle', 'Meine Liga']);
-    expect(levelFilters(same.slice(0, 1), me, group)).toEqual([]);
+    expect(levelFilters(same, me, league).map((f) => f.label)).toEqual(['Alle', 'Liga 2']);
+    expect(levelFilters(same.slice(0, 1), me, league)).toEqual([]);
   });
-  it('ohne Liga ist die Gruppe leer', () => expect(myGroup(season, { id: 'neu' }).size).toBe(0));
+  it('ohne Liga', () => expect(myLeague(season, { id: 'neu' })).toBeNull());
 });
 
 it('ohne Liga: Neue, Pausierte und Gesperrte, aber keine Ausgeschlossenen', () => {

@@ -30,9 +30,10 @@ export function sortByCloseness(people, me, tagOf = () => null) {
   );
 }
 
-/** Wer in diesem Monat in meiner Gruppe spielt, inkl. mir; leer ohne Liga. */
-export const myGroup = (season, me) =>
-  new Set((season?.leagues ?? []).find((l) => l.playerIds.includes(me.id))?.playerIds ?? []);
+/** Die Liga, in der ich diesen Monat spiele, oder null. */
+export const myLeague = (season, me) => (season?.leagues ?? []).find((l) => l.playerIds.includes(me.id)) ?? null;
+
+const isIn = (league, player) => Boolean(league?.playerIds.includes(player.id));
 
 /** Mitglieder, die diesen Monat in keiner Liga sind: Angemeldete ab nächstem Monat, Pausierte und Gesperrte. */
 export function withoutLeague(season, players) {
@@ -41,34 +42,34 @@ export function withoutLeague(season, players) {
 }
 
 /**
- * Passt die Person zum Filter? 'group' ist „Meine Liga“. Zu „Mein Niveau“ gehört immer auch die eigene Gruppe, wenn sie
+ * Passt die Person zum Filter? 'league' ist meine Liga. Zu „Mein Niveau“ gehört immer auch die eigene Gruppe, wenn sie
  * gemischt ist.
  */
-export const fitsLevel = (player, level, me, group) =>
+export const fitsLevel = (player, level, me, league) =>
   level === 'all' ||
-  (level === 'group' && group.has(player.id)) ||
+  (level === 'league' && isIn(league, player)) ||
   levelBand(player.sttClass) === level ||
-  (level === levelBand(me.sttClass) && group.has(player.id));
+  (level === levelBand(me.sttClass) && isIn(league, player));
 
 /**
- * Filter mit mindestens einer Person: „Mein Niveau“, „Meine Liga“, „Alle“, dann die anderen Niveaus, die nächsten zuerst
+ * Filter mit mindestens einer Person: „Mein Niveau“, meine Liga („Liga 5“), „Alle“, dann die anderen Niveaus, die nächsten zuerst
  * und bei gleichem Abstand das stärkere. Ohne Klassierung gilt Hobby, wie in der Vorschau. Leer, wenn es nichts zu wählen
- * gibt. own: gehört zu mir oder zeigt alle, im Gegensatz zu den einzelnen Niveaus.
+ * gibt.
  */
-export function levelFilters(people, me, group = new Set()) {
+export function levelFilters(people, me, league = null) {
   const indexOf = (band) => LEVEL_BANDS.findIndex((b) => b.id === band);
   const mine = indexOf(levelBand(me.sttClass));
   const used = new Set(people.map((p) => levelBand(p.sttClass)));
-  const inGroup = people.filter((p) => group.has(p.id));
-  if (inGroup.length > 0) used.add(LEVEL_BANDS[mine].id);
+  const inLeague = people.filter((p) => isIn(league, p));
+  if (inLeague.length > 0) used.add(LEVEL_BANDS[mine].id);
   const bands = LEVEL_BANDS.filter((b) => used.has(b.id)).sort(
     (a, b) => Math.abs(indexOf(a.id) - mine) - Math.abs(indexOf(b.id) - mine) || indexOf(a.id) - indexOf(b.id),
   );
-  const all = { id: 'all', label: 'Alle', own: true };
-  const league = inGroup.length > 0 ? [{ id: 'group', label: 'Meine Liga', own: true }] : [];
+  const all = { id: 'all', label: 'Alle' };
+  const own = inLeague.length > 0 ? [{ id: 'league', label: league.name }] : [];
   // Alle gleich stark: „Mein Niveau“ wäre dasselbe wie „Alle“
-  if (bands.length < 2) return inGroup.length > 0 && inGroup.length < people.length ? [all, ...league] : [];
+  if (bands.length < 2) return inLeague.length > 0 && inLeague.length < people.length ? [all, ...own] : [];
   const [first, ...rest] = bands;
   if (indexOf(first.id) !== mine) return [all, ...bands];
-  return [{ id: first.id, label: 'Mein Niveau', own: true }, ...league, all, ...rest];
+  return [{ id: first.id, label: 'Mein Niveau' }, ...own, all, ...rest];
 }

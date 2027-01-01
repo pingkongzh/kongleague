@@ -23,7 +23,7 @@ const search = (state) =>
         found: null,
         type: noop,
         pick: noop,
-        groupOf: () => new Set(),
+        leagueOf: () => null,
         outsideIds: new Set(),
         ...state,
       },
@@ -40,7 +40,7 @@ describe('Leute suchen', () => {
     const html = search({ hits: [...people, me] });
     expect(names(html)).toEqual(['Milo']);
     expect(html).not.toContain('>Kim<');
-    expect(html).toContain('>Mein Niveau<');
+    expect(html).toContain('aria-label="Mein Niveau"');
     expect(html).toContain('Alle 3 Leute zeigen');
   });
 

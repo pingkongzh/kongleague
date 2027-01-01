@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { groupWins } from '../backend/leagueWinner';
-import { fitsLevel, levelFilters, myGroup } from '../backend/peopleOrder';
+import { fitsLevel, levelFilters, myLeague } from '../backend/peopleOrder';
 import { sttRank } from '../rules/placement';
 import { Level, ProgressBar, ResultRow, RowsBox, monthProgress, recentResults, timeAgo } from './RecentResults';
 import { useHoldUpdate } from './appUpdate';
@@ -405,21 +405,21 @@ export function FoundResults({ season, found, ...props }) {
 }
 
 /**
- * Filter wie in der Suche, aber „Alle“ und „Meine Liga“ zuerst und „Alle“ gewählt: So sieht man beim Öffnen alles Neue. Zur
+ * Filter wie in der Suche, aber „Alle“ und meine Liga zuerst und „Alle“ gewählt: So sieht man beim Öffnen alles Neue. Zur
  * Wahl stehen nur Niveaus mit Resultaten. Eine Partie passt, sobald eine der beiden Personen passt.
  */
 function useLevelFilter(results, season, me, playersById) {
   const [chosen, setChosen] = useState('all');
   const people = results.flatMap((m) => [playersById[m.player1Id], playersById[m.player2Id]]).filter(Boolean);
-  const group = myGroup(season, me);
-  const found = levelFilters(people, me, group);
-  const first = ['all', 'group'];
+  const league = myLeague(season, me);
+  const found = levelFilters(people, me, league);
+  const first = ['all', 'league'];
   const filters = [
     ...first.flatMap((id) => found.filter((f) => f.id === id)),
     ...found.filter((f) => !first.includes(f.id)),
   ];
   const level = filters.some((f) => f.id === chosen) ? chosen : 'all';
-  const fits = (id) => level === 'all' || Boolean(playersById[id] && fitsLevel(playersById[id], level, me, group));
+  const fits = (id) => level === 'all' || Boolean(playersById[id] && fitsLevel(playersById[id], level, me, league));
   return { filters, level, setLevel: setChosen, fits, keep: (m) => fits(m.player1Id) || fits(m.player2Id) };
 }
 

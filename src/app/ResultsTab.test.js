@@ -196,7 +196,7 @@ describe('Filter nach Niveau', () => {
   it('„Alle“ zuerst und gewählt, dann mein Niveau und die nächsten, nur mit Resultaten', () => {
     const html = render([...games, ...open]);
     const filter = html.match(/aria-label="Filter".*?<\/div>/)[0];
-    expect(filter.replace(/<[^>]*>/g, ' ').match(/Alle|Meine Liga|Mein Niveau|A\/B|C|D|Hobby/g)).toEqual([
+    expect([...filter.matchAll(/<button[^>]*aria-label="([^"]*)"/g)].map((m) => m[1])).toEqual([
       'Alle',
       'Mein Niveau',
       'C',

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { matchesName } from '../backend/memberSearch';
-import { fitsLevel, levelFilters, myGroup, outsideTag, sortByCloseness } from '../backend/peopleOrder';
+import { fitsLevel, levelFilters, myLeague, outsideTag, sortByCloseness } from '../backend/peopleOrder';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { LevelFilter } from './LevelFilter';
 import { SearchField } from './SearchField';
@@ -30,7 +30,7 @@ export function usePeopleSearch(season, playersById, outside = []) {
     isOpen,
     typed,
     hits,
-    groupOf: (me) => myGroup(season, me),
+    leagueOf: (me) => myLeague(season, me),
     found,
     foundInLeague: inLeague.includes(found) ? found : null,
     outsideIds: new Set(outside.map((p) => p.id)),
@@ -57,15 +57,15 @@ function Tag({ children }) {
   );
 }
 
-/** Gesichter mit Name und Klassierung zum Antippen, wer mir am nächsten ist zuerst. withLevels: nach Niveau eingrenzen, group: siehe myGroup, tagOf: siehe outsideTag. */
-export function PeoplePicker({ people, me, group = new Set(), onPick, withLevels = false, tagOf = () => null }) {
+/** Gesichter mit Name und Klassierung zum Antippen, wer mir am nächsten ist zuerst. withLevels: nach Niveau eingrenzen, league: siehe myLeague, tagOf: siehe outsideTag. */
+export function PeoplePicker({ people, me, league = null, onPick, withLevels = false, tagOf = () => null }) {
   const [chosen, setChosen] = useState(null);
   // Mich selbst suche ich nicht, ausser ich tippe meinen Namen
   const others = withLevels ? people.filter((p) => p.id !== me.id) : people;
-  const filters = withLevels ? levelFilters(others, me, group) : [];
+  const filters = withLevels ? levelFilters(others, me, league) : [];
   const level = filters.some((f) => f.id === chosen) ? chosen : (filters[0]?.id ?? 'all');
   const shown = sortByCloseness(
-    others.filter((p) => fitsLevel(p, level, me, group)),
+    others.filter((p) => fitsLevel(p, level, me, league)),
     me,
     tagOf,
   );
@@ -131,7 +131,7 @@ function OutsideCard({ player, nextMonth, onSelectMember }) {
 
 /** Suchfeld und darunter die Gesichter, bis die Person feststeht. Ohne autoFocus: Die Tastatur würde sie verdecken. */
 export function PeopleSearch({ search, me, nextMonth, newMemberIds = new Set(), onSelectMember }) {
-  const { query, typed, hits, found, type, pick, groupOf, outsideIds } = search;
+  const { query, typed, hits, found, type, pick, leagueOf, outsideIds } = search;
   return (
     <>
       <SearchField value={query} onChange={type} label="Name suchen" placeholder="Name suchen" />
@@ -139,7 +139,7 @@ export function PeopleSearch({ search, me, nextMonth, newMemberIds = new Set(), 
         <PeoplePicker
           people={hits}
           me={me}
-          group={groupOf(me)}
+          league={leagueOf(me)}
           onPick={pick}
           withLevels={!typed}
           tagOf={(p) => outsideTag(p, outsideIds, newMemberIds)}
