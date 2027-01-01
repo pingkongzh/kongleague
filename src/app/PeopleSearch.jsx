@@ -85,7 +85,7 @@ export function PeopleSearch({ search }) {
   const { query, typed, hits, found, type, pick } = search;
   return (
     <>
-      <SearchField value={query} onChange={type} label="Name suchen" placeholder="Name tippen oder Gesicht wählen" />
+      <SearchField value={query} onChange={type} label="Name suchen" placeholder="Name suchen" />
       {!found && hits.length > 0 && <PeoplePicker people={hits} onPick={pick} withLevels={!typed} />}
       {typed && hits.length === 0 && (
         <p className="rounded-3xl border border-[#24272D] bg-[#181A1E] p-4 text-sm text-[#C9CDD3]">
