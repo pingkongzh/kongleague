@@ -92,7 +92,7 @@ function Face({ player, isMe, large = false, muted = false, onSelect }) {
 }
 
 /** Überlappende kleine Gesichter in einer zugeklappten Zeile; auf ganz schmalen Handys nur drei. */
-function FaceStack({ players, muted }) {
+export function FaceStack({ players, muted }) {
   return (
     <span aria-hidden="true" className="flex -space-x-2">
       {players.slice(0, 5).map((p, i) => (

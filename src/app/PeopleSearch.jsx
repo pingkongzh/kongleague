@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { Search } from 'lucide-react';
 import { LEVEL_BANDS, levelBand } from '../backend/nextMonthPreview';
 import { matchesName } from '../backend/memberSearch';
 import { PlayerAvatar } from '../components/PlayerAvatar';
+import { FaceStack } from './MonthPreview';
 import { SearchField } from './SearchField';
 import { shortLevel } from './shortLevel';
 
@@ -29,6 +31,7 @@ export function usePeopleSearch(season, playersById) {
     found: isOpen ? (picked ?? (typed && hits.length === 1 ? hits[0] : null)) : null,
     type: (text) => change(text),
     pick: (player) => change(player.nickname, player.id),
+    open: () => change(''),
     toggle: () => change(isOpen ? null : ''),
     close: () => change(null),
   };
@@ -77,6 +80,27 @@ export function PeoplePicker({ people, onPick, withLevels = false }) {
         ))}
       </div>
     </div>
+  );
+}
+
+/** In „Meine Spiele“: Zeile zur Suche, mit ein paar Gesichtern aus den anderen Ligen, zuerst die mit Foto. */
+export function FindPeopleRow({ season, playersById, me, onOpen }) {
+  const others = season.leagues
+    .filter((l) => !l.playerIds.includes(me.id))
+    .flatMap((l) => l.playerIds.map((id) => playersById[id]))
+    .filter(Boolean)
+    .sort((a, b) => Boolean(b.avatarUrl) - Boolean(a.avatarUrl));
+  if (others.length === 0) return null;
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="flex min-h-16 w-full items-center gap-3 rounded-3xl border border-[#24272D] bg-[#181A1E] px-4 text-left transition hover:bg-[#1D2025]"
+    >
+      <Search aria-hidden="true" className="h-5 w-5 shrink-0 text-[#DE754B]" strokeWidth={2.5} />
+      <span className="flex-1 text-base font-semibold text-[#F3F4F6]">Leute finden</span>
+      <FaceStack players={others} />
+    </button>
   );
 }
 

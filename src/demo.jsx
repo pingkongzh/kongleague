@@ -107,5 +107,3 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     <MainScreen data={data} />
   </>,
 );
-// Gleich im Tab „Ligen“ starten
-setTimeout(() => [...document.querySelectorAll('button')].find((b) => b.textContent.startsWith('Ligen'))?.click(), 300);

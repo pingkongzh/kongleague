@@ -10,7 +10,7 @@ import { OpenGames } from './OpenGames';
 import { OwnResults } from './RecentResults';
 import { FoundResults, NewBadge, ResultsTab, ResultsRow, newResults, newWinner, readSeen } from './ResultsTab';
 import { RulesModal } from './RulesModal';
-import { PeopleSearch, usePeopleSearch } from './PeopleSearch';
+import { FindPeopleRow, PeopleSearch, usePeopleSearch } from './PeopleSearch';
 import { SearchButton } from './SearchField';
 import { StandingsTab } from './StandingsTab';
 import { RecordLeagueMatchModal } from '../features/league/RecordLeagueMatchModal';
@@ -510,6 +510,19 @@ export function MainScreen({ data }) {
               />
             </OpenGames>
           </div>
+        )}
+        {tab === 'matches' && season && season.leagues.length > 0 && (
+          <FindPeopleRow
+            season={season}
+            playersById={playersById}
+            me={me}
+            onOpen={() => {
+              setTab('standings');
+              setView('table');
+              search.open();
+              window.scrollTo({ top: 0 });
+            }}
+          />
         )}
         {tab === 'matches' && gamesFirst && nextMonthCard}
         {tab === 'standings' && view === 'table' && (!season || season.leagues.length > 0) && (

@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { PeoplePicker, PeopleSearch } from './PeopleSearch.jsx';
+import { FindPeopleRow, PeoplePicker, PeopleSearch } from './PeopleSearch.jsx';
 
 const people = [
   { id: 'a', nickname: 'Anouk', sttClass: 'D2' },
@@ -18,6 +18,20 @@ const search = (state) =>
   );
 
 describe('Leute suchen', () => {
+  it('Zeile in „Meine Spiele“ mit Gesichtern aus den anderen Ligen, sonst keine Zeile', () => {
+    const playersById = Object.fromEntries(people.map((p) => [p.id, p]));
+    const row = (leagues) =>
+      renderToStaticMarkup(
+        createElement(FindPeopleRow, { season: { leagues }, playersById, me: people[0], onOpen: noop }),
+      );
+    const own = { id: 'l1', playerIds: ['a', 'b'] };
+    const html = row([own, { id: 'l2', playerIds: ['c'] }]);
+    expect(html).toContain('Leute finden');
+    expect(html).toContain('juna.jpg');
+    expect(html).not.toContain('milo.jpg');
+    expect(row([own])).toBe('');
+  });
+
   it('zuerst die Leute mit Foto, nach Name', () => {
     const html = renderToStaticMarkup(createElement(PeoplePicker, { people, onPick: noop }));
     expect(names(html)).toEqual(['Juna', 'Milo', 'Anouk']);
