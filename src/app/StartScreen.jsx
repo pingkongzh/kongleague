@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { crowdText, departureMonth, useStartNumbers } from '../backend/startNumbers';
 import balloonImage from './assets/ballone.webp';
 import planeImage from './assets/flieger.webp';
+import kongImage from './assets/kong-teile.webp';
 import startImage from './assets/startbild.webp';
 import { SCENE, drawScene } from './startScene';
 
@@ -23,7 +24,7 @@ function loadImage(src) {
 }
 
 /**
- * Kong im Doppeldecker. Hintergrund, Flieger und Ballone erscheinen zusammen, sobald alle geladen sind.
+ * Kong jongliert im Doppeldecker, ab und zu springt er dem Ball mit dem Fallschirm nach. Hintergrund, Flieger und Ballone erscheinen zusammen, sobald alle geladen sind.
  * Wer am Handy „Bewegung reduzieren“ eingestellt hat, sieht das Bild still.
  */
 function FlyingKong() {
@@ -36,10 +37,10 @@ function FlyingKong() {
     let stopped = false;
     let request = 0;
 
-    Promise.all([loadImage(planeImage), loadImage(balloonImage), loadImage(startImage)])
-      .then(([plane, balloons]) => {
+    Promise.all([planeImage, kongImage, balloonImage, startImage].map(loadImage))
+      .then(([plane, kong, balloons]) => {
         if (stopped) return;
-        drawScene(ctx, { plane, balloons }, 0);
+        drawScene(ctx, { plane, kong, balloons }, 0);
         setReady(true);
         if (still) return;
         let start = null;
@@ -48,7 +49,7 @@ function FlyingKong() {
           start ??= now;
           if (now - last >= FRAME_MS - 2) {
             last = now;
-            drawScene(ctx, { plane, balloons }, (now - start) / 1000);
+            drawScene(ctx, { plane, kong, balloons }, (now - start) / 1000);
           }
           request = window.requestAnimationFrame(frame);
         };
@@ -73,7 +74,7 @@ function FlyingKong() {
         width={1000}
         height={Math.round((1000 * SCENE.height) / SCENE.width)}
         role="img"
-        aria-label="Gorilla Kong fliegt im Sonnenuntergang einen Doppeldecker"
+        aria-label="Gorilla Kong fliegt im Sonnenuntergang einen Doppeldecker und jongliert einen Tischtennisball"
         className={PICTURE}
         style={PLANE_POSITION}
       />

@@ -1,11 +1,12 @@
 // Bewegtes Startbild: Der Flieger schwebt, der Propeller dreht, die silbernen Fäden flattern im Fahrtwind.
+// Kong, Schläger, Ball und Fallschirme kommen aus `kong-teile.webp`; was sie tun, steht in `kongStory.js`.
 // Alle Masse in Pixeln der Vorlage (1170 × 2532); der Hintergrund ohne Flieger und Ballone ist `startbild.webp`.
 
+import { storyAt } from './kongStory';
+
 export const SCENE = { width: 1170, height: 2532 };
-/** Lage des freigestellten Fliegers (`flieger.webp`) in der Vorlage. */
+/** Lage des freigestellten Fliegers (`flieger.webp`, leeres Cockpit) in der Vorlage. */
 const PLANE = { x: 180, y: 370, width: 900, height: 540 };
-/** Bereich, in dem sich etwas bewegt; nur er wird neu gezeichnet. */
-const MOVING = { y: 330, height: 900 };
 /** Ballone (`ballone.webp`, nebeneinander): Ecke oben links in der Vorlage, dazu die Seile zwischen Hülle und Korb. */
 const BALLOON = { width: 110, height: 160 };
 const BALLOONS = [
@@ -218,25 +219,258 @@ function drawBalloons(ctx, image) {
   });
 }
 
-/** Zeichnet Flieger und Ballone zur Zeit t in ein Canvas im Seitenverhältnis der Vorlage. */
-export function drawScene(ctx, { plane, balloons }, t) {
+// --- Kong und seine Teile: Ausschnitt in `kong-teile.webp` [x, y, Breite, Höhe]
+const PART_SCALE = 769 / 900;
+const PARTS = {
+  kong: [0, 0, 179, 180],
+  chute: [0, 190, 256, 111],
+  hand: [190, 0, 48, 42],
+  arm: [250, 0, 37, 94],
+  leg: [300, 0, 55, 77],
+  belly: [190, 98, 119, 94],
+};
+const KONG_CENTER = { x: 392, y: 700 };
+const HAND = { x: 434, top: 545, bottom: 594 };
+const EYES = [
+  [357.5, 643.5],
+  [406, 641.5],
+];
+const BALL_RADIUS = 15;
+
+/** Zeichnet ein Teil so, dass sein Punkt (ax, ay) im Ursprung liegt. */
+function drawPart(ctx, sheet, name, ax, ay) {
+  const [x, y, width, height] = PARTS[name];
+  ctx.drawImage(sheet, x, y, width, height, -ax, -ay, width / PART_SCALE, height / PART_SCALE);
+}
+
+function at(ctx, x, y, angle, draw) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  draw();
+  ctx.restore();
+}
+
+/** Schweben: auf und ab, dazu ein leichtes Wippen; `amount` 0 heisst ruhig. */
+function hover(ctx, t, amount = 1) {
+  ctx.translate(PIVOT.x, PIVOT.y + amount * 11 * Math.sin((TAU * t) / 4));
+  ctx.rotate(amount * 0.013 * Math.sin((TAU * t) / 4 - 0.9));
+  ctx.translate(-PIVOT.x, -PIVOT.y);
+}
+
+/** Fallschirm über (0, 0): `open` 0 bis 1, `length` ist der Abstand bis zum Rand der Kappe. */
+function drawChute(ctx, sheet, open, { length, reach, size = 1, ropes = true }) {
+  const width = (0.25 + 0.75 * open) * size;
+  const height = (0.5 + 0.5 * open + 0.25 * Math.sin(Math.PI * open)) * size;
+  const edge = -length * (0.35 + 0.65 * open);
+  if (ropes) {
+    ctx.strokeStyle = '#D9CDA4';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (const u of [-1, -0.6, -0.2, 0.2, 0.6, 1]) {
+      ctx.moveTo(Math.sign(u) * reach, 0);
+      ctx.lineTo(u * 145 * width, edge);
+    }
+    ctx.stroke();
+  }
+  ctx.save();
+  ctx.translate(0, edge);
+  ctx.scale(width, height);
+  drawPart(ctx, sheet, 'chute', 150, 119);
+  ctx.restore();
+}
+
+/** Losgelassener Fallschirm: der Fahrtwind trägt ihn nach hinten oben davon. */
+function drawLostChute(ctx, sheet, gone, x, y, options) {
+  at(ctx, x - 260 * gone - 420 * gone ** 2, y - 90 * gone - 60 * gone ** 2, -0.5 * Math.min(1, gone), () =>
+    drawChute(ctx, sheet, 1 - 0.35 * Math.min(1, gone), { ...options, ropes: gone < 0.12 }),
+  );
+}
+
+/** Das lose Ende des Schals: weht im Flieger nach hinten, beim Fallen nach oben. */
+function drawScarf(ctx, t, { air, falling }) {
+  const angle = Math.PI - 0.2 + air * 0.35 + falling * 1.1;
+  const points = [];
+  for (let i = 0; i <= 8; i++) {
+    const u = i / 8;
+    const wave = 9 * u * Math.sin(TAU * (u * 0.9 - t * 1.4));
+    points.push([
+      330 + 138 * u * Math.cos(angle) - wave * Math.sin(angle),
+      750 + 138 * u * Math.sin(angle) + wave * Math.cos(angle),
+    ]);
+  }
+  ctx.lineCap = 'butt';
+  ctx.lineWidth = 27;
+  ctx.strokeStyle = '#B83A26';
+  trace(ctx, points);
+  ctx.stroke();
+  ctx.lineCap = 'round';
+}
+
+function drawEyes(ctx, ball) {
+  for (const [x, y] of EYES) {
+    const angle = Math.atan2(ball.y - 12 - y, ball.x - x);
+    // Blick nach oben und unten etwas überzeichnet, damit man das Mitschauen sieht
+    const up = Math.min(1, Math.max(0, (535 - ball.y) / 150));
+    const down = Math.min(1, Math.max(0, (ball.y - 600) / 200));
+    const px = x + 6.2 * Math.cos(angle) + 1.2 * (1 - up);
+    const py = y + 0.5 - 8 * up + 7.5 * down;
+    ctx.fillStyle = '#17120B';
+    ctx.beginPath();
+    ctx.arc(px, py, 8.1, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = '#F1E6C8';
+    ctx.beginPath();
+    ctx.arc(px - 3, py - 3, 2.8, 0, TAU);
+    ctx.fill();
+  }
+}
+
+function drawOval(ctx, x, y, rx, ry, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, 0, 0, TAU);
+  ctx.fill();
+}
+
+/** Hand und Schläger. Die Hand geht mit, der Arm bleibt am Körper: nur das obere Stück wird leicht gestreckt. */
+function drawPaddle(ctx, sheet, { hand, bladeX, bladeY }, ball) {
+  const { x, top, bottom } = HAND;
+  const lifted = hand * 0.7;
+  const height = bottom - top - lifted;
+  ctx.drawImage(sheet, ...PARTS.hand, x, top + lifted, 56, height);
+  const grip = bottom - (20 * height) / (bottom - top);
+  const tilt = -0.1 + hand * 0.004;
+  const ex = bladeX - 30 * Math.cos(tilt);
+  const ey = bladeY + 3 - 30 * Math.sin(tilt);
+  ctx.lineCap = 'butt';
+  for (const [color, width, dy] of [
+    ['#8A6030', 12.5, 0.5],
+    ['#BC8A47', 9, -0.5],
+  ]) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(458, grip + dy);
+    ctx.lineTo(ex, ey + dy);
+    ctx.stroke();
+  }
+  ctx.lineCap = 'round';
+  // Blatt von schräg oben, mit dem Schatten des Balls
+  at(ctx, bladeX, bladeY, tilt, () => {
+    drawOval(ctx, 0, 4.5, 39, 14.5, '#1E130E');
+    drawOval(ctx, 0, 0, 39, 14.5, '#1E130E');
+    drawOval(ctx, 0, -0.5, 36, 11.5, '#C24127');
+    drawOval(ctx, -15, -3.5, 11, 3.2, 'rgba(226, 120, 90, 0.5)');
+    const height = bladeY - BALL_RADIUS - ball.y;
+    const near = height > -6 && Math.abs(ball.x - bladeX) < 30 ? Math.max(0, 1 - height / 70) : 0;
+    if (near) drawOval(ctx, ball.x - bladeX, 1, 13 - 4 * near, 4.5, `rgba(40, 12, 8, ${0.45 * near})`);
+  });
+  drawOval(ctx, 462, grip + 1, 15, 12.3, '#8B775A');
+}
+
+function drawKong(ctx, sheet, { kong, paddle, ball }, t) {
+  const { air, falling } = kong;
+  ctx.translate(KONG_CENTER.x + kong.x, KONG_CENTER.y + kong.y);
+  ctx.rotate(kong.turn);
+  ctx.translate(-KONG_CENTER.x, -KONG_CENTER.y);
+  if (kong.chute) at(ctx, 392, 738, 0, () => drawChute(ctx, sheet, kong.chute, { length: 262, reach: 62 }));
+  drawScarf(ctx, t, kong);
+  if (air) {
+    // Im Cockpit stecken Bauch, Beine und linker Arm hinter dem Oberkörper
+    const tucked = 70 * (1 - air);
+    const kick = falling * 0.5 * Math.sin(t * 17) + (1 - falling) * 0.12 * Math.sin(t * 3.4);
+    at(ctx, 364, 806 - tucked, 0.28 + kick, () => drawPart(ctx, sheet, 'leg', 26, 14));
+    at(ctx, 420, 806 - tucked, -0.22 + kick * -0.9, () => drawPart(ctx, sheet, 'leg', 26, 14));
+    at(ctx, 392, 776 - tucked, 0, () => drawPart(ctx, sheet, 'belly', 70, 45));
+    const wave = falling * (0.35 + 0.5 * Math.sin(t * 19));
+    at(ctx, 330 + tucked, 738, -0.75 - wave, () => drawPart(ctx, sheet, 'arm', 22, 92));
+  }
+  at(ctx, 280, 552, 0, () => drawPart(ctx, sheet, 'kong', 0, 0));
+  // Der Ball aus Kongs Sicht
+  const seen = { x: ball.x - kong.x, y: ball.y - kong.y };
+  drawEyes(ctx, seen);
+  drawPaddle(ctx, sheet, paddle, seen);
+}
+
+/** Leitwerk und Rumpf vor dem Cockpit noch einmal, damit Kong darin sitzt und nicht davor. */
+function drawCockpitFront(ctx, plane) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(191, 696);
+  ctx.lineTo(270, 695);
+  ctx.lineTo(337, 769);
+  ctx.ellipse(401, 750, 76, 18.5, -0.14, Math.PI * 0.85, 0, true);
+  ctx.lineTo(560, 735);
+  ctx.lineTo(560, 910);
+  ctx.lineTo(180, 910);
+  ctx.clip();
+  ctx.drawImage(plane, PLANE.x, PLANE.y, PLANE.width, PLANE.height);
+  ctx.restore();
+}
+
+function drawBall(ctx, sheet, { x, y, chute }, old) {
+  if (chute) at(ctx, x, y, 0, () => drawChute(ctx, sheet, chute, { length: 62, reach: 8, size: 0.36 }));
+  // Feine Bewegungsspur
+  for (let i = 5; i >= 1; i--) {
+    drawOval(
+      ctx,
+      x + ((old.x - x) * i) / 5,
+      y + ((old.y - y) * i) / 5,
+      15 - i * 0.5,
+      15 - i * 0.5,
+      'rgba(226, 213, 176, 0.09)',
+    );
+  }
+  drawOval(ctx, x, y, BALL_RADIUS, BALL_RADIUS, '#C9BC97');
+  drawOval(ctx, x - 1.2, y - 1.6, 13, 13, '#E6DAB6');
+}
+
+/** Zeichnet die ganze Szene zur Zeit t in ein Canvas im Seitenverhältnis der Vorlage. */
+export function drawScene(ctx, { plane, kong: sheet, balloons }, t) {
   const scale = ctx.canvas.width / SCENE.width;
+  const story = storyAt(t);
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
-  ctx.clearRect(0, MOVING.y, SCENE.width, MOVING.height);
+  ctx.clearRect(0, 0, SCENE.width, SCENE.height);
   drawBalloons(ctx, balloons);
   drawWind(ctx, t);
-
-  // Schweben: auf und ab, dazu ein leichtes Wippen
-  ctx.translate(PIVOT.x, PIVOT.y + 11 * Math.sin((TAU * t) / 4));
-  ctx.rotate(0.013 * Math.sin((TAU * t) / 4 - 0.9));
-  ctx.translate(-PIVOT.x, -PIVOT.y);
-
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  const drawn = STRANDS.map((s) => drawStrand(ctx, s, t));
-  ctx.drawImage(plane, PLANE.x, PLANE.y, PLANE.width, PLANE.height);
-  drawPropeller(ctx, t);
-  drawn.forEach((points, i) => {
-    if (i % 3 === 0) drawSparkle(ctx, points[6 + (i % 11)], 15 * Math.sin(TAU * (t / 2 + i * 0.29)));
+
+  const inPlane = (draw) => {
+    ctx.save();
+    ctx.translate(story.plane.x, story.plane.y);
+    hover(ctx, t);
+    draw();
+    ctx.restore();
+  };
+
+  let drawn;
+  inPlane(() => {
+    drawn = STRANDS.map((s) => drawStrand(ctx, s, t));
+    ctx.drawImage(plane, PLANE.x, PLANE.y, PLANE.width, PLANE.height);
   });
+
+  const { kong, ball } = story;
+  if (kong.chuteGone !== null) drawLostChute(ctx, sheet, kong.chuteGone, 392, 618, { length: 262, reach: 62 });
+  ctx.save();
+  hover(ctx, t, 1 - kong.air);
+  drawKong(ctx, sheet, story, t);
+  ctx.restore();
+
+  inPlane(() => {
+    if (kong.inside) drawCockpitFront(ctx, plane);
+    drawPropeller(ctx, t);
+    drawn.forEach((points, i) => {
+      if (i % 3 === 0) drawSparkle(ctx, points[6 + (i % 11)], 15 * Math.sin(TAU * (t / 2 + i * 0.29)));
+    });
+  });
+
+  if (ball.chuteGone !== null) {
+    drawLostChute(ctx, sheet, ball.chuteGone, ball.x, ball.y, { length: 62, reach: 8, size: 0.36 });
+  }
+  ctx.save();
+  hover(ctx, t, 1 - ball.air);
+  drawBall(ctx, sheet, ball, storyAt(Math.max(0, t - 0.055)).ball);
+  ctx.restore();
 }
