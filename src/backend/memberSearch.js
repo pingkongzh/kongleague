@@ -1,4 +1,4 @@
-// Suche in der Mitgliederliste der Admins: nach Nickname oder Telefonnummer.
+// Suche nach Leuten: für Admins nach Nickname oder Telefonnummer, im Tab „Ligen“ nur nach Nickname.
 
 // Ohne Unterschied von Gross-/Kleinschreibung und Akzenten («jerome» findet «Jérôme»)
 const plain = (text) =>
@@ -13,6 +13,16 @@ const phoneForms = (phone) => {
   const digits = (phone || '').replace(/\D/g, '');
   return [`00${digits}`, digits.replace(/^41/, '0')];
 };
+
+/** Trifft der Name zu? Ohne Eingabe niemand. */
+export function matchesName(player, query) {
+  const text = plain(query);
+  return text !== '' && plain(player?.nickname).includes(text);
+}
+
+/** Die Partien, in denen jemand mit diesem Namen spielt. */
+export const matchesOf = (matches, playersById, query) =>
+  matches.filter((m) => [m.player1Id, m.player2Id].some((id) => matchesName(playersById[id], query)));
 
 export function matchesMember(player, query) {
   const text = plain(query);

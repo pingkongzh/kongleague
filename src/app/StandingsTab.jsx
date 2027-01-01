@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
+import { matchesName } from '../backend/memberSearch';
 import { computeStandings, initiallyOpenLeague, promotionCandidateIndex } from '../lib/league';
 import { MatchScore } from './MatchScore';
 import { nameLink } from './nameLink';
@@ -68,9 +69,9 @@ const DOWN_ROW = 'bg-[#8E95A2]/10 shadow-[inset_3px_0_#8E95A2]';
 
 /**
  * Eine Zeile der Tabelle; ein Tipp irgendwo darauf öffnet die Player Card. large: eigene Liga.
- * Farbige Zeile: steigt nach heutigem Stand auf oder ab. fromTier: Liga im letzten Monat, falls eine andere.
+ * Farbige Zeile: steigt nach heutigem Stand auf oder ab. isHit: Treffer der Suche, hell umrandet. fromTier: Liga im letzten Monat, falls eine andere.
  */
-function StandingRow({ row, rank, possible, isMe, isUp, isDown, fromTier, large, onSelectMember }) {
+function StandingRow({ row, rank, possible, isMe, isUp, isDown, fromTier, large, isHit, onSelectMember }) {
   const rankColor = isUp ? 'text-[#DE754B]' : isDown ? 'text-[#C9CDD3]' : 'text-[#6B7280]';
   return (
     <button
@@ -79,7 +80,9 @@ function StandingRow({ row, rank, possible, isMe, isUp, isDown, fromTier, large,
       onClick={() => onSelectMember(row.player.id)}
       className={`flex w-full items-center gap-2.5 px-3.5 text-left transition ${
         isUp ? UP_ROW : isDown ? DOWN_ROW : 'enabled:hover:bg-[#1D2025]'
-      } ${large ? 'h-13 text-base' : 'h-11 text-[13px]'}`}
+      } ${large ? 'h-13 text-base' : 'h-11 text-[13px]'} ${
+        isHit ? 'rounded-lg outline-2 -outline-offset-2 outline-[#F4ECC2]' : ''
+      }`}
     >
       <span className={`w-6 shrink-0 font-bold tabular-nums ${rankColor}`}>
         {rank}
@@ -213,12 +216,17 @@ function toggled(set, id) {
 /**
  * Tab „Ligen“: die eigene Liga zuoberst, die anderen darunter und zugeklappt: eine Zeile mit Liga, wer führt
  * und wie viele Partien noch offen sind. Wer in keiner Liga ist, sieht alle der Reihe nach.
+ * query: gesuchter Name; dann stehen nur die Ligen mit einem Treffer da, alle offen.
  */
-export function StandingsTab({ season, playersById, me, isAdmin, canRecord, onRecord, onSelectMember }) {
+export function StandingsTab({ season, playersById, me, isAdmin, canRecord, onRecord, onSelectMember, query = '' }) {
+  const searching = query.trim() !== '';
+  const isHit = (id) => matchesName(playersById[id], query);
+  const hasHit = (league) => !searching || league.playerIds.some(isHit);
   const leagues = [...season.leagues].sort((a, b) => a.tier - b.tier);
   const home = initiallyOpenLeague(leagues, me.id);
   const isOwn = home.playerIds.includes(me.id);
-  const others = isOwn ? leagues.filter((l) => l.id !== home.id) : leagues;
+  const others = leagues.filter((l) => (!isOwn || l.id !== home.id) && hasHit(l));
+  const showHome = isOwn && hasHit(home);
   const [openIds, setOpenIds] = useState(() => new Set([home.id]));
   const [gamesIds, setGamesIds] = useState(() => new Set());
 
@@ -230,7 +238,7 @@ export function StandingsTab({ season, playersById, me, isAdmin, canRecord, onRe
     const open = matches.filter((m) => m.score1 === null || m.score2 === null);
     const toggle = () => setOpenIds((prev) => toggled(prev, league.id));
 
-    if (!openIds.has(league.id)) {
+    if (!searching && !openIds.has(league.id)) {
       return (
         <button
           key={league.id}
@@ -267,6 +275,7 @@ export function StandingsTab({ season, playersById, me, isAdmin, canRecord, onRe
         <button
           type="button"
           aria-expanded
+          disabled={searching}
           onClick={toggle}
           className={`flex w-full items-center justify-between px-3.5 text-left ${large ? 'pt-4 pb-1.5' : 'h-11'}`}
         >
@@ -274,7 +283,7 @@ export function StandingsTab({ season, playersById, me, isAdmin, canRecord, onRe
             {league.name}
             {large && <span className="ml-2 text-xs font-bold text-[#DE754B]">Deine Liga</span>}
           </span>
-          <Chevron open />
+          {!searching && <Chevron open />}
         </button>
         <div
           className={`flex justify-end gap-2.5 px-3.5 text-right text-[#8E95A2] ${large ? 'text-[11px]' : 'text-[10px]'}`}
@@ -294,6 +303,7 @@ export function StandingsTab({ season, playersById, me, isAdmin, canRecord, onRe
               isDown={i === down}
               fromTier={season.moves?.[row.playerId]}
               large={large}
+              isHit={isHit(row.playerId)}
               onSelectMember={onSelectMember}
             />
           ))}
@@ -330,10 +340,18 @@ export function StandingsTab({ season, playersById, me, isAdmin, canRecord, onRe
     );
   };
 
+  if (searching && !showHome && others.length === 0) {
+    return (
+      <p className={`${boxClass} border-[#24272D] p-4 text-sm text-[#C9CDD3]`}>
+        Niemand mit diesem Namen in den Ligen von diesem Monat.
+      </p>
+    );
+  }
+
   return (
     <div className="space-y-2">
-      {isOwn && <div className={`${boxClass} border-[#DE754B]/70`}>{renderLeague(home)}</div>}
-      {leagues.length > 1 && (
+      {showHome && <div className={`${boxClass} border-[#DE754B]/70`}>{renderLeague(home)}</div>}
+      {!searching && leagues.length > 1 && (
         <div className={`px-0.5 pb-1 text-xs text-[#8E95A2] ${isOwn ? 'pt-3' : 'pt-1'}`}>
           {isOwn ? 'Andere Ligen' : `${leagues.length} Ligen`}
         </div>

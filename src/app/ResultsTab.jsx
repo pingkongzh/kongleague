@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
 import { groupWins } from '../backend/leagueWinner';
+import { matchesName, matchesOf } from '../backend/memberSearch';
 import { sttRank } from '../rules/placement';
 import { Level, ProgressBar, ResultRow, RowsBox, recentResults, timeAgo } from './RecentResults';
+import { useHoldUpdate } from './appUpdate';
 import { monthName } from './MonthTab';
 import { nameLink } from './nameLink';
+import { SearchButton, SearchField } from './SearchField';
 
 const FIRST = 8;
 const MORE = 10;
@@ -327,9 +330,54 @@ export function ResultsRow({ results, winner = null, season, playersById, onOpen
 
 const BoxTitle = ({ children }) => <h2 className="pt-4 pb-3 text-sm font-black text-[#F4ECC2]">{children}</h2>;
 
+/** Resultate in einer Box, zuerst ein paar, der Rest auf Wunsch. fresh: Partien mit „neu“-Punkt. */
+function ResultList({ title, results, season, me, playersById, onSelectMember, fresh = new Set() }) {
+  const [count, setCount] = useState(FIRST);
+  const leagues = Object.fromEntries(season.leagues.map((l) => [l.id, l]));
+  return (
+    <RowsBox>
+      <BoxTitle>{title}</BoxTitle>
+      {results.slice(0, count).map((m) => {
+        const own = leagues[m.leagueId]?.playerIds.includes(me.id);
+        return (
+          <ResultRow key={m.id} match={m} playersById={playersById} onSelectMember={onSelectMember}>
+            {fresh.has(m.id) && <NewDot className="mr-1.5 mb-px" label="neu" />}
+            {own ? 'Deine Liga' : leagues[m.leagueId]?.name} · {timeAgo(m.enteredAt)}
+          </ResultRow>
+        );
+      })}
+      {results.length > count && (
+        <button type="button" onClick={() => setCount((c) => c + MORE)} className={MORE_BUTTON}>
+          Mehr anzeigen
+        </button>
+      )}
+    </RowsBox>
+  );
+}
+
+/** Die Resultate der gesuchten Leute, das neuste zuerst. */
+export function FoundResults({ season, query, playersById, ...props }) {
+  const results = matchesOf(recentResults(season), playersById, query);
+  const isKnown = season.leagues.some((l) => l.playerIds.some((id) => matchesName(playersById[id], query)));
+  if (results.length === 0) {
+    return (
+      <RowsBox>
+        <p className="py-4 text-sm text-[#C9CDD3]">
+          {isKnown ? 'Noch kein Resultat in diesem Monat.' : 'Niemand mit diesem Namen in den Ligen von diesem Monat.'}
+        </p>
+      </RowsBox>
+    );
+  }
+  return (
+    <ResultList key={query} title="Resultate" results={results} season={season} playersById={playersById} {...props} />
+  );
+}
+
 /** Tab „Ligen“, Ansicht „Resultate“: Fortschritt, Höhepunkte und alle Resultate des Monats, das neuste zuerst. */
 export function ResultsTab({ season, me, playersById, onSelectMember, onSeen, onBack }) {
-  const [count, setCount] = useState(FIRST);
+  const [query, setQuery] = useState(null); // null: Suchfeld zu
+  const searching = Boolean(query?.trim());
+  useHoldUpdate(searching);
   const [allOpen, setAllOpen] = useState(false);
   const [seen] = useState(readSeen); // Stand beim Öffnen, damit „Neu“ stehen bleibt, solange man schaut
   const results = recentResults(season);
@@ -349,21 +397,30 @@ export function ResultsTab({ season, me, playersById, onSelectMember, onSeen, on
   const top = highlights(season, playersById, { top: topCount, max: MAX_HIGHLIGHTS - taken });
   return (
     <div className="space-y-3">
-      <button
-        type="button"
-        aria-label="Zurück zu den Ligen"
-        onClick={onBack}
-        className="flex items-center gap-2.5 px-0.5 py-1 text-lg font-bold text-[#F3F4F6]"
-      >
-        <span aria-hidden="true" className="text-[#DE754B]">
-          ←
-        </span>
-        Resultate
-      </button>
-      <RowsBox>
-        <ProgressBar season={season} />
-      </RowsBox>
-      {(winner || top.length > 0) && (
+      <div className="flex items-center justify-between">
+        <button
+          type="button"
+          aria-label="Zurück zu den Ligen"
+          onClick={onBack}
+          className="flex items-center gap-2.5 px-0.5 py-1 text-lg font-bold text-[#F3F4F6]"
+        >
+          <span aria-hidden="true" className="text-[#DE754B]">
+            ←
+          </span>
+          Resultate
+        </button>
+        <SearchButton open={query !== null} onClick={() => setQuery(query === null ? '' : null)} />
+      </div>
+      {query !== null && (
+        <SearchField autoFocus value={query} onChange={setQuery} label="Name suchen" placeholder="Name suchen" />
+      )}
+      {searching && <FoundResults {...{ season, query, me, playersById, onSelectMember }} />}
+      {!searching && (
+        <RowsBox>
+          <ProgressBar season={season} />
+        </RowsBox>
+      )}
+      {!searching && (winner || top.length > 0) && (
         <RowsBox>
           <BoxTitle>Highlights</BoxTitle>
           {winner && <WinnerHighlight winner={winner} playersById={playersById} onSelectMember={onSelectMember} />}
@@ -382,28 +439,13 @@ export function ResultsTab({ season, me, playersById, onSelectMember, onSeen, on
           )}
         </RowsBox>
       )}
-      {results.length === 0 ? (
+      {!searching && results.length === 0 && (
         <RowsBox>
           <p className="py-4 text-sm text-[#C9CDD3]">Noch keine Resultate. Das erste erscheint hier.</p>
         </RowsBox>
-      ) : (
-        <RowsBox>
-          <BoxTitle>Alle Resultate</BoxTitle>
-          {results.slice(0, count).map((m) => {
-            const own = leagues[m.leagueId]?.playerIds.includes(me.id);
-            return (
-              <ResultRow key={m.id} match={m} playersById={playersById} onSelectMember={onSelectMember}>
-                {fresh.has(m.id) && <NewDot className="mr-1.5 mb-px" label="neu" />}
-                {own ? 'Deine Liga' : leagues[m.leagueId]?.name} · {timeAgo(m.enteredAt)}
-              </ResultRow>
-            );
-          })}
-          {results.length > count && (
-            <button type="button" onClick={() => setCount((c) => c + MORE)} className={MORE_BUTTON}>
-              Mehr anzeigen
-            </button>
-          )}
-        </RowsBox>
+      )}
+      {!searching && results.length > 0 && (
+        <ResultList title="Alle Resultate" {...{ results, season, me, playersById, onSelectMember, fresh }} />
       )}
     </div>
   );

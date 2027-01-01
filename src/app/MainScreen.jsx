@@ -8,8 +8,9 @@ import { PlayerAvatar } from '../components/PlayerAvatar';
 import { PlayerCard } from './PlayerCard';
 import { OpenGames } from './OpenGames';
 import { OwnResults } from './RecentResults';
-import { NewBadge, ResultsTab, ResultsRow, newResults, newWinner, readSeen } from './ResultsTab';
+import { FoundResults, NewBadge, ResultsTab, ResultsRow, newResults, newWinner, readSeen } from './ResultsTab';
 import { RulesModal } from './RulesModal';
+import { SearchButton, SearchField } from './SearchField';
 import { StandingsTab } from './StandingsTab';
 import { RecordLeagueMatchModal } from '../features/league/RecordLeagueMatchModal';
 import { AdminTab } from './AdminTab';
@@ -22,6 +23,7 @@ import { InstallHint } from './InstallHint';
 import { NewLeague } from './NewLeague';
 import { hasDanced, newLeagueShownDay, rememberDance, rememberNewLeague } from './newLeagueDay';
 import { newLeagueTier, signUpPhase } from '../backend/monthStart';
+import { matchesName } from '../backend/memberSearch';
 import { MonthTab, monthName } from './MonthTab';
 import { NextMonthCard } from './MonthPreview';
 import { nextMonthPreview } from '../backend/nextMonthPreview';
@@ -176,11 +178,12 @@ export function peopleText(season, players) {
 }
 
 /** Zuoberst im Tab „Ligen“: der Monat und wie viele mitspielen. */
-function MonthTitle({ month, people }) {
+function MonthTitle({ month, people, children }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 px-0.5 pt-1.5">
-      <h2 className="text-[26px] leading-8 font-black text-[#F4ECC2]">{month}</h2>
+    <div className="flex items-baseline gap-3 px-0.5 pt-1.5">
+      <h2 className="mr-auto text-[26px] leading-8 font-black text-[#F4ECC2]">{month}</h2>
       <span className="shrink-0 text-[13px] text-[#8E95A2]">{people}</span>
+      {children && <span className="self-center">{children}</span>}
     </div>
   );
 }
@@ -203,6 +206,8 @@ export function MainScreen({ data }) {
   const { me, players, playersById, season, activeSeason, seasons, selectSeason, reload } = data;
   const [tab, setTab] = useState(() => tabFromUrl(window.location.search, me.role === 'admin') || 'matches');
   const notifications = useNotifications(me.id);
+  const [query, setQuery] = useState(null); // gesuchter Name im Tab „Ligen“; null: Suchfeld zu
+  const searching = Boolean(query?.trim());
   const [view, setView] = useState('table'); // im Tab „Ligen“: 'table' oder 'results'
   const content = useRef(null);
   // Jeder Tab beginnt oben. Wer schon gescrollt hat, behält das Menü an derselben Stelle.
@@ -226,7 +231,9 @@ export function MainScreen({ data }) {
 
   // Offene Fenster nicht durch ein Update schliessen. Im Admin-Tab nie: Dort stehen
   // angefangene Änderungen und temporäre PINs, die nach dem Neuladen weg wären.
-  useHoldUpdate(Boolean(recording || asking || memberId || showProfile || showInfo || showSwitcher || tab === 'admin'));
+  useHoldUpdate(
+    Boolean(recording || asking || memberId || showProfile || showInfo || showSwitcher || searching || tab === 'admin'),
+  );
 
   useEffect(() => {
     if (!toast.text) return undefined;
@@ -392,6 +399,7 @@ export function MainScreen({ data }) {
                   // Nochmals auf denselben Tab tippen führt ganz nach oben, auch zum Profil
                   if (t.id === tab) window.scrollTo({ top: 0, behavior: 'smooth' });
                   setTab(t.id);
+                  setQuery(null);
                   setView('table');
                 }}
                 className={`min-h-11 flex-auto rounded-xl px-1 text-[13px] font-bold tracking-[-0.01em] whitespace-nowrap transition ${
@@ -432,6 +440,7 @@ export function MainScreen({ data }) {
             playersById={playersById}
             onOpen={() => {
               setTab('standings');
+              setQuery(null);
               setView('results');
             }}
           />
@@ -503,15 +512,23 @@ export function MainScreen({ data }) {
         )}
         {tab === 'matches' && gamesFirst && nextMonthCard}
         {tab === 'standings' && view === 'table' && (!season || season.leagues.length > 0) && (
-          <MonthTitle month={season ? monthName(season.month) : nextMonth} people={peopleText(season, players)} />
+          <MonthTitle month={season ? monthName(season.month) : nextMonth} people={peopleText(season, players)}>
+            {season && <SearchButton open={query !== null} onClick={() => setQuery(query === null ? '' : null)} />}
+          </MonthTitle>
         )}
-        {tab === 'standings' && view === 'table' && season && season.leagues.length > 0 && (
+        {tab === 'standings' && view === 'table' && season && query !== null && (
+          <SearchField autoFocus value={query} onChange={setQuery} label="Name suchen" placeholder="Name suchen" />
+        )}
+        {tab === 'standings' && view === 'table' && !searching && season && season.leagues.length > 0 && (
           <ResultsRow
             results={fresh}
             winner={winner}
             season={season}
             playersById={playersById}
-            onOpen={() => setView('results')}
+            onOpen={() => {
+              setView('results');
+              setQuery(null);
+            }}
           />
         )}
         {tab === 'standings' && view === 'results' && season && season.leagues.length > 0 && (
@@ -529,16 +546,29 @@ export function MainScreen({ data }) {
           (season ? (
             season.leagues.length > 0 &&
             view === 'table' && (
-              <StandingsTab
-                key={season.id}
-                season={season}
-                playersById={playersById}
-                me={me}
-                isAdmin={isAdmin}
-                canRecord={(m) => describeMatch(m).canRecord}
-                onRecord={openRecord}
-                onSelectMember={setMemberId}
-              />
+              <>
+                <StandingsTab
+                  key={season.id}
+                  season={season}
+                  playersById={playersById}
+                  me={me}
+                  isAdmin={isAdmin}
+                  canRecord={(m) => describeMatch(m).canRecord}
+                  onRecord={openRecord}
+                  onSelectMember={setMemberId}
+                  query={query ?? ''}
+                />
+                {searching &&
+                  season.leagues.some((l) => l.playerIds.some((id) => matchesName(playersById[id], query))) && (
+                    <FoundResults
+                      season={season}
+                      query={query}
+                      me={me}
+                      playersById={playersById}
+                      onSelectMember={setMemberId}
+                    />
+                  )}
+              </>
             )
           ) : (
             <NoSeason me={me} nextMonth={nextMonth} />
