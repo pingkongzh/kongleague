@@ -17,6 +17,12 @@ export function sortByCloseness(people, me) {
 export const myGroup = (season, me) =>
   new Set((season?.leagues ?? []).find((l) => l.playerIds.includes(me.id))?.playerIds ?? []);
 
+/** Mitglieder, die diesen Monat in keiner Liga sind: Angemeldete ab nächstem Monat, Pausierte und Gesperrte. */
+export function withoutLeague(season, players) {
+  const inLeague = new Set((season?.leagues ?? []).flatMap((l) => l.playerIds));
+  return players.filter((p) => ['active', 'paused', 'blocked'].includes(p.status) && !inLeague.has(p.id));
+}
+
 /** Passt die Person zum Filter? Zu „Mein Niveau“ gehört immer auch die eigene Gruppe, wenn sie gemischt ist. */
 export const fitsLevel = (player, level, me, group) =>
   level === 'all' || levelBand(player.sttClass) === level || (level === levelBand(me.sttClass) && group.has(player.id));

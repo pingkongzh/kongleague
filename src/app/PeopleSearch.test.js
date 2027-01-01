@@ -15,6 +15,7 @@ const search = (state) =>
   renderToStaticMarkup(
     createElement(PeopleSearch, {
       me,
+      nextMonth: 'Februar',
       search: {
         query: '',
         typed: false,
@@ -23,6 +24,7 @@ const search = (state) =>
         type: noop,
         pick: noop,
         groupOf: () => new Set(),
+        outsideIds: new Set(),
         ...state,
       },
     }),
@@ -45,6 +47,17 @@ describe('Leute suchen', () => {
   it('beim Tippen nur die Treffer, mit der gefundenen Person keine Gesichter mehr', () => {
     expect(names(search({ query: 'u', typed: true, hits: [people[0], people[2]] }))).toEqual(['Anouk', 'Juna']);
     expect(names(search({ query: 'Milo', typed: true, hits: [people[1]], found: people[1] }))).toEqual([]);
-    expect(search({ query: 'xyz', typed: true, hits: [] })).toContain('Niemand gefunden');
+    expect(search({ query: 'xyz', typed: true, hits: [] })).toContain('Niemand mit diesem Namen');
+  });
+
+  it('ohne Liga: Neue mit dem nächsten Monat, Pausierte und Gesperrte mit demselben Hinweis', () => {
+    const found = (status) => {
+      const player = { ...people[1], status };
+      return search({ outsideIds: new Set(['b']), typed: true, hits: [player], found: player });
+    };
+    expect(found('active')).toContain('Resultate erst ab Februar');
+    expect(found('paused')).toContain('Diesen Monat in keiner Liga');
+    expect(found('blocked')).toBe(found('paused'));
+    expect(search({ typed: true, found: people[1] })).not.toContain('Februar');
   });
 });

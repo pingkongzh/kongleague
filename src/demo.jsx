@@ -74,6 +74,23 @@ names.forEach((l, t) => {
     });
   }
 });
+// Neu angemeldet, diesen Monat in keiner Liga
+const inLeagueIds = players.map((p) => p.id);
+[
+  ['Neuling-Nina', 'C8'],
+  ['Frischling', 'Hobby'],
+  ['Pausen-Paul', 'D3', 'paused'],
+].forEach(([nickname, sttClass, status = 'active'], i) =>
+  players.push({
+    ...players[0],
+    id: `neu${i}`,
+    nickname,
+    displayName: nickname,
+    sttClass,
+    status,
+    avatarUrl: i ? null : face(50),
+  }),
+);
 // /demo.html?ich=Dario zeigt die App aus der Sicht einer anderen Person
 const who = new URLSearchParams(window.location.search).get('ich');
 const me = players.find((p) => p.nickname === who) || players.find((p) => p.nickname === 'Konter-Kim');
@@ -95,8 +112,8 @@ const data = {
   activeSeason: season,
   seasons: [season],
   activeLeagues: leagues,
-  newMemberIds: new Set(),
-  activeMemberIds: new Set(players.map((p) => p.id)),
+  newMemberIds: new Set(['neu0', 'neu1']),
+  activeMemberIds: new Set(inLeagueIds),
   disputedMatches: [],
   error: '',
   selectSeason() {},
