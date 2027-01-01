@@ -52,24 +52,21 @@ export const fitsLevel = (player, level, me, league) =>
   (level === levelBand(me.sttClass) && isIn(league, player));
 
 /**
- * Filter mit mindestens einer Person: „Mein Niveau“, meine Liga („Liga 5“), „Alle“, dann die anderen Niveaus, die nächsten zuerst
- * und bei gleichem Abstand das stärkere. Ohne Klassierung gilt Hobby, wie in der Vorschau. Leer, wenn es nichts zu wählen
- * gibt.
+ * Immer dieselben Filter: „Mein Niveau“, meine Liga („Liga 5“, falls ich in einer bin), „Alle“, dann die anderen Niveaus,
+ * die nächsten zuerst und bei gleichem Abstand das stärkere. Ohne Klassierung gilt Hobby, wie in der Vorschau.
+ * empty: passt auf niemanden aus people.
  */
 export function levelFilters(people, me, league = null) {
   const indexOf = (band) => LEVEL_BANDS.findIndex((b) => b.id === band);
   const mine = indexOf(levelBand(me.sttClass));
-  const used = new Set(people.map((p) => levelBand(p.sttClass)));
-  const inLeague = people.filter((p) => isIn(league, p));
-  if (inLeague.length > 0) used.add(LEVEL_BANDS[mine].id);
-  const bands = LEVEL_BANDS.filter((b) => used.has(b.id)).sort(
+  const [first, ...rest] = [...LEVEL_BANDS].sort(
     (a, b) => Math.abs(indexOf(a.id) - mine) - Math.abs(indexOf(b.id) - mine) || indexOf(a.id) - indexOf(b.id),
   );
-  const all = { id: 'all', label: 'Alle' };
-  const own = inLeague.length > 0 ? [{ id: 'league', label: league.name }] : [];
-  // Alle gleich stark: „Mein Niveau“ wäre dasselbe wie „Alle“
-  if (bands.length < 2) return inLeague.length > 0 && inLeague.length < people.length ? [all, ...own] : [];
-  const [first, ...rest] = bands;
-  if (indexOf(first.id) !== mine) return [all, ...bands];
-  return [{ id: first.id, label: 'Mein Niveau' }, ...own, all, ...rest];
+  const filters = [
+    { id: first.id, label: 'Mein Niveau' },
+    ...(league ? [{ id: 'league', label: league.name }] : []),
+    { id: 'all', label: 'Alle' },
+    ...rest.map(({ id, label }) => ({ id, label })),
+  ];
+  return filters.map((f) => ({ ...f, empty: f.id !== 'all' && !people.some((p) => fitsLevel(p, f.id, me, league)) }));
 }

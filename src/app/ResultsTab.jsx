@@ -405,11 +405,11 @@ export function FoundResults({ season, found, ...props }) {
 }
 
 /**
- * Filter wie in der Suche, aber „Alle“ und meine Liga zuerst und „Alle“ gewählt: So sieht man beim Öffnen alles Neue. Zur
- * Wahl stehen nur Niveaus mit Resultaten. Eine Partie passt, sobald eine der beiden Personen passt.
+ * Filter wie in der Suche, aber „Alle“ und meine Liga zuerst und „Alle“ gewählt: So sieht man beim Öffnen alles Neue.
+ * Ohne Resultate sind sie ausgegraut. Eine Partie passt, sobald eine der beiden Personen passt.
  */
 function useLevelFilter(results, season, me, playersById) {
-  const [chosen, setChosen] = useState('all');
+  const [level, setLevel] = useState('all');
   const people = results.flatMap((m) => [playersById[m.player1Id], playersById[m.player2Id]]).filter(Boolean);
   const league = myLeague(season, me);
   const found = levelFilters(people, me, league);
@@ -418,9 +418,8 @@ function useLevelFilter(results, season, me, playersById) {
     ...first.flatMap((id) => found.filter((f) => f.id === id)),
     ...found.filter((f) => !first.includes(f.id)),
   ];
-  const level = filters.some((f) => f.id === chosen) ? chosen : 'all';
   const fits = (id) => level === 'all' || Boolean(playersById[id] && fitsLevel(playersById[id], level, me, league));
-  return { filters, level, setLevel: setChosen, fits, keep: (m) => fits(m.player1Id) || fits(m.player2Id) };
+  return { filters, level, setLevel, fits, keep: (m) => fits(m.player1Id) || fits(m.player2Id) };
 }
 
 /** Tab „Ligen“, Ansicht „Resultate“: Fortschritt, Höhepunkte und alle Resultate des Monats, das neuste zuerst. */
@@ -481,7 +480,7 @@ export function ResultsTab({
           <ProgressBar season={season} />
         </RowsBox>
       )}
-      {!search.isOpen && filters.length > 0 && <LevelFilter filters={filters} level={level} onChange={setLevel} />}
+      {!search.isOpen && <LevelFilter filters={filters} level={level} onChange={setLevel} />}
       {!search.isOpen && (winner || top.length > 0) && (
         <RowsBox>
           <BoxTitle>Highlights</BoxTitle>

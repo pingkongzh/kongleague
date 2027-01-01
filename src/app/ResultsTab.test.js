@@ -193,18 +193,13 @@ describe('Höhepunkte', () => {
 
 describe('Filter nach Niveau', () => {
   const games = [match('x', '14', ['a', 'b']), match('y', '13', ['c', 'a'], 3, 2), match('z', '12', ['c', 'x'], 3, 2)];
-  it('„Alle“ zuerst und gewählt, dann mein Niveau und die nächsten, nur mit Resultaten', () => {
+  it('„Alle“ zuerst und gewählt, ohne Resultate ausgegraut', () => {
     const html = render([...games, ...open]);
     const filter = html.match(/aria-label="Filter".*?<\/div>/)[0];
-    expect([...filter.matchAll(/<button[^>]*aria-label="([^"]*)"/g)].map((m) => m[1])).toEqual([
-      'Alle',
-      'Mein Niveau',
-      'C',
-    ]);
+    const buttons = [...filter.matchAll(/<button[^>]*aria-label="([^"]*)"( disabled="")?/g)];
+    expect(buttons.map((m) => (m[2] ? `(${m[1]})` : m[1]))).toEqual(['Alle', 'Mein Niveau', 'C', '(Hobby)', '(A/B)']);
     expect(filter).toMatch(/aria-pressed="true"[^>]*>Alle</);
   });
-  it('fehlt, wenn alle gleich stark sind', () =>
-    expect(render([games[0], ...open])).not.toContain('aria-label="Filter"'));
   it('grenzt auch die Highlights ein', () => {
     const keep = (m) => m.player2Id === 'a';
     expect(highlights(season([...games, ...open]), players, { now, keep }).map((h) => h.match.id)).toEqual(['y']);

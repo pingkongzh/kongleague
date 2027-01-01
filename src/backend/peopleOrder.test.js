@@ -23,9 +23,12 @@ describe('Filter der Suche', () => {
     expect(labels(people, null)).toEqual(['Mein Niveau', 'Alle', 'D', 'C', 'A/B']);
   });
 
-  it('ohne andere auf meinem Niveau beginnt es mit allen, bei nur einem Niveau gibt es keine Filter', () => {
-    expect(labels(people.slice(0, 4), 'D2')).toEqual(['Alle', 'C', 'A/B']);
-    expect(labels(people.slice(1, 4), 'C9')).toEqual([]);
+  it('immer alle Filter, leere sind markiert', () => {
+    const empty = (list, sttClass) => levelFilters(list, { sttClass }).flatMap((f) => (f.empty ? [f.label] : []));
+    expect(labels([], 'C9')).toEqual(['Mein Niveau', 'Alle', 'A/B', 'D', 'Hobby']);
+    expect(empty(people, 'C9')).toEqual([]);
+    expect(empty(people.slice(0, 4), 'D2')).toEqual(['Mein Niveau', 'Hobby']);
+    expect(empty([], 'C9')).toEqual(['Mein Niveau', 'A/B', 'D', 'Hobby']);
   });
 });
 
@@ -46,12 +49,10 @@ describe('gemischte Gruppe', () => {
     expect(names('D')).toEqual(['Eva']);
     expect(names('league')).toEqual(['Eva', 'Flo']);
   });
-  it('„Mein Niveau“ gibt es auch, wenn nur die Gruppe passt', () =>
-    expect(levelFilters([people[4]], me, league).map((f) => f.label)).toEqual(['Mein Niveau', 'Liga 2', 'Alle', 'D']));
-  it('alle gleich stark: nur „Alle“ und meine Liga, und nichts, wenn alle in meiner Liga sind', () => {
-    const same = [person('Eva', 'C9'), person('Ben', 'C7')];
-    expect(levelFilters(same, me, league).map((f) => f.label)).toEqual(['Alle', 'Liga 2']);
-    expect(levelFilters(same.slice(0, 1), me, league)).toEqual([]);
+  it('meine Liga mit Nummer; „Mein Niveau“ ist nicht leer, wenn nur die Gruppe passt', () => {
+    const filters = (list) => levelFilters(list, me, league).map((f) => (f.empty ? `(${f.label})` : f.label));
+    expect(filters([people[4]])).toEqual(['Mein Niveau', 'Liga 2', 'Alle', '(A/B)', 'D', '(Hobby)']);
+    expect(filters([people[0]])).toEqual(['(Mein Niveau)', '(Liga 2)', 'Alle', 'A/B', '(D)', '(Hobby)']);
   });
   it('ohne Liga', () => expect(myLeague(season, { id: 'neu' })).toBeNull());
 });

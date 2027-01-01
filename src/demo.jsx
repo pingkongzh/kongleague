@@ -57,7 +57,8 @@ names.forEach((l, t) => {
     [4, 3],
   ]) {
     if (!ids[a] || !ids[b]) continue;
-    const played = c++ < cnt;
+    // /demo.html?anfang=1: Monatsanfang, erst in Liga 1 und 2 ist gespielt
+    const played = c++ < cnt && (t < 2 || !new URLSearchParams(window.location.search).has('anfang'));
     const up = (a + b + t) % 4 !== 0;
     matches.push({
       id: `m${t}${a}${b}`,

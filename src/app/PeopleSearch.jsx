@@ -63,7 +63,7 @@ export function PeoplePicker({ people, me, league = null, onPick, withLevels = f
   // Mich selbst suche ich nicht, ausser ich tippe meinen Namen
   const others = withLevels ? people.filter((p) => p.id !== me.id) : people;
   const filters = withLevels ? levelFilters(others, me, league) : [];
-  const level = filters.some((f) => f.id === chosen) ? chosen : (filters[0]?.id ?? 'all');
+  const level = chosen ?? filters.find((f) => !f.empty)?.id ?? 'all';
   const shown = sortByCloseness(
     others.filter((p) => fitsLevel(p, level, me, league)),
     me,
