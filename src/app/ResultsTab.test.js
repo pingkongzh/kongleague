@@ -57,22 +57,27 @@ describe('Zeile zu den Resultaten', () => {
     renderToStaticMarkup(
       createElement(ResultsRow, { results, season: season([...results, ...open]), playersById: players }),
     ).replace(/<[^>]*>/g, '');
-  it('ohne Neues', () => expect(row([])).toBe('Alle Resultate→'));
+  it('ohne Neues: wie viel schon gespielt ist', () => {
+    expect(row([])).toBe('Resultate  Noch kein Spiel gespielt→');
+    const s = season([match('x', '14', ['a', 'b']), ...open]);
+    const html = renderToStaticMarkup(createElement(ResultsRow, { results: [], season: s, playersById: players }));
+    expect(html).toContain(`1 von ${open.length + 1} Spielen gespielt`);
+  });
   it('ohne Höhepunkt das neuste, wer gewonnen hat zuerst', () =>
     expect(row([match('x', '14', ['a', 'b'], 1, 3), match('y', '13', ['a', 'b'])])).toBe(
-      '2 neu bei den Resultaten Noa D2 schlägt Mika D1→',
+      'Resultate 2 neu Noa D2 schlägt Mika D1→',
     ));
   it('mit einem Highlight nur dieses, auch wenn es nicht das letzte Resultat ist', () =>
     expect(row([match('x', '14', ['a', 'b'], 1, 3), match('y', '13', ['a', 'b'], 3, 2)])).toBe(
-      'Highlight bei den Resultaten Mika D1 schlägt Noa D2 3:2→',
+      'Resultate 2 neu Highlight Mika D1 schlägt Noa D2 3:2→',
     ));
   it('eine Überraschung geht vor einem Krimi', () =>
     expect(row([match('x', '14', ['a', 'b'], 3, 2), match('y', '13', ['c', 'a'], 0, 3)])).toBe(
-      'Highlight bei den Resultaten Mika D1 schlägt Jona C9 3:0→',
+      'Resultate 2 neu Highlight Mika D1 schlägt Jona C9 3:0→',
     ));
   it('Forfait: niemand „schlägt“ jemanden', () =>
     expect(row([{ ...match('x', '14', ['a', 'b'], 0, 3), forfeitBy: 'a' }])).toBe(
-      '1 neu bei den Resultaten Noa D2 – Mika D1, Forfait→',
+      'Resultate 1 neu Noa D2 – Mika D1, Forfait→',
     ));
 });
 
@@ -112,7 +117,7 @@ describe('Höhepunkte', () => {
       const text = (html) => html.replace(/<[^>]*>/g, '');
       expect(text(render([one, two]))).toContain('Ungeschlagen in Liga 3Mika D1 gewinnt alle 2 Spiele');
       const row = createElement(ResultsRow, { results: [two, one], season: season([one, two]), playersById: players });
-      expect(text(renderToStaticMarkup(row))).toContain('Highlight bei den Resultaten Mika D1 gewinnt alle 2 Spiele');
+      expect(text(renderToStaticMarkup(row))).toContain('Resultate 2 neu Highlight Mika D1 gewinnt alle 2 Spiele');
     });
   });
   describe('Gruppensieg', () => {
@@ -132,7 +137,7 @@ describe('Höhepunkte', () => {
         season: season(games, trio),
         playersById: players,
       });
-      expect(text(renderToStaticMarkup(row))).toBe('Highlight bei den Resultaten Jona C9 gewinnt Liga 3→');
+      expect(text(renderToStaticMarkup(row))).toBe('Resultate 3 neu Highlight Jona C9 gewinnt Liga 3→');
     });
     it('wer ungeschlagen ist, erscheint nicht zweimal', () => {
       const s = season([match('eins', '12', ['a', 'b'], 3, 1), match('zwei', '14', ['a', 'c'])], trio);
@@ -201,11 +206,9 @@ describe('Sieg in Liga 1 im Vormonat', () => {
     expect(newWinner(null, null)).toBeNull();
   });
   it('Zeile ohne und mit neuen Resultaten', () => {
-    expect(text(ResultsRow, { results: [], winner })).toBe(
-      'Highlight bei den Resultaten Jona C9 gewinnt Liga 1 im Januar→',
-    );
+    expect(text(ResultsRow, { results: [], winner })).toBe('Resultate  Highlight Jona C9 gewinnt Liga 1 im Januar→');
     expect(text(ResultsRow, { results: [match('x', '14', ['a', 'b'], 1, 3)], winner })).toBe(
-      'Highlight bei den Resultaten Jona C9 gewinnt Liga 1 im Januar→',
+      'Resultate 1 neu Highlight Jona C9 gewinnt Liga 1 im Januar→',
     );
   });
   it('zuoberst in der Liste, auch vor dem ersten Resultat', () =>

@@ -99,6 +99,9 @@ const data = {
   selectSeason() {},
   reload() {},
 };
+// Beim ersten Öffnen ein paar neue Resultate statt aller
+if (!localStorage.getItem('kongleague_results_seen_v1')) localStorage.setItem('kongleague_results_seen_v1', ago(14));
+
 ReactDOM.createRoot(document.getElementById('root')).render(
   <>
     <p className="bg-[#F4ECC2] px-4 py-1.5 text-center text-xs font-bold text-[#060708]">

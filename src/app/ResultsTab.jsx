@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { groupWins } from '../backend/leagueWinner';
 import { sttRank } from '../rules/placement';
-import { Level, ProgressBar, ResultRow, RowsBox, recentResults, timeAgo } from './RecentResults';
+import { Level, ProgressBar, ResultRow, RowsBox, monthProgress, recentResults, timeAgo } from './RecentResults';
 import { useHoldUpdate } from './appUpdate';
 import { monthName } from './MonthTab';
 import { nameLink } from './nameLink';
@@ -200,35 +200,27 @@ function Dot({ className = 'h-1.5 w-1.5', color = 'bg-[#DE754B]' }) {
 }
 
 /** Oranger Punkt für Neues, mit Text für Vorleseprogramme. */
-export function NewDot({ className = '', label = 'neue Resultate', color }) {
+export function NewDot({ className = '', label = 'neue Resultate' }) {
   return (
     <>
-      <Dot className={`h-1.5 w-1.5 ${className}`} color={color} />
+      <Dot className={`h-1.5 w-1.5 ${className}`} />
       <span className="sr-only"> {label} </span>
     </>
   );
 }
 
-/** „neu“ im Menü bei „Ligen“. narrow: Auf sehr schmalen Handys fehlt mit vier Tabs der Platz, dort steht ein Punkt. active: dunkel auf dem orangen Tab. */
-export function NewBadge({ narrow = false, active = false }) {
+/** Punkt im Menü bei „Ligen“, solange es neue Resultate gibt. active: dunkel auf dem orangen Tab. */
+export function NewBadge({ active = false }) {
   return (
     <>
-      <span
-        className={`caps-pill -my-1 ml-1.5 rounded-full px-1.5 text-[0.72em] tracking-wide uppercase [--pill-beside:1.39em] [--pill-h:1.89em] ${
-          active ? 'bg-[#060708]/15 text-[#060708]' : 'bg-[#DE754B]/20 text-[#DE754B]'
-        } ${narrow ? 'max-[375px]:hidden' : ''}`}
-      >
-        <span className="sr-only">, </span>
-        neu
-      </span>
-      {narrow && (
-        <NewDot className="mb-0.5 ml-1.5 min-[375px]:hidden" label="neu" color={active ? 'bg-[#060708]' : undefined} />
-      )}
+      <Dot className="mb-1.5 ml-1.5 h-2 w-2" color={active ? 'bg-[#060708]' : undefined} />
+      <span className="sr-only">, neue Resultate</span>
     </>
   );
 }
 
 const MORE_BUTTON = 'w-full py-2.5 text-xs font-extrabold text-[#DE754B]';
+
 const SHORT = 'block min-w-0 truncate text-[13px] font-normal text-[#9CA3AF]';
 
 /** levelIfRoom: Auf sehr schmalen Handys ohne Klassierung, damit der ganze Satz Platz hat. */
@@ -294,34 +286,37 @@ function ShortWinner({ winner, playersById }) {
 }
 
 /**
- * Zeile zu den Resultaten, in „Meine Spiele“ und „Ligen“ gleich, immer nur ein Satz: „Highlight“ mit dem wichtigsten
- * neuen Highlight, sonst „2 neu“ mit dem letzten Resultat. Ohne Neues: „Alle Resultate“.
+ * Zeile zu den Resultaten, in „Meine Spiele“ und „Ligen“ gleich: „Resultate“ mit der Anzahl neuer, darunter ein Satz,
+ * das wichtigste neue Highlight, sonst das letzte neue Resultat. Ohne Neues steht dort, wie viel schon gespielt ist.
  * winner: Sieg in Liga 1 im Vormonat, solange neu; er geht den anderen Highlights vor.
  */
 export function ResultsRow({ results, winner = null, season, playersById, onOpen }) {
   const [last] = results;
   const [top] = firstOfEachKind(allHighlights(results, playersById, season));
-  const isHighlight = Boolean(winner || top);
+  const { played, total } = monthProgress(season);
   return (
     <button
       type="button"
       onClick={onOpen}
-      className="flex w-full items-center gap-2.5 rounded-3xl border border-[#24272D] bg-[#181A1E] px-3.5 py-3.5 text-left text-sm font-bold text-[#F3F4F6] transition hover:bg-[#1D2025]"
+      className="flex w-full items-center gap-2.5 rounded-3xl border border-[#24272D] bg-[#181A1E] px-3.5 py-3 text-left font-bold text-[#F3F4F6] transition hover:bg-[#1D2025]"
     >
-      <span className="flex min-w-0 flex-1 items-baseline gap-2.5">
-        {last || winner ? (
-          <Badge>
-            {isHighlight ? 'Highlight' : `${results.length} neu`}
-            <span className="sr-only"> bei den Resultaten </span>
-          </Badge>
-        ) : (
-          'Alle Resultate'
-        )}
-        {winner && <ShortWinner winner={winner} playersById={playersById} />}
-        {!winner && top && <ShortHighlight {...top} season={season} playersById={playersById} />}
-        {!isHighlight && last && <ShortResult match={last} playersById={playersById} />}
+      <span className="min-w-0 flex-1">
+        <span className="mb-0.5 flex items-baseline gap-2 text-base leading-6">
+          Resultate {last && <Badge>{results.length} neu</Badge>}
+        </span>{' '}
+        <span className="flex items-baseline gap-1.5">
+          {(winner || top) && <span className="shrink-0 text-[13px] text-[#DE754B]">Highlight </span>}
+          {winner && <ShortWinner winner={winner} playersById={playersById} />}
+          {!winner && top && <ShortHighlight {...top} season={season} playersById={playersById} />}
+          {!winner && !top && last && <ShortResult match={last} playersById={playersById} />}
+          {!winner && !last && (
+            <span className={SHORT}>
+              {played > 0 ? `${played} von ${total} Spielen gespielt` : 'Noch kein Spiel gespielt'}
+            </span>
+          )}
+        </span>
       </span>
-      <span aria-hidden="true" className="text-[#DE754B]">
+      <span aria-hidden="true" className="text-sm text-[#DE754B]">
         →
       </span>
     </button>

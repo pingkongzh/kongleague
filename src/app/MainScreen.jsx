@@ -420,7 +420,7 @@ export function MainScreen({ data }) {
                     <span className="sr-only"> Leute</span>
                   </span>
                 )}
-                {t.id === 'standings' && hasNews && <NewBadge narrow={tabs.length > 3} active={tab === t.id} />}
+                {t.id === 'standings' && hasNews && <NewBadge active={tab === t.id} />}
               </button>
             ))}
           </div>
