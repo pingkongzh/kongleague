@@ -259,32 +259,23 @@ function hover(ctx, t, amount = 1) {
 }
 
 /** Fallschirm über (0, 0): `open` 0 bis 1, `length` ist der Abstand bis zum Rand der Kappe. */
-function drawChute(ctx, sheet, open, { length, reach, size = 1, ropes = true }) {
+function drawChute(ctx, sheet, open, { length, reach, size = 1 }) {
   const width = (0.25 + 0.75 * open) * size;
   const height = (0.5 + 0.5 * open + 0.25 * Math.sin(Math.PI * open)) * size;
   const edge = -length * (0.35 + 0.65 * open);
-  if (ropes) {
-    ctx.strokeStyle = '#D9CDA4';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    for (const u of [-1, -0.6, -0.2, 0.2, 0.6, 1]) {
-      ctx.moveTo(Math.sign(u) * reach, 0);
-      ctx.lineTo(u * 145 * width, edge);
-    }
-    ctx.stroke();
+  ctx.strokeStyle = '#D9CDA4';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  for (const u of [-1, -0.6, -0.2, 0.2, 0.6, 1]) {
+    ctx.moveTo(Math.sign(u) * reach, 0);
+    ctx.lineTo(u * 145 * width, edge);
   }
+  ctx.stroke();
   ctx.save();
   ctx.translate(0, edge);
   ctx.scale(width, height);
   drawPart(ctx, sheet, 'chute', 150, 119);
   ctx.restore();
-}
-
-/** Losgelassener Fallschirm: der Fahrtwind trägt ihn nach hinten oben davon. */
-function drawLostChute(ctx, sheet, gone, x, y, options) {
-  at(ctx, x - 260 * gone - 420 * gone ** 2, y - 90 * gone - 60 * gone ** 2, -0.5 * Math.min(1, gone), () =>
-    drawChute(ctx, sheet, 1 - 0.35 * Math.min(1, gone), { ...options, ropes: gone < 0.12 }),
-  );
 }
 
 /** Das lose Ende des Schals: weht im Flieger nach hinten, beim Fallen nach oben. */
@@ -369,7 +360,7 @@ function drawPaddle(ctx, sheet, { hand, bladeX, bladeY }, ball) {
   drawOval(ctx, 462, grip + 1, 15, 12.3, '#8B775A');
 }
 
-function drawKong(ctx, sheet, { kong, paddle, ball }, t) {
+function drawKong(ctx, sheet, { kong, paddle, ball, plane }, t) {
   const { air, falling } = kong;
   ctx.translate(KONG_CENTER.x + kong.x, KONG_CENTER.y + kong.y);
   ctx.rotate(kong.turn);
@@ -389,7 +380,10 @@ function drawKong(ctx, sheet, { kong, paddle, ball }, t) {
   at(ctx, 280, 552, 0, () => drawPart(ctx, sheet, 'kong', 0, 0));
   // Der Ball aus Kongs Sicht
   const seen = { x: ball.x - kong.x, y: ball.y - kong.y };
-  drawEyes(ctx, seen);
+  drawEyes(ctx, {
+    x: seen.x + kong.look * (PIVOT.x + (plane?.x ?? 0) - ball.x),
+    y: seen.y + kong.look * (PIVOT.y + (plane?.y ?? 0) - ball.y),
+  });
   drawPaddle(ctx, sheet, paddle, seen);
 }
 
@@ -438,21 +432,32 @@ export function drawScene(ctx, { plane, kong: sheet, balloons }, t) {
   ctx.lineJoin = 'round';
 
   const inPlane = (draw) => {
+    if (!story.plane) return;
     ctx.save();
-    ctx.translate(story.plane.x, story.plane.y);
+    ctx.translate(PIVOT.x + story.plane.x, PIVOT.y + story.plane.y);
+    ctx.scale(story.plane.size, story.plane.size);
+    ctx.translate(-PIVOT.x, -PIVOT.y);
     hover(ctx, t);
     draw();
     ctx.restore();
   };
 
   let drawn;
+  const drawFront = () => {
+    drawPropeller(ctx, t);
+    drawn.forEach((points, i) => {
+      if (i % 3 === 0) drawSparkle(ctx, points[6 + (i % 11)], 15 * Math.sin(TAU * (t / 2 + i * 0.29)));
+    });
+  };
+  const far = story.plane?.size < 1;
   inPlane(() => {
     drawn = STRANDS.map((s) => drawStrand(ctx, s, t));
     ctx.drawImage(plane, PLANE.x, PLANE.y, PLANE.width, PLANE.height);
+    // In der Ferne zieht der Flieger hinter Kong vorbei
+    if (far) drawFront();
   });
 
   const { kong, ball } = story;
-  if (kong.chuteGone !== null) drawLostChute(ctx, sheet, kong.chuteGone, 392, 618, { length: 262, reach: 62 });
   ctx.save();
   hover(ctx, t, 1 - kong.air);
   drawKong(ctx, sheet, story, t);
@@ -460,15 +465,9 @@ export function drawScene(ctx, { plane, kong: sheet, balloons }, t) {
 
   inPlane(() => {
     if (kong.inside) drawCockpitFront(ctx, plane);
-    drawPropeller(ctx, t);
-    drawn.forEach((points, i) => {
-      if (i % 3 === 0) drawSparkle(ctx, points[6 + (i % 11)], 15 * Math.sin(TAU * (t / 2 + i * 0.29)));
-    });
+    if (!far) drawFront();
   });
 
-  if (ball.chuteGone !== null) {
-    drawLostChute(ctx, sheet, ball.chuteGone, ball.x, ball.y, { length: 62, reach: 8, size: 0.36 });
-  }
   ctx.save();
   hover(ctx, t, 1 - ball.air);
   drawBall(ctx, sheet, ball, storyAt(Math.max(0, t - 0.055)).ball);

@@ -24,7 +24,7 @@ function loadImage(src) {
 }
 
 /**
- * Kong jongliert im Doppeldecker, ab und zu springt er dem Ball mit dem Fallschirm nach. Hintergrund, Flieger und Ballone erscheinen zusammen, sobald alle geladen sind.
+ * Kong jongliert im Doppeldecker, dann springt er dem Ball mit dem Fallschirm nach. Hintergrund, Flieger und Ballone erscheinen zusammen, sobald alle geladen sind.
  * Wer am Handy „Bewegung reduzieren“ eingestellt hat, sieht das Bild still.
  */
 function FlyingKong() {

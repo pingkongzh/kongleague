@@ -1,10 +1,9 @@
-// Kong jongliert, der Ball fällt ihm herunter, er springt hinterher, und bei beiden geht der Fallschirm auf.
+// Kong jongliert, der Ball fällt ihm herunter, er springt hinterher, und bei beiden geht der Fallschirm auf. Der Flieger
+// fliegt allein weiter und zieht später klein in der Ferne vorbei, Kong und der Ball schweben ruhig am Himmel. Das läuft einmal pro Öffnen der Seite.
 // Hier steht nur, wer wann wo ist (gezeichnet wird in `startScene.js`). Masse in Pixeln der Vorlage, Zeiten in Sekunden.
 
-/** Erste Geschichte nach 6 s, danach jongliert Kong jeweils 27 s lang in Ruhe. Beides geht in der Jonglier-Runde auf. */
-export const FIRST_STORY = 6;
-export const STORY_LENGTH = 9;
-export const REST = 27;
+/** So lange jongliert Kong, bevor ihm der Ball herunterfällt: zwei ganze Jonglier-Runden. */
+export const STORY_START = 6;
 
 const CYCLE = 3;
 /** Drei kleine und ein hoher Ball pro Runde. */
@@ -21,14 +20,14 @@ const ON_BLADE = 14.5;
 
 const JUMP = 1.7;
 const PLANE_LEAVES = 1.9;
+/** So lange dauert es, bis auch die Fäden aus dem Bild sind. */
+const PLANE_GONE = 1.2;
+/** Danach zieht der Flieger einmal ohne Pilot in der Ferne vorbei. */
+const FAR_PLANE = { from: 7.5, length: 7, size: 0.28 };
 const KONG_CHUTE = 2.85;
 const BALL_CHUTE = 3.3;
-const PLANE_RETURNS = 5;
-const PLANE_BACK = 6.9;
-const KONG_DROPS = 7;
-const KONG_SEATED = 7.4;
-const BALL_DROPS = 8.66;
-const FLOAT_HEIGHT = -120;
+/** Kongs Höhe am Fallschirm gegenüber seinem Platz im Cockpit. */
+const FLOAT_HEIGHT = -60;
 
 const clamp = (u) => Math.min(1, Math.max(0, u));
 const smooth = (u) => u * u * (3 - 2 * u);
@@ -80,83 +79,65 @@ function ballInStory(s) {
     return { x: START.x + 105 * s, y: START.y - 430 * s + (GRAVITY / 2) * s * s, chute: 0 };
   }
   const u = s - BALL_CHUTE;
-  const hover = { x: 655 + 12 * Math.sin(u * 1.7), y: 555 + 1165 * Math.exp(-4.2 * u) + 9 * Math.sin(u * 2.3) };
-  const home = ramp(s, KONG_SEATED - 0.2, BALL_DROPS);
-  const height = (GRAVITY / 2) * (STORY_LENGTH - BALL_DROPS) ** 2;
-  if (s < BALL_DROPS) {
-    return { x: mix(hover.x, START.x, home), y: mix(hover.y, START.y - height, home), chute: 1 };
-  }
-  return { x: START.x, y: START.y - height + (GRAVITY / 2) * (s - BALL_DROPS) ** 2, chute: 0 };
+  return { x: 725 + 16 * Math.sin(u * 0.9), y: 615 + 1105 * Math.exp(-4.2 * u) + 14 * Math.sin(u * 1.3), chute: 1 };
 }
 
 /** Abstand von Kong zu seinem Platz im Cockpit, nach unten positiv. */
 function kongHeight(s) {
   if (s < JUMP) return 9 * ramp(s, JUMP - 0.25, JUMP);
   if (s < KONG_CHUTE) return 9 - 755 * (s - JUMP) + 750 * (s - JUMP) ** 2;
-  if (s < KONG_DROPS) {
-    // Der Schirm geht auf: noch ein Stück tiefer, dann reisst es ihn nach oben
-    const u = s - KONG_CHUTE;
-    return FLOAT_HEIGHT + Math.exp(-4 * u) * (253 * Math.cos(5 * u) + 396 * Math.sin(5 * u));
-  }
-  if (s < KONG_SEATED) return FLOAT_HEIGHT * (1 - ((s - KONG_DROPS) / (KONG_SEATED - KONG_DROPS)) ** 2);
-  return planeDip(s);
-}
-
-/** Der Flieger federt nach, wenn Kong wieder im Cockpit landet. */
-function planeDip(s) {
-  const u = s - KONG_SEATED;
-  return u > 0 ? 22 * Math.exp(-5 * u) * Math.sin(9 * u) : 0;
+  // Der Schirm geht auf: noch ein Stück tiefer, dann reisst es ihn nach oben, danach schwebt er
+  const u = s - KONG_CHUTE;
+  const swing = Math.exp(-4 * u) * (193 * Math.cos(5 * u) + 350 * Math.sin(5 * u));
+  return FLOAT_HEIGHT + swing + 12 * clamp(u / 2) * Math.sin(u * 1.1);
 }
 
 function planeInStory(s) {
-  if (s < PLANE_LEAVES) return { x: 0, y: 0 };
-  if (s < PLANE_RETURNS) return { x: 1300 * (s - PLANE_LEAVES) ** 2, y: -60 * (s - PLANE_LEAVES) ** 2 };
-  const left = 1 - clamp((s - PLANE_RETURNS) / (PLANE_BACK - PLANE_RETURNS));
-  return { x: -1900 * left ** 2.4, y: 110 * left ** 2 + planeDip(s) };
+  const away = Math.max(0, s - PLANE_LEAVES);
+  if (away < PLANE_GONE) return { x: 1300 * away ** 2, y: -60 * away ** 2, size: 1 };
+  const u = (s - FAR_PLANE.from) / FAR_PLANE.length;
+  if (u < 0 || u > 1) return null;
+  return { x: mix(-800, 830, u), y: mix(60, 0, u), size: FAR_PLANE.size };
 }
 
 /**
- * Stand zur Zeit t. `air` ist 0 im Cockpit und 1 in der Luft, `inside` heisst, dass der Rand des Cockpits Kong verdeckt.
- * `chute` geht von 0 (zu) bis 1 (offen), `chuteGone` zählt die Sekunden, seit der Schirm losgelassen ist.
+ * Stand zur Zeit t. `plane` ist der Abstand zur Ausgangslage, oder null, wenn der Flieger nicht im Bild ist. `look` heisst,
+ * wie sehr Kong dem Flieger statt dem Ball nachschaut. `air` ist 0 im Cockpit und 1 in der Luft, `inside`
+ * heisst, dass der Rand des Cockpits Kong verdeckt, `chute` geht von 0 (zu) bis 1 (offen).
  */
 export function storyAt(t) {
-  const since = (t - FIRST_STORY) % (STORY_LENGTH + REST);
-  if (t < FIRST_STORY || since >= STORY_LENGTH) {
-    const { ball, ...paddle } = juggle(t < FIRST_STORY ? t : since - STORY_LENGTH);
+  if (t < STORY_START) {
+    const { ball, ...paddle } = juggle(t);
     return {
-      plane: { x: 0, y: 0 },
-      kong: { x: 0, y: 0, turn: 0, air: 0, inside: true, chute: 0, chuteGone: null, falling: 0 },
+      plane: { x: 0, y: 0, size: 1 },
+      kong: { x: 0, y: 0, turn: 0, air: 0, inside: true, chute: 0, falling: 0, look: 0 },
       paddle,
-      ball: { ...ball, air: 0, chute: 0, chuteGone: null },
+      ball: { ...ball, air: 0, chute: 0 },
     };
   }
 
-  const s = since;
-  // Die Hand schwingt nach dem letzten Treffer aus und holt erst vor dem nächsten wieder Schwung
-  const hand =
-    push(s) * (1 - ramp(s, 0.15, 0.4)) + push(s - STORY_LENGTH) * ramp(s, STORY_LENGTH - 0.45, STORY_LENGTH - 0.3);
-  const open = clamp((s - KONG_CHUTE) / 0.22);
-  const hanging = clamp((s - KONG_CHUTE) / 0.3) * (1 - ramp(s, KONG_DROPS - 0.5, KONG_DROPS));
-  const u = s - KONG_CHUTE;
+  const s = t - STORY_START;
+  // Die Hand schwingt nach dem letzten Treffer aus
+  const hand = push(s) * (1 - ramp(s, 0.15, 0.4));
+  const u = Math.max(0, s - KONG_CHUTE);
+  const { from, length } = FAR_PLANE;
+  const hanging = clamp(u / 0.3);
   return {
     plane: planeInStory(s),
     kong: {
-      x: 14 * Math.sin(u * 1.5) * hanging,
+      // Ohne Flieger rückt Kong etwas zur Mitte
+      x: 60 * ramp(s, JUMP, KONG_CHUTE + 1) + 14 * Math.sin(u * 0.9) * hanging,
       y: kongHeight(s),
       turn:
-        0.2 * ramp(s, 2.1, KONG_CHUTE) * (1 - hanging) * (u < 0.3) +
-        hanging * (0.05 + 0.2 * Math.exp(-1.6 * u)) * Math.cos(u * 3.1),
-      air: ramp(s, JUMP, JUMP + 0.2) * (1 - ramp(s, KONG_SEATED - 0.12, KONG_SEATED + 0.05)),
-      inside: s < 2.2 || s >= PLANE_BACK,
-      chute: s < KONG_DROPS ? open : 0,
-      chuteGone: s >= KONG_DROPS ? s - KONG_DROPS : null,
+        0.2 * ramp(s, 2.1, KONG_CHUTE) * (1 - hanging) +
+        hanging * (0.05 * Math.cos(u * 1.5) + 0.2 * Math.exp(-1.6 * u) * Math.cos(u * 3.1)),
+      air: ramp(s, JUMP, JUMP + 0.2),
+      inside: s < 2.2,
+      chute: clamp(u / 0.22),
       falling: ramp(s, JUMP, 2.3) * (1 - ramp(s, KONG_CHUTE, KONG_CHUTE + 0.25)),
+      look: ramp(s, from + 1, from + 1.4) * (1 - ramp(s, from + length - 1, from + length - 0.6)),
     },
     paddle: { hand, bladeX: BLADE.x, bladeY: BLADE.y + hand },
-    ball: {
-      ...ballInStory(s),
-      air: ramp(s, 0, 0.6) * (1 - ramp(s, BALL_DROPS - 0.5, STORY_LENGTH)),
-      chuteGone: s >= BALL_DROPS ? s - BALL_DROPS : null,
-    },
+    ball: { ...ballInStory(s), air: ramp(s, 0, 0.6) },
   };
 }
