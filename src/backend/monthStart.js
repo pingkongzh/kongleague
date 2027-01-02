@@ -97,14 +97,9 @@ export function startOutlook({ players, meId, now = new Date() }) {
   };
 }
 
-/**
- * Stufe meiner neuen Liga an dem Tag, an dem ich sie zum ersten Mal sehe, sonst null.
- * @param shownDay  Tag (siehe dayNumber), an dem sie diesen Monat zuerst gezeigt wurde, null, wenn noch nie
- */
-export function newLeagueTier(season, meId, shownDay, now = new Date()) {
+/** Stufe meiner Liga im laufenden Monat, null ohne Liga oder vor dem 1. */
+export function newLeagueTier(season, meId, now = new Date()) {
   const league = season?.status === 'active' && season.leagues.find((l) => l.playerIds.includes(meId));
   if (!league) return null;
-  const today = dayNumber(now);
-  if (today < firstDay(season.month)) return null;
-  return shownDay === null || shownDay === today ? league.tier : null;
+  return dayNumber(now) < firstDay(season.month) ? null : league.tier;
 }

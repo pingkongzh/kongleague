@@ -3,13 +3,17 @@ import { confirmResult, disputeResult, giveForfeit, revokeForfeit, submitResult 
 import { matchState } from '../backend/matchState';
 import { requiredStatus } from '../backend/requiredStatus';
 import { backendConfig } from '../backend/config';
+import { useEarlierMatches } from '../backend/useEarlierMatches';
 import { SupportButton } from '../components/SupportButton';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { PlayerCard } from './PlayerCard';
 import { OpenGames } from './OpenGames';
 import { OwnResults } from './RecentResults';
-import { NewBadge, ResultsTab, ResultsRow, newResults, newWinner, readSeen } from './ResultsTab';
+import { FoundResults, ResultsTab, ResultsRow, newResults, newWinner, readSeen } from './ResultsTab';
 import { RulesModal } from './RulesModal';
+import { withoutLeague } from '../backend/peopleOrder';
+import { PeopleSearch, usePeopleSearch } from './PeopleSearch';
+import { SearchButton } from './SearchField';
 import { StandingsTab } from './StandingsTab';
 import { RecordLeagueMatchModal } from '../features/league/RecordLeagueMatchModal';
 import { AdminTab } from './AdminTab';
@@ -20,7 +24,7 @@ import { useHoldUpdate } from './appUpdate';
 import { HeaderBrand } from './HeaderBrand';
 import { InstallHint } from './InstallHint';
 import { NewLeague } from './NewLeague';
-import { hasDanced, newLeagueShownDay, rememberDance, rememberNewLeague } from './newLeagueDay';
+import { useNewLeagueOnce } from './newLeagueDay';
 import { newLeagueTier, signUpPhase } from '../backend/monthStart';
 import { MonthTab, monthName } from './MonthTab';
 import { NextMonthCard } from './MonthPreview';
@@ -175,12 +179,13 @@ export function peopleText(season, players) {
   return `${people} in ${season.leagues.length === 1 ? '1 Liga' : `${season.leagues.length} Ligen`}`;
 }
 
-/** Zuoberst im Tab „Ligen“: der Monat und wie viele mitspielen. */
-function MonthTitle({ month, people }) {
+/** Zuoberst im Tab „Ligen“: der Monat, vor dem ersten auch, wie viele mitspielen. */
+function MonthTitle({ month, people, children }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 px-0.5 pt-1.5">
-      <h2 className="text-[26px] leading-8 font-black text-[#F4ECC2]">{month}</h2>
-      <span className="shrink-0 text-[13px] text-[#8E95A2]">{people}</span>
+    <div className="flex items-baseline gap-3 px-0.5 pt-1.5 max-[359px]:gap-2">
+      <h2 className="mr-auto text-[26px] leading-8 font-black text-[#F4ECC2] max-[359px]:text-2xl">{month}</h2>
+      {people && <span className="shrink-0 text-[13px] text-[#8E95A2]">{people}</span>}
+      {children && <span className="self-center">{children}</span>}
     </div>
   );
 }
@@ -203,13 +208,17 @@ export function MainScreen({ data }) {
   const { me, players, playersById, season, activeSeason, seasons, selectSeason, reload } = data;
   const [tab, setTab] = useState(() => tabFromUrl(window.location.search, me.role === 'admin') || 'matches');
   const notifications = useNotifications(me.id);
+  const outside = season && season.id === activeSeason?.id ? withoutLeague(season, players) : [];
+  const search = usePeopleSearch(season, playersById, outside);
   const [view, setView] = useState('table'); // im Tab „Ligen“: 'table' oder 'results'
+  const earlier = useEarlierMatches(season, seasons, tab === 'standings');
   const content = useRef(null);
   // Jeder Tab beginnt oben. Wer schon gescrollt hat, behält das Menü an derselben Stelle.
   useLayoutEffect(() => {
     const menuTop = content.current.offsetTop;
     if (window.scrollY > menuTop) window.scrollTo(0, menuTop);
   }, [tab, view]);
+  const newLeague = useNewLeagueOnce(me.id, season?.month, tab === 'matches');
   const [countdown, setCountdown] = useState(false); // Silvester-Feuerwerk über dem ganzen Bildschirm
   const [seen, setSeen] = useState(readSeen); // letzter Blick auf die Resultate
   const [recording, setRecordingState] = useState(null);
@@ -226,7 +235,11 @@ export function MainScreen({ data }) {
 
   // Offene Fenster nicht durch ein Update schliessen. Im Admin-Tab nie: Dort stehen
   // angefangene Änderungen und temporäre PINs, die nach dem Neuladen weg wären.
-  useHoldUpdate(Boolean(recording || asking || memberId || showProfile || showInfo || showSwitcher || tab === 'admin'));
+  useHoldUpdate(
+    Boolean(
+      recording || asking || memberId || showProfile || showInfo || showSwitcher || search.isOpen || tab === 'admin',
+    ),
+  );
 
   useEffect(() => {
     if (!toast.text) return undefined;
@@ -257,7 +270,7 @@ export function MainScreen({ data }) {
 
   const isAdmin = me.role === 'admin';
   const nextMonth = nextMonthName(activeSeason);
-  const newTier = season ? newLeagueTier(season, me.id, newLeagueShownDay(me.id, season.month)) : null;
+  const newTier = season && newLeague.show ? newLeagueTier(season, me.id) : null;
   const phase = signUpPhase(activeSeason);
   const fresh = season ? newResults(season, me, seen) : [];
   const winner = newWinner(season, seen);
@@ -392,6 +405,7 @@ export function MainScreen({ data }) {
                   // Nochmals auf denselben Tab tippen führt ganz nach oben, auch zum Profil
                   if (t.id === tab) window.scrollTo({ top: 0, behavior: 'smooth' });
                   setTab(t.id);
+                  search.close();
                   setView('table');
                 }}
                 className={`min-h-11 flex-auto rounded-xl px-1 text-[13px] font-bold tracking-[-0.01em] whitespace-nowrap transition ${
@@ -410,7 +424,6 @@ export function MainScreen({ data }) {
                     <span className="sr-only"> Leute</span>
                   </span>
                 )}
-                {t.id === 'standings' && hasNews && <NewBadge narrow={tabs.length > 3} active={tab === t.id} />}
               </button>
             ))}
           </div>
@@ -432,6 +445,7 @@ export function MainScreen({ data }) {
             playersById={playersById}
             onOpen={() => {
               setTab('standings');
+              search.close();
               setView('results');
             }}
           />
@@ -444,9 +458,7 @@ export function MainScreen({ data }) {
             size={season.leagues.find((l) => l.tier === newTier).playerIds.length}
             month={monthName(season.month)}
             wait={countdown}
-            danced={hasDanced(me.id, season.month)}
-            onShow={() => rememberNewLeague(me.id, season.month)}
-            onDanced={() => rememberDance(me.id, season.month)}
+            onSeen={newLeague.onSeen}
           />
         )}
         {tab === 'matches' && !gamesFirst && nextMonthCard}
@@ -503,20 +515,32 @@ export function MainScreen({ data }) {
         )}
         {tab === 'matches' && gamesFirst && nextMonthCard}
         {tab === 'standings' && view === 'table' && (!season || season.leagues.length > 0) && (
-          <MonthTitle month={season ? monthName(season.month) : nextMonth} people={peopleText(season, players)} />
+          <MonthTitle
+            month={season ? monthName(season.month) : nextMonth}
+            people={season ? null : peopleText(season, players)}
+          >
+            {season && <SearchButton open={search.isOpen} onClick={search.toggle} />}
+          </MonthTitle>
         )}
-        {tab === 'standings' && view === 'table' && season && season.leagues.length > 0 && (
+        {tab === 'standings' && view === 'table' && season && search.isOpen && (
+          <PeopleSearch {...{ search, me, nextMonth }} newMemberIds={data.newMemberIds} onSelectMember={setMemberId} />
+        )}
+        {tab === 'standings' && view === 'table' && !search.isOpen && season && season.leagues.length > 0 && (
           <ResultsRow
             results={fresh}
             winner={winner}
             season={season}
             playersById={playersById}
-            onOpen={() => setView('results')}
+            onOpen={() => {
+              setView('results');
+              search.close();
+            }}
           />
         )}
         {tab === 'standings' && view === 'results' && season && season.leagues.length > 0 && (
           <ResultsTab
             season={season}
+            earlier={earlier}
             me={me}
             playersById={playersById}
             onSelectMember={setMemberId}
@@ -528,17 +552,32 @@ export function MainScreen({ data }) {
         {tab === 'standings' &&
           (season ? (
             season.leagues.length > 0 &&
-            view === 'table' && (
-              <StandingsTab
-                key={season.id}
-                season={season}
-                playersById={playersById}
-                me={me}
-                isAdmin={isAdmin}
-                canRecord={(m) => describeMatch(m).canRecord}
-                onRecord={openRecord}
-                onSelectMember={setMemberId}
-              />
+            view === 'table' &&
+            (!search.isOpen || search.foundInLeague) && (
+              <>
+                <StandingsTab
+                  key={season.id}
+                  season={season}
+                  playersById={playersById}
+                  me={me}
+                  isAdmin={isAdmin}
+                  canRecord={(m) => describeMatch(m).canRecord}
+                  onRecord={openRecord}
+                  onSelectMember={setMemberId}
+                  foundId={search.found?.id ?? null}
+                  people={peopleText(season, players)}
+                />
+                {search.foundInLeague && (
+                  <FoundResults
+                    season={season}
+                    earlier={earlier}
+                    found={search.foundInLeague}
+                    me={me}
+                    playersById={playersById}
+                    onSelectMember={setMemberId}
+                  />
+                )}
+              </>
             )
           ) : (
             <NoSeason me={me} nextMonth={nextMonth} />

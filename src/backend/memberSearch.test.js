@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matchesMember } from './memberSearch';
+import { matchesMember, matchesName } from './memberSearch';
 
 const player = { nickname: 'Jérôme B.', phone: '+41790000012' };
 
@@ -25,5 +25,14 @@ describe('matchesMember', () => {
   it('sucht mit weniger als 3 Ziffern nur im Nickname', () => {
     expect(matchesMember(player, '12')).toBe(false);
     expect(matchesMember({ nickname: 'Max 12', phone: null }, '12')).toBe(true);
+  });
+});
+
+describe('Suche im Tab „Ligen“', () => {
+  it('nur nach Name, nie nach Nummer, ohne Eingabe niemand', () => {
+    expect(matchesName(player, 'jero')).toBe(true);
+    expect(matchesName(player, '079 000')).toBe(false);
+    expect(matchesName(player, ' ')).toBe(false);
+    expect(matchesName(undefined, 'jero')).toBe(false);
   });
 });
