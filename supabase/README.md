@@ -113,9 +113,10 @@ Wer sie in der App einschaltet (Profil oder Hinweis in „Meine Spiele“), hint
 | Resultat eingetragen oder vom Gegenüber anders eingetragen | wer antworten soll | sofort |
 | Forfait gegeben oder zurückgenommen | Gegenüber | sofort |
 | nicht einig | Admins, die nicht selbst mitspielen | sofort |
+| jemand registriert sich | alle Admins | sofort |
 | neuer Monat | alle Eingeteilten | am 1. um 9 Uhr |
 
-Ablauf: Trigger auf `matches` und `league_members` legen Meldungen in `private.push_outbox` ab und wecken die Serverfunktion `push`. Sie holt Fälliges mit `claim_push_messages` ab, verschickt es und meldet das Ergebnis mit `finish_push_messages`; Geräte, die es nicht mehr gibt, fallen dabei weg. Der Job `push` (`pg_cron`, alle 5 Minuten) schickt später Fälliges und wiederholt Gescheitertes, höchstens dreimal und nicht länger als 12 Stunden. Erledigtes wird nach einer Woche gelöscht. Ein Fehler dabei verhindert nie, dass ein Resultat gespeichert wird.
+Ablauf: Trigger auf `matches`, `league_members` und `profiles` legen Meldungen in `private.push_outbox` ab und wecken die Serverfunktion `push`. Sie holt Fälliges mit `claim_push_messages` ab, verschickt es und meldet das Ergebnis mit `finish_push_messages`; Geräte, die es nicht mehr gibt, fallen dabei weg. Der Job `push` (`pg_cron`, alle 5 Minuten) schickt später Fälliges und wiederholt Gescheitertes, höchstens dreimal und nicht länger als 12 Stunden. Erledigtes wird nach einer Woche gelöscht. Ein Fehler dabei verhindert nie, dass ein Resultat gespeichert wird.
 
 Funktion und Job verwenden dieselben Einträge im Vault und dasselbe `ROLLOVER_SECRET` wie der Monatswechsel.
 

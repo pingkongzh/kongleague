@@ -49,15 +49,18 @@ export function NotificationHint({ notifications, onMessage }) {
 }
 
 /** Text im Info-Fenster. */
-export function notificationText(state) {
+export function notificationText(state, isAdmin = false) {
   if (state === 'install') return 'Am iPhone geht das nur mit der App auf dem Home-Bildschirm.';
   if (state === 'unsupported') return 'Dieser Browser kann keine Benachrichtigungen empfangen.';
   if (state === 'blocked')
     return 'Auf diesem Gerät gesperrt. Erlaube sie in den Einstellungen des Handys oder Browsers.';
-  return `Resultate, Forfaits und neue Gegner. ${HOW_MANY} Gilt für dieses Gerät.`;
+  const text = `Resultate, Forfaits und neue Gegner. ${HOW_MANY} Gilt für dieses Gerät.`;
+  return isAdmin
+    ? `${text} Als Admin erfährst du auch, wenn sich jemand registriert oder zwei sich nicht einig sind.`
+    : text;
 }
 
-function NotificationInfo({ state, onClose }) {
+function NotificationInfo({ state, isAdmin, onClose }) {
   return (
     <div
       onClick={onClose}
@@ -75,14 +78,14 @@ function NotificationInfo({ state, onClose }) {
           <h2 className="text-sm font-black text-balance text-[#F4ECC2]">Push-Benachrichtigungen direkt aufs Handy</h2>
           <CloseButton onClick={onClose} />
         </div>
-        <p className="mt-2 text-sm leading-relaxed text-[#C9CDD3]">{notificationText(state)}</p>
+        <p className="mt-2 text-sm leading-relaxed text-[#C9CDD3]">{notificationText(state, isAdmin)}</p>
       </div>
     </div>
   );
 }
 
 /** Schalter im Profil. Alles Erklärende steht hinter dem Info-Zeichen, damit das Profil ruhig bleibt. */
-export function NotificationSetting({ notifications }) {
+export function NotificationSetting({ notifications, isAdmin }) {
   const { state, on, known, busy, change } = notifications;
   const [error, setError] = useState('');
   const [showGuide, setShowGuide] = useState(false);
@@ -147,7 +150,7 @@ export function NotificationSetting({ notifications }) {
           <Notice tone="error">{error}</Notice>
         </div>
       )}
-      {showInfo && <NotificationInfo state={state} onClose={() => setShowInfo(false)} />}
+      {showInfo && <NotificationInfo state={state} isAdmin={isAdmin} onClose={() => setShowInfo(false)} />}
       {showGuide && <InstallGuide guide={currentInstallGuide()} onClose={() => setShowGuide(false)} />}
     </div>
   );

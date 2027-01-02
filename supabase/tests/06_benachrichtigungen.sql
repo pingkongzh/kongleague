@@ -6,6 +6,7 @@ declare
   v_ok text[] := '{}';
   p uuid[] := array[gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), gen_random_uuid()];
   v_admin uuid := gen_random_uuid();
+  v_new uuid := gen_random_uuid();
   v_season uuid;
   v_league uuid;
   m12 uuid;
@@ -68,6 +69,22 @@ begin
   from generate_series(1, 4) as i;
   insert into public.profiles (id, display_name, phone, stt_class, role)
   values (v_admin, 'Testadmin', '+41798882009', 'C8', 'admin');
+
+  -- ------------------------------------------------------------------
+  -- Registrierung
+  -- ------------------------------------------------------------------
+  update private.push_outbox set done_at = now() where done_at is null;
+  insert into auth.users (id, aud, role, created_at, updated_at) values (v_new, 'authenticated', 'authenticated', now(), now());
+  insert into public.profiles (id, display_name, phone, stt_class) values (v_new, 'Testneu', '+41798882008', 'C8');
+  select string_agg(pr.display_name || '|' || o.title || '|' || o.body || '|' || o.tab, ' // ' order by pr.display_name) into v_text
+  from private.push_outbox o join public.profiles pr on pr.id = o.profile_id
+  where o.done_at is null and (pr.phone like '+4179888200%' or pr.role <> 'admin');
+  assert v_text = 'Testadmin|Testneu ist neu dabei|Klassierung: C8|admin // Testperson 4|Testneu ist neu dabei|Klassierung: C8|admin',
+    'Registrierung: ' || coalesce(v_text, 'nichts');
+  update public.profiles set status = 'paused' where id = v_new;
+  select count(*) into v_n from private.push_outbox where done_at is null and title = 'Testneu ist neu dabei' and profile_id = v_admin;
+  assert v_n = 1, 'Profil geändert: keine weitere Meldung';
+  v_ok := array_append(v_ok, 'Registrierung: nur Admins, nur einmal');
 
   insert into public.seasons (month, planning_from, roster_freeze_at, result_lock_at)
   values ('2099-02-01', now() - interval '10 days', now() + interval '2 days', now() + interval '2 days')

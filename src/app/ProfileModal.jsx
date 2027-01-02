@@ -147,7 +147,7 @@ export function ProfileModal({ me, leagueName, notifications, onClose, onSaved, 
           <LockedRow label="Level" value={shortLevel(me.sttClass)} />
         </div>
 
-        <NotificationSetting notifications={notifications} />
+        <NotificationSetting notifications={notifications} isAdmin={me.role === 'admin'} />
 
         <button
           type="button"
