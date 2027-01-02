@@ -14,6 +14,7 @@ function beforeFirstMonth(now) {
   if (!isFirst(tomorrow) || tomorrow.day !== 1 || now >= signUpDeadline(null)) return null;
   const month = monthName(`${FIRST_MONTH.year}-${FIRST_MONTH.month}-01`);
   return {
+    id: 'start:last',
     label: `Letzte Chance für ${month}`,
     text: text(
       `Letzte Chance für ${month} 🏓`,
@@ -24,7 +25,8 @@ function beforeFirstMonth(now) {
 }
 
 /**
- * Welche Nachricht heute passt: { label, text } oder null.
+ * Welche Nachricht heute passt: { id, label, text } oder null. Die id bleibt gleich, solange dieselbe Nachricht dran
+ * ist (auch wenn die Zahl der Tage mitzählt); daran merkt sich das Gerät, was weggeklickt ist.
  * Vom 1. bis 3. der Start, ab 7 Tagen vor Schluss drei Tage lang die Erinnerung, am letzten Tag bis zum
  * Anmeldeschluss die letzte Chance.
  * @param activeSeason  laufender Monat oder null vor dem ersten Monat
@@ -45,6 +47,7 @@ export function groupMessage(activeSeason, now = new Date()) {
   if (today.day <= 3) {
     const started = `${isFirst(today) ? 'Die KONGLeague' : `Der ${month}`} ist gestartet`;
     return {
+      id: `${activeSeason.month}:started`,
       label: started,
       text: text(
         `${started} 🏓`,
@@ -55,6 +58,7 @@ export function groupMessage(activeSeason, now = new Date()) {
   }
   if (left >= 5 && left <= 7) {
     return {
+      id: `${activeSeason.month}:week`,
       label: `Noch ${left} Tage`,
       text: text(
         `Noch ${left} Tage im ${month} 🏓`,
@@ -65,6 +69,7 @@ export function groupMessage(activeSeason, now = new Date()) {
   }
   if (left === 0) {
     return {
+      id: `${activeSeason.month}:last`,
       label: `Letzte Chance für ${next}`,
       text: text(
         `Letzte Chance für ${next} 🏓`,

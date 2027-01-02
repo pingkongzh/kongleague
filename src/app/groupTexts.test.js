@@ -55,4 +55,12 @@ describe('groupMessage', () => {
   it('meldet im ersten Monat den Start der Liga', () => {
     expect(label(season(2027, 1), 2027, 1, 1, 9)).toBe('Die KONGLeague ist gestartet');
   });
+
+  it('hat pro Nachricht eine eigene id, die über die Tage gleich bleibt', () => {
+    const ids = [1, 3, 21, 23, 28].map((day) => groupMessage(february, zurichTime(2027, 2, day, 10)).id);
+    expect(ids[0]).toBe(ids[1]);
+    expect(ids[2]).toBe(ids[3]);
+    const march = groupMessage(season(2027, 3), zurichTime(2027, 3, 1, 10)).id;
+    expect(new Set([...ids, march, groupMessage(null, zurichTime(2026, 12, 31, 10)).id]).size).toBe(5);
+  });
 });
