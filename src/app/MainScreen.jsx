@@ -13,7 +13,7 @@ import { FoundResults, ResultsTab, ResultsRow, newResults, newWinner, readSeen }
 import { RulesModal } from './RulesModal';
 import { withoutLeague } from '../backend/peopleOrder';
 import { PeopleSearch, usePeopleSearch } from './PeopleSearch';
-import { SearchButton, SearchRow } from './SearchField';
+import { SearchButton, SearchRow, SearchScroller } from './SearchField';
 import { StandingsTab } from './StandingsTab';
 import { RecordLeagueMatchModal } from '../features/league/RecordLeagueMatchModal';
 import { AdminTab } from './AdminTab';
@@ -35,6 +35,7 @@ import { ProfileModal } from './ProfileModal';
 import { TestBanner, TestPlayerSwitcher } from './TestPlayerSwitcher';
 import { Card, Notice } from './ui';
 import { tabFromUrl, useNotifications } from './useNotifications';
+import { useVisualViewport } from './useVisualViewport';
 
 /** Frühere Monate zum Auswählen: vorerst ausgeblendet, die App zeigt nur den laufenden Monat. */
 const SHOW_SEASON_PICKER = false;
@@ -180,12 +181,11 @@ export function peopleText(season, players) {
 }
 
 /** Zuoberst im Tab „Ligen“: der Monat, vor dem ersten auch, wie viele mitspielen. */
-function MonthTitle({ month, people, children }) {
+function MonthTitle({ month, people }) {
   return (
     <div className="flex items-baseline gap-3 px-0.5 pt-1.5 max-[359px]:gap-2">
       <h2 className="mr-auto text-[26px] leading-8 font-black text-[#F4ECC2] max-[359px]:text-2xl">{month}</h2>
       {people && <span className="shrink-0 text-[13px] text-[#8E95A2]">{people}</span>}
-      {children && <span className="self-center">{children}</span>}
     </div>
   );
 }
@@ -218,6 +218,33 @@ export function MainScreen({ data }) {
     const menuTop = content.current.offsetTop;
     if (window.scrollY > menuTop) window.scrollTo(0, menuTop);
   }, [tab, view]);
+  // Die offene Suche füllt genau den sichtbaren Bereich, nur ihr Inhalt scrollt. Danach geht es dort weiter, wo man war.
+  const searching = search.isOpen && tab === 'standings' && view === 'table';
+  const screen = useVisualViewport(searching);
+  const searchBox = useRef(null);
+  const before = useRef(null);
+  const openSearch = () => {
+    before.current = { tab, view, scrollY: window.scrollY };
+    setTab('standings');
+    setView('table');
+    search.toggle();
+  };
+  const closeSearch = () => {
+    setTab(before.current.tab);
+    setView(before.current.view);
+    search.close();
+  };
+  // Mit einem Tipp ins Menü verlässt man die Suche auch, dann beginnt der Tab oben
+  useLayoutEffect(() => {
+    if (!searching && before.current) {
+      if (tab === before.current.tab && view === before.current.view) window.scrollTo(0, before.current.scrollY);
+      before.current = null;
+    }
+  }, [searching, tab, view]);
+  const searchToTop = () => {
+    searchBox.current?.scrollTo(0, 0);
+  };
+  useLayoutEffect(searchToTop, [search.query, search.found?.id]);
   const newLeague = useNewLeagueOnce(me.id, season?.month, tab === 'matches');
   const [countdown, setCountdown] = useState(false); // Silvester-Feuerwerk über dem ganzen Bildschirm
   const [seen, setSeen] = useState(readSeen); // letzter Blick auf die Resultate
@@ -366,12 +393,43 @@ export function MainScreen({ data }) {
     />
   );
 
+  const standings = season && season.leagues.length > 0 && (
+    <>
+      <StandingsTab
+        key={season.id}
+        season={season}
+        playersById={playersById}
+        me={me}
+        isAdmin={isAdmin}
+        canRecord={(m) => describeMatch(m).canRecord}
+        onRecord={openRecord}
+        onSelectMember={setMemberId}
+        foundId={search.found?.id ?? null}
+        people={peopleText(season, players)}
+      />
+      {search.foundInLeague && (
+        <FoundResults
+          season={season}
+          earlier={earlier}
+          found={search.foundInLeague}
+          me={me}
+          playersById={playersById}
+          onSelectMember={setMemberId}
+        />
+      )}
+    </>
+  );
+
   return (
-    <div className="pb-16">
+    <div
+      className={searching ? 'fixed inset-x-0 top-0 flex h-dvh flex-col overflow-hidden bg-[#060708]' : 'pb-16'}
+      style={screen ?? undefined}
+    >
+      {searching && <SearchRow value={search.query} onChange={search.type} onClose={closeSearch} />}
       {/* iOS 26 macht in der App vom Startbildschirm den oberen Rand unscharf, ausser dort liegt ein `sticky` oder `fixed`
           Element mit deckendem Hintergrund über die ganze Breite. Der negative Wert ist grösser als die Kopfzeile: Sie
           bleibt also nie hängen und scrollt wie gewohnt weg. Darum steht auch nichts darüber. */}
-      <header className="sticky -top-24 bg-[#060708]">
+      <header className={searching ? 'hidden' : 'sticky -top-24 bg-[#060708]'}>
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 py-2.5">
           <HeaderBrand
             label={activeSeason ? activeSeason.label : `Ab ${nextMonth} ${FIRST_MONTH.year}`}
@@ -393,9 +451,14 @@ export function MainScreen({ data }) {
       </header>
       {backendConfig.isDevProject && <TestBanner onSwitch={() => setShowSwitcher(true)} />}
 
-      <main ref={content} className={`mx-auto max-w-2xl px-4 pt-4 ${tab === 'matches' ? 'space-y-5' : 'space-y-4'}`}>
+      <main
+        ref={content}
+        className={`mx-auto max-w-2xl px-4 ${searching ? 'flex min-h-0 w-full flex-1 flex-col pt-1' : tab === 'matches' ? 'space-y-5 pt-4' : 'space-y-4 pt-4'}`}
+      >
         {/* Bleibt beim Scrollen oben stehen, die Kopfzeile scrollt weg */}
-        <div className={`sticky top-0 z-30 -mx-4 -mt-4 bg-[#060708] px-4 py-2 ${tab === 'matches' ? 'mb-3' : 'mb-2'}`}>
+        <div
+          className={`sticky top-0 z-30 -mx-4 -mt-4 bg-[#060708] px-4 py-2 ${searching ? 'hidden' : tab === 'matches' ? 'mb-3' : 'mb-2'}`}
+        >
           <div className="flex rounded-2xl bg-[#14161A] p-1 ring-1 ring-[#24272D]">
             {tabs.map((t) => (
               <button
@@ -416,8 +479,8 @@ export function MainScreen({ data }) {
                 {t.count !== undefined && (
                   <span
                     className={`caps-pill -my-1 ml-1.5 rounded-full px-1.5 text-[0.8em] tracking-normal [--pill-beside:1.25em] [--pill-h:1.7em] ${
-                      tab === t.id ? 'bg-[#060708]/15' : 'bg-[#8E95A2]/20'
-                    }`}
+                      tabs.length > 3 ? 'max-[389px]:hidden' : 'max-[339px]:hidden'
+                    } ${tab === t.id ? 'bg-[#060708]/15' : 'bg-[#8E95A2]/20'}`}
                   >
                     <span className="sr-only">, </span>
                     {t.count}
@@ -426,6 +489,12 @@ export function MainScreen({ data }) {
                 )}
               </button>
             ))}
+            {season?.leagues.length > 0 && (
+              <>
+                <span aria-hidden="true" className="ml-1 w-px shrink-0 self-stretch my-2.5 bg-[#2B2F37]" />
+                <SearchButton onClick={openSearch} />
+              </>
+            )}
           </div>
         </div>
 
@@ -514,19 +583,22 @@ export function MainScreen({ data }) {
           </div>
         )}
         {tab === 'matches' && gamesFirst && nextMonthCard}
-        {tab === 'standings' && view === 'table' && season && search.isOpen && (
-          <SearchRow value={search.query} onChange={search.type} onClose={search.close} />
+        {searching && (
+          <SearchScroller box={searchBox}>
+            <PeopleSearch
+              {...{ search, me, nextMonth }}
+              onFilter={searchToTop}
+              newMemberIds={data.newMemberIds}
+              onSelectMember={setMemberId}
+            />
+            {search.foundInLeague && standings}
+          </SearchScroller>
         )}
-        {tab === 'standings' && view === 'table' && !search.isOpen && (!season || season.leagues.length > 0) && (
+        {tab === 'standings' && view === 'table' && !searching && (!season || season.leagues.length > 0) && (
           <MonthTitle
             month={season ? monthName(season.month) : nextMonth}
             people={season ? null : peopleText(season, players)}
-          >
-            {season && <SearchButton open={false} onClick={search.toggle} />}
-          </MonthTitle>
-        )}
-        {tab === 'standings' && view === 'table' && season && search.isOpen && (
-          <PeopleSearch {...{ search, me, nextMonth }} newMemberIds={data.newMemberIds} onSelectMember={setMemberId} />
+          />
         )}
         {tab === 'standings' && view === 'table' && !search.isOpen && season && season.leagues.length > 0 && (
           <ResultsRow
@@ -552,39 +624,8 @@ export function MainScreen({ data }) {
           />
         )}
 
-        {tab === 'standings' &&
-          (season ? (
-            season.leagues.length > 0 &&
-            view === 'table' &&
-            (!search.isOpen || search.foundInLeague) && (
-              <>
-                <StandingsTab
-                  key={season.id}
-                  season={season}
-                  playersById={playersById}
-                  me={me}
-                  isAdmin={isAdmin}
-                  canRecord={(m) => describeMatch(m).canRecord}
-                  onRecord={openRecord}
-                  onSelectMember={setMemberId}
-                  foundId={search.found?.id ?? null}
-                  people={peopleText(season, players)}
-                />
-                {search.foundInLeague && (
-                  <FoundResults
-                    season={season}
-                    earlier={earlier}
-                    found={search.foundInLeague}
-                    me={me}
-                    playersById={playersById}
-                    onSelectMember={setMemberId}
-                  />
-                )}
-              </>
-            )
-          ) : (
-            <NoSeason me={me} nextMonth={nextMonth} />
-          ))}
+        {tab === 'standings' && view === 'table' && !searching && standings}
+        {tab === 'standings' && !season && <NoSeason me={me} nextMonth={nextMonth} />}
 
         {tab === 'month' && (
           <MonthTab
@@ -618,7 +659,9 @@ export function MainScreen({ data }) {
         )}
       </main>
 
-      <footer className="mx-auto mt-10 flex max-w-2xl flex-wrap items-center justify-between gap-2 border-t border-[#1D2026] px-4 pt-4">
+      <footer
+        className={`mx-auto mt-10 max-w-2xl flex-wrap items-center justify-between gap-2 border-t border-[#1D2026] px-4 pt-4 ${searching ? 'hidden' : 'flex'}`}
+      >
         <button
           type="button"
           onClick={() => setShowInfo(true)}

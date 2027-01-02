@@ -31,63 +31,72 @@ export function SearchField({ value, onChange, label, placeholder }) {
   );
 }
 
-/**
- * „Wer spielt wo“ mit Lupe im runden Knopf öffnet die Suche. Danach steht am selben Ort ein × zum Schliessen, so
- * springt nichts.
- */
-export function SearchButton({ open, onClick }) {
-  const Icon = open ? X : Search;
+const ROUND =
+  'flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#24272D] bg-[#181A1E] hover:bg-[#1D2025]';
+
+/** Lupe fest im Menü, in jedem Tab und auch beim Scrollen da. Steht mit -mr-1.5 genau unter dem Profilbild im Kopf. */
+export function SearchButton({ onClick }) {
   return (
     <button
       type="button"
-      aria-label={open ? 'Suche schliessen' : undefined}
-      aria-expanded={open}
+      aria-label="Wer spielt wo"
       onClick={onClick}
-      className="group -my-2 flex shrink-0 items-center gap-2.5 rounded-full text-[13px] font-medium whitespace-nowrap text-[#8E95A2] hover:text-[#C9CDD3]"
+      className="-mr-1.5 flex h-11 w-11 shrink-0 items-center justify-center text-[#DE754B] hover:text-[#F4ECC2]"
     >
-      {!open && 'Wer spielt wo'}
-      <span className="flex h-11 w-11 items-center justify-center rounded-full border border-[#24272D] bg-[#181A1E] group-hover:bg-[#1D2025]">
-        <Icon aria-hidden="true" className="h-5 w-5 text-[#DE754B]" strokeWidth={2.5} />
-      </span>
+      <Search aria-hidden="true" className="h-5 w-5" strokeWidth={2.5} />
     </button>
   );
 }
 
 /**
- * Offene Suche im Tab „Ligen“: Das Feld steht anstelle des Monats, das × zum Schliessen genau dort, wo vorher die Lupe
- * war. Ohne autoFocus: Die Tastatur würde die Gesichter verdecken.
+ * Offene Suche im Tab „Ligen“: Feld und × stehen im Kopf der App anstelle von Kong und Foto. Wischen verschiebt hier
+ * nichts (touch-none), auch nicht bei offener Tastatur. Ohne autoFocus: Die Tastatur würde die Gesichter verdecken.
  */
 export function SearchRow({ value, onChange, onClose }) {
   return (
-    <div className="flex items-center gap-2 px-0.5 pt-1.5 pb-1.5">
-      <div className="-my-1.5 flex h-11 min-w-0 flex-1 items-center rounded-full border border-[#24272D] bg-[#181A1E] pl-4 focus-within:border-[#DE754B]/60">
-        <Search aria-hidden="true" className="h-5 w-5 shrink-0 text-[#DE754B]" strokeWidth={2.5} />
-        <input
-          type="text"
-          inputMode="search"
-          enterKeyHint="search"
-          autoComplete="off"
-          autoCorrect="off"
-          aria-label="Nickname suchen"
-          placeholder="Nickname suchen"
-          className="h-full min-w-0 flex-1 bg-transparent px-2.5 text-base font-medium text-[#F3F4F6] outline-none placeholder:text-[#8E95A2]"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-        />
-        {value && (
-          <button
-            type="button"
-            onClick={() => onChange('')}
-            aria-label="Eingabe löschen"
-            className="group flex h-11 w-11 shrink-0 items-center justify-center"
-          >
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#2B2F37] text-[#C9CDD3] group-hover:text-[#F4ECC2]">
-              <X aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={3} />
-            </span>
-          </button>
-        )}
+    <header className="shrink-0 touch-none bg-[#060708]">
+      <div className="mx-auto flex max-w-2xl items-center gap-2 px-4 py-2">
+        <div className="flex h-11 min-w-0 flex-1 items-center rounded-full border border-[#24272D] bg-[#181A1E] pl-4 focus-within:border-[#DE754B]/60">
+          <Search aria-hidden="true" className="h-5 w-5 shrink-0 text-[#DE754B]" strokeWidth={2.5} />
+          <input
+            type="text"
+            inputMode="search"
+            enterKeyHint="search"
+            autoComplete="off"
+            autoCorrect="off"
+            aria-label="Nickname suchen"
+            placeholder="Nickname suchen"
+            className="h-full min-w-0 flex-1 bg-transparent px-2.5 text-base font-medium text-[#F3F4F6] outline-none placeholder:text-[#8E95A2]"
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+          />
+          {value && (
+            <button
+              type="button"
+              onClick={() => onChange('')}
+              aria-label="Eingabe löschen"
+              className="group flex h-11 w-11 shrink-0 items-center justify-center"
+            >
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#2B2F37] text-[#C9CDD3] group-hover:text-[#F4ECC2]">
+                <X aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={3} />
+              </span>
+            </button>
+          )}
+        </div>
+        <button type="button" aria-label="Suche schliessen" onClick={onClose} className={ROUND}>
+          <X aria-hidden="true" className="h-5 w-5 text-[#DE754B]" strokeWidth={2.5} />
+        </button>
       </div>
-      <SearchButton open onClick={onClose} />
+    </header>
+  );
+}
+
+/** Alles unter dem Suchfeld. Nur dieser Bereich scrollt; 1 px höher als der Platz, damit ihn ein Wischen immer trifft. */
+export function SearchScroller({ box, children }) {
+  return (
+    <div ref={box} className="-mx-4 min-h-0 flex-1 overflow-y-auto overscroll-none px-4">
+      <div className="min-h-[calc(100%+1px)] space-y-4 pb-8">{children}</div>
     </div>
   );
 }

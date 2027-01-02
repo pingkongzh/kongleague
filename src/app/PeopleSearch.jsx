@@ -61,9 +61,13 @@ function Tag({ children }) {
 }
 
 /** Gesichter mit Name und Klassierung zum Antippen, Reihenfolge siehe sortByLevel. withLevels: nach Niveau eingrenzen, league: siehe myLeague, tagOf: siehe outsideTag. */
-export function PeoplePicker({ people, me, league = null, onPick, withLevels = false, tagOf = () => null }) {
+export function PeoplePicker({ people, me, league = null, onPick, onFilter, withLevels = false, tagOf = () => null }) {
   const [chosen, setLevel] = useState('all');
   const level = withLevels ? chosen : 'all'; // ein getippter Name gilt für alle Niveaus
+  const choose = (id) => {
+    setLevel(id);
+    onFilter?.();
+  };
   // Mich selbst suche ich nicht, ausser ich tippe meinen Namen
   const others = withLevels ? people.filter((p) => p.id !== me.id) : people;
   // Die eigene Liga steht schon offen im Tab, darum hier kein Filter dafür
@@ -73,33 +77,44 @@ export function PeoplePicker({ people, me, league = null, onPick, withLevels = f
     me,
   );
   return (
-    <div className="rounded-3xl border border-[#24272D] bg-[#181A1E] px-3 pt-3.5 pb-4">
-      {filters.length > 0 && <LevelFilter filters={filters} level={level} onChange={setLevel} className="mb-4" />}
-      <div className="grid grid-cols-4 gap-x-2 gap-y-3.5">
-        {shown.map((p) => (
-          <button key={p.id} type="button" onClick={() => onPick(p)} className="flex min-w-0 flex-col items-center">
-            <span className="relative">
-              <PlayerAvatar player={p} sizeClass="h-[58px] w-[58px] text-base" />
-              {tagOf(p) && <Tag>{tagOf(p)}</Tag>}
-            </span>
-            <span className="mt-1.5 max-w-full truncate text-xs leading-tight font-bold text-[#F3F4F6]">
-              {p.nickname}
-            </span>
-            {p.sttClass && (
-              <span className="text-[11px] leading-tight font-semibold text-[#9CA3AF]">{shortLevel(p.sttClass)}</span>
-            )}
-          </button>
-        ))}
-      </div>
-      {level !== 'all' && (
-        <button
-          type="button"
-          onClick={() => setLevel('all')}
-          className="-mb-3 mt-2 h-11 w-full text-[13px] font-bold text-[#DE754B]"
-        >
-          Alle {others.length} Leute zeigen
-        </button>
+    <div>
+      {/* Bleibt unter dem Suchfeld stehen. Der dunkle Grund verdeckt die Gesichter neben den runden Ecken. */}
+      {filters.length > 0 && (
+        <div className="sticky top-0 z-10 touch-none bg-[#060708]">
+          <div className="rounded-t-3xl border border-b-0 border-[#24272D] bg-[#181A1E] px-3 pt-3.5 pb-3">
+            <LevelFilter filters={filters} level={level} onChange={choose} />
+          </div>
+        </div>
       )}
+      <div
+        className={`border-[#24272D] bg-[#181A1E] px-3 pb-4 ${filters.length > 0 ? 'rounded-b-3xl border-x border-b pt-1' : 'rounded-3xl border pt-3.5'}`}
+      >
+        <div className="grid grid-cols-4 gap-x-2 gap-y-3.5">
+          {shown.map((p) => (
+            <button key={p.id} type="button" onClick={() => onPick(p)} className="flex min-w-0 flex-col items-center">
+              <span className="relative">
+                <PlayerAvatar player={p} sizeClass="h-[58px] w-[58px] text-base" />
+                {tagOf(p) && <Tag>{tagOf(p)}</Tag>}
+              </span>
+              <span className="mt-1.5 max-w-full truncate text-xs leading-tight font-bold text-[#F3F4F6]">
+                {p.nickname}
+              </span>
+              {p.sttClass && (
+                <span className="text-[11px] leading-tight font-semibold text-[#9CA3AF]">{shortLevel(p.sttClass)}</span>
+              )}
+            </button>
+          ))}
+        </div>
+        {level !== 'all' && (
+          <button
+            type="button"
+            onClick={() => choose('all')}
+            className="-mb-3 mt-2 h-11 w-full text-[13px] font-bold text-[#DE754B]"
+          >
+            Alle {others.length} Leute zeigen
+          </button>
+        )}
+      </div>
     </div>
   );
 }
@@ -175,13 +190,21 @@ export function cardWhatsApp(season, me, player) {
 }
 
 /** Unter dem Suchfeld (SearchRow): die Gesichter, bis die Person feststeht, dann die Vorschau auf ihre Player Card. */
-export function PeopleSearch({ search, me, nextMonth, newMemberIds = new Set(), onSelectMember }) {
+export function PeopleSearch({ search, me, nextMonth, newMemberIds = new Set(), onFilter, onSelectMember }) {
   const { typed, hits, found, pick, leagueOf, outsideIds, season } = search;
   const tagOf = (p) => outsideTag(p, outsideIds, newMemberIds);
   return (
     <>
       {!found && hits.length > 0 && (
-        <PeoplePicker people={hits} me={me} league={leagueOf(me)} onPick={pick} withLevels={!typed} tagOf={tagOf} />
+        <PeoplePicker
+          people={hits}
+          me={me}
+          league={leagueOf(me)}
+          onPick={pick}
+          onFilter={onFilter}
+          withLevels={!typed}
+          tagOf={tagOf}
+        />
       )}
       {found && (
         <CardPreview
