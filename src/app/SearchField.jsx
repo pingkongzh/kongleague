@@ -39,8 +39,8 @@ export function SearchButton({ open, onClick }) {
       aria-label={open ? 'Suche schliessen' : undefined}
       aria-expanded={open}
       onClick={onClick}
-      className={`-my-2 flex h-11 shrink-0 items-center justify-center gap-2 rounded-full text-[13px] font-bold whitespace-nowrap ${
-        open ? 'w-11 border border-[#24272D] bg-[#181A1E]' : 'px-0.5 text-[#F4ECC2] hover:text-white'
+      className={`-my-2 flex h-11 shrink-0 items-center justify-center gap-2 rounded-full text-[13px] font-medium whitespace-nowrap ${
+        open ? 'w-11 border border-[#24272D] bg-[#181A1E]' : 'px-0.5 text-[#8E95A2] hover:text-[#C9CDD3]'
       }`}
     >
       {open ? (
