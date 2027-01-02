@@ -55,7 +55,7 @@ describe('vor dem ersten Monat', () => {
 
 describe('Stand für den nächsten Monat in „Meine Spiele“', () => {
   const st = (o) =>
-    nextMonthStatus({ status: 'active', phase: 'open', nextMonth: 'Februar', total: 45, sameLevel: 19, ...o });
+    nextMonthStatus({ status: 'active', phase: 'planning', nextMonth: 'Februar', total: 45, sameLevel: 19, ...o });
   it('dabei', () =>
     expect(st()).toEqual({
       registered: true,
@@ -64,6 +64,11 @@ describe('Stand für den nächsten Monat in „Meine Spiele“', () => {
       note: null,
       action: 'Ansehen',
     }));
+  it('vor dem 20.: angemeldet steht nicht da, pausiert und gesperrt schon', () => {
+    expect(st({ phase: 'open' })).toBeNull();
+    expect(st({ phase: 'open', status: 'paused' }).title).toBe('Du pausierst im Februar');
+    expect(st({ phase: 'open', bannedUntil: 'März' }).title).toBe('Du bist im Februar gesperrt');
+  });
   it('pausiert oder gesperrt: pausiert im nächsten Monat, Link „Mitspielen“', () => {
     for (const status of ['paused', 'blocked'])
       expect(st({ status })).toMatchObject({
