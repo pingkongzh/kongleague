@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitsLevel, withoutLeague, levelFilters, myLeague, outsideTag, sortByCloseness } from './peopleOrder';
+import { fitsLevel, withoutLeague, levelFilters, myLeague, outsideTag, sortByLevel } from './peopleOrder';
 
 const person = (nickname, sttClass, avatarUrl = null) => ({ id: nickname, nickname, sttClass, avatarUrl });
 const people = [
@@ -32,10 +32,11 @@ describe('Filter der Suche', () => {
   });
 });
 
-it('ähnlichste Klassierung zuerst, bei gleicher zuerst mit Foto', () => {
-  const order = (sttClass) => sortByCloseness(people, { sttClass }).map((p) => p.nickname);
-  expect(order('C9').slice(0, 3)).toEqual(['Dan', 'Cleo', 'Ben']);
-  expect(order(null)[0]).toBe('Flo');
+it('mein Niveau zuerst, darin nach Klassierung und dann nach Name', () => {
+  const more = [person('Zoe', 'C10'), person('Gil', 'B13'), ...[...people].reverse()];
+  const order = (sttClass) => sortByLevel(more, { sttClass }).map((p) => p.nickname);
+  expect(order('C7')).toEqual(['Zoe', 'Cleo', 'Dan', 'Ben', 'Gil', 'Ada', 'Eva', 'Flo']);
+  expect(order(null)).toEqual(['Flo', 'Eva', 'Zoe', 'Cleo', 'Dan', 'Ben', 'Gil', 'Ada']);
 });
 
 describe('gemischte Gruppe', () => {
@@ -79,9 +80,5 @@ describe('Tags ohne Liga', () => {
     expect(tag('pause', 'paused')).toBe('Pausiert');
     expect(tag('gesperrt', 'blocked')).toBe('Pausiert');
     expect(tag('liga', 'paused')).toBeNull();
-  });
-  it('bei gleicher Nähe zuerst Leute in einer Liga, auch ohne Foto', () => {
-    const tags = { Dan: 'Pausiert', Cleo: null };
-    expect(sortByCloseness(people.slice(2, 4), { sttClass: 'C9' }, (p) => tags[p.nickname])[0].nickname).toBe('Cleo');
   });
 });

@@ -32,7 +32,7 @@ const search = (state) =>
   );
 
 describe('Leute suchen', () => {
-  it('zuerst, wer mir am nächsten ist', () => {
+  it('zuerst mein Niveau', () => {
     const html = renderToStaticMarkup(createElement(PeoplePicker, { people, me, onPick: noop }));
     expect(names(html)).toEqual(['Milo', 'Anouk', 'Juna']);
   });

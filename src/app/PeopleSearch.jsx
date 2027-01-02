@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { matchesName } from '../backend/memberSearch';
-import { fitsLevel, levelFilters, myLeague, outsideTag, sortByCloseness } from '../backend/peopleOrder';
+import { fitsLevel, levelFilters, myLeague, outsideTag, sortByLevel } from '../backend/peopleOrder';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { WhatsAppIcon } from '../components/WhatsApp';
 import { buildWhatsAppLink, getContextWhatsAppMessage } from '../lib/whatsapp';
@@ -61,7 +61,7 @@ function Tag({ children }) {
   );
 }
 
-/** Gesichter mit Name und Klassierung zum Antippen, wer mir am nächsten ist zuerst. withLevels: nach Niveau eingrenzen, league: siehe myLeague, tagOf: siehe outsideTag. */
+/** Gesichter mit Name und Klassierung zum Antippen, Reihenfolge siehe sortByLevel. withLevels: nach Niveau eingrenzen, league: siehe myLeague, tagOf: siehe outsideTag. */
 export function PeoplePicker({ people, me, league = null, onPick, withLevels = false, tagOf = () => null }) {
   const [chosen, setLevel] = useState('all');
   const level = withLevels ? chosen : 'all'; // ein getippter Name gilt für alle Niveaus
@@ -69,10 +69,9 @@ export function PeoplePicker({ people, me, league = null, onPick, withLevels = f
   const others = withLevels ? people.filter((p) => p.id !== me.id) : people;
   // Die eigene Liga steht schon offen im Tab, darum hier kein Filter dafür
   const filters = withLevels ? levelFilters(others, me, league).filter((f) => f.id !== 'league') : [];
-  const shown = sortByCloseness(
+  const shown = sortByLevel(
     others.filter((p) => fitsLevel(p, level, me, league)),
     me,
-    tagOf,
   );
   return (
     <div className="rounded-3xl border border-[#24272D] bg-[#181A1E] px-3 pt-3.5 pb-4">
