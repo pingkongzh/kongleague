@@ -32,7 +32,7 @@ const search = (state) =>
   );
 
 describe('Leute suchen', () => {
-  it('zuerst, wer mir am nächsten ist', () => {
+  it('zuerst mein Niveau', () => {
     const html = renderToStaticMarkup(createElement(PeoplePicker, { people, me, onPick: noop }));
     expect(names(html)).toEqual(['Milo', 'Anouk', 'Juna']);
   });
@@ -46,6 +46,12 @@ describe('Leute suchen', () => {
       'Mein Niveau',
     ]);
     expect(html).toMatch(/aria-pressed="true"[^>]*>Alle</);
+  });
+
+  it('kleine Titel je Niveau, aber nicht beim Tippen', () => {
+    const titles = (html) => [...html.matchAll(/<h3[^>]*>([^<]*)</g)].map((m) => m[1]);
+    expect(titles(search({}))).toEqual(['Mein Niveau', 'D', 'Hobby']);
+    expect(titles(search({ query: 'u', typed: true }))).toEqual([]);
   });
 
   it('kein Filter für die eigene Liga', () => {
