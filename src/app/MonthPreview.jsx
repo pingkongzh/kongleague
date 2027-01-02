@@ -253,6 +253,7 @@ export function MonthPreview({ me, preview, nextMonth, totals, registered, invit
 
 /**
  * Stand für den nächsten Monat, wie ihn „Meine Spiele“ zeigt: dabei oder pausiert und wie viele mitspielen.
+ * Wer angemeldet ist, sieht das erst ab dem 20. (sonst null), eine Pause oder Sperre steht immer da.
  * Eine Sperre gilt nur für den laufenden Monat, für den nächsten zählt sie wie eine Pause.
  * phase: Phase des laufenden Monats (siehe rules/deadlines), ohne laufenden Monat 'open'.
  * bannedUntil: Name des Monats nach der Sperre, wenn die Pflichtspiele nicht mehr möglich sind, sonst null.
@@ -271,6 +272,7 @@ export function nextMonthStatus({ status, phase, nextMonth, total, sameLevel, ba
   }
   const frozen = phase === 'rosterFrozen' || phase === 'resultsLocked';
   const registered = status === 'active';
+  if (registered && phase === 'open') return null;
   return {
     registered,
     title: registered ? `Du bist im ${nextMonth} angemeldet` : `Du pausierst im ${nextMonth}`,
