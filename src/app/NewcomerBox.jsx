@@ -23,30 +23,22 @@ export function trainingPartners(preview) {
   return { people: same.length ? same : preview.others.flatMap((g) => g.players), sameLevel: same.length > 0 };
 }
 
-/** Die Person selbst, vorgestellt wie bei einem Transfer, darunter die Zeile zur eigenen Vorschau ab dem 20. */
-function Transfer({ me, isNew, countdown, nextMonth, previewFrom, previewReady, onOpenMonth }) {
+/** Begrüssung als Neuzugang mit Countdown, darunter die Zeile zur eigenen Vorschau ab dem 20. */
+function Welcome({ me, isNew, countdown, nextMonth, previewFrom, previewReady, onOpenMonth }) {
   return (
-    <section className="overflow-hidden rounded-3xl border border-[#24272D] bg-[#181A1E]">
-      <div className="relative overflow-hidden bg-[#0C0D10]">
-        {me.avatarUrl && (
-          <>
-            <img src={me.avatarUrl} alt="" className="absolute inset-y-0 right-0 h-full w-[46%] object-cover" />
-            <div className="absolute inset-y-0 right-0 w-[47%] bg-[linear-gradient(90deg,#0C0D10_0%,transparent_60%)]" />
-          </>
-        )}
-        <div className="relative flex min-h-[150px] w-[66%] flex-col items-start justify-center py-5 pl-4">
-          <h2 className="text-[27px] leading-none font-black tracking-tight text-[#DE754B] uppercase max-[359px]:text-[23px]">
+    <section className="rounded-3xl border border-[#24272D] bg-[#181A1E]">
+      <div className="px-4 pt-5 pb-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-[28px] leading-none font-black tracking-tight text-[#DE754B] uppercase max-[379px]:text-2xl max-[359px]:text-[22px]">
             {isNew ? 'Neuzugang' : 'Comeback'}
           </h2>
-          <span className="mt-1.5 text-xl leading-6 font-black [overflow-wrap:anywhere] text-[#F4ECC2]">
-            {me.nickname}{' '}
-            <span className="text-sm font-bold whitespace-nowrap text-[#8E95A2]">{shortLevel(me.sttClass)}</span>
-          </span>
-          <span className="mt-0.5 text-[13px] text-[#C9CDD3]">spielt ab 1. {nextMonth} mit</span>
-          <span className="mt-2.5 rounded-full bg-[#24272D] px-3 py-1.5 text-[13px] leading-tight font-bold text-[#F4ECC2]">
+          <span className="rounded-full bg-[#24272D] px-3 py-1.5 text-[13px] leading-tight font-bold whitespace-nowrap text-[#F4ECC2] max-[379px]:px-2.5 max-[379px]:text-xs">
             {countdown}
           </span>
         </div>
+        <p className="mt-3 text-base leading-6 [overflow-wrap:anywhere] text-[#E5E7EB]">
+          Hoi {me.nickname}, du spielst ab 1. {nextMonth} mit.
+        </p>
       </div>
       <button
         type="button"
@@ -122,15 +114,15 @@ function Training({ me, isNew, preview, onSelectMember }) {
 }
 
 /**
- * „Meine Spiele“ für alle, die im laufenden Monat keine Liga haben, aber für den nächsten angemeldet sind: sie selbst als
- * Neuzugang und Leute zum Trainieren bis zum Start.
+ * „Meine Spiele“ für alle, die im laufenden Monat keine Liga haben, aber für den nächsten angemeldet sind: Begrüssung
+ * als Neuzugang und Leute zum Trainieren bis zum Start.
  * isNew: noch nie in einer Liga, sonst ein Comeback. preview: siehe nextMonthPreview, phase: siehe rules/deadlines.
  */
 export function NewcomerBox({ me, isNew, season, phase, nextMonth, preview, onOpenMonth, onSelectMember }) {
   const { days, hours } = timeUntil(followingMonth(season.month), new Date());
   return (
     <div className="space-y-4">
-      <Transfer
+      <Welcome
         me={me}
         isNew={isNew}
         countdown={countdownText(days, hours)}
