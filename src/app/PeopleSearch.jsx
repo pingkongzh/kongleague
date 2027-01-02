@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { matchesName } from '../backend/memberSearch';
 import { fitsLevel, levelFilters, myLeague, outsideTag, sortByCloseness } from '../backend/peopleOrder';
 import { PlayerAvatar } from '../components/PlayerAvatar';
-import { FoundCard } from './FoundCard';
 import { LevelFilter } from './LevelFilter';
 import { SearchField } from './SearchField';
 import { shortLevel } from './shortLevel';
@@ -106,8 +105,37 @@ export function PeoplePicker({ people, me, league = null, onPick, withLevels = f
 const outsideNote = (player, nextMonth) =>
   player.status === 'active' ? `Resultate erst ab ${nextMonth}` : 'Diesen Monat in keiner Liga';
 
-/** Suchfeld und darunter die Gesichter, bis die Person feststeht, dann ihre Player Card (card: siehe useCardData). Ohne autoFocus: Die Tastatur würde sie verdecken. */
-export function PeopleSearch({ search, me, nextMonth, newMemberIds = new Set(), card, onSelectMember }) {
+/** Vorschau auf die Player Card der gesuchten Person: ein Tipp irgendwo darauf öffnet sie. place: Liga oder Tag. */
+function FoundPerson({ player, place, note, onSelectMember }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onSelectMember(player.id)}
+      className="flex w-full items-center gap-3 rounded-3xl border border-[#24272D] bg-[#181A1E] p-3.5 text-left transition hover:bg-[#1D2025]"
+    >
+      <PlayerAvatar player={player} sizeClass="h-12 w-12 text-base" />
+      <span className="min-w-0 flex-1">
+        <span className="flex items-baseline gap-1.5">
+          <span className="truncate font-bold text-[#F3F4F6]">{player.nickname}</span>{' '}
+          {player.sttClass && (
+            <span className="shrink-0 text-xs font-semibold text-[#9CA3AF]">{shortLevel(player.sttClass)}</span>
+          )}
+        </span>
+        <span className="block text-[13px] leading-[19px] text-[#C9CDD3]">
+          <span className="font-bold text-[#DE754B]">{place}</span>
+          {note && ` ${note}`}
+        </span>
+      </span>
+      <span className="sr-only">Player Card öffnen</span>
+      <span aria-hidden="true" className="text-sm font-bold text-[#DE754B]">
+        →
+      </span>
+    </button>
+  );
+}
+
+/** Suchfeld und darunter die Gesichter, bis die Person feststeht, dann die Vorschau auf ihre Player Card. Ohne autoFocus: Die Tastatur würde sie verdecken. */
+export function PeopleSearch({ search, me, nextMonth, newMemberIds = new Set(), onSelectMember }) {
   const { query, typed, hits, found, type, pick, leagueOf, outsideIds } = search;
   const tagOf = (p) => outsideTag(p, outsideIds, newMemberIds);
   return (
@@ -117,14 +145,11 @@ export function PeopleSearch({ search, me, nextMonth, newMemberIds = new Set(), 
         <PeoplePicker people={hits} me={me} league={leagueOf(me)} onPick={pick} withLevels={!typed} tagOf={tagOf} />
       )}
       {found && (
-        <FoundCard
-          key={found.id}
+        <FoundPerson
           player={found}
-          me={me}
-          tag={tagOf(found)}
+          place={tagOf(found) ?? leagueOf(found)?.name}
           note={outsideIds.has(found.id) ? outsideNote(found, nextMonth) : null}
           onSelectMember={onSelectMember}
-          {...card}
         />
       )}
       {typed && hits.length === 0 && (

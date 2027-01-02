@@ -531,12 +531,7 @@ export function MainScreen({ data }) {
           </MonthTitle>
         )}
         {tab === 'standings' && view === 'table' && season && search.isOpen && (
-          <PeopleSearch
-            {...{ search, me, nextMonth }}
-            newMemberIds={data.newMemberIds}
-            card={{ playersById, seasons, activeSeason, activeLeagues: data.activeLeagues }}
-            onSelectMember={setMemberId}
-          />
+          <PeopleSearch {...{ search, me, nextMonth }} newMemberIds={data.newMemberIds} onSelectMember={setMemberId} />
         )}
         {tab === 'standings' && view === 'table' && !search.isOpen && season && season.leagues.length > 0 && (
           <ResultsRow

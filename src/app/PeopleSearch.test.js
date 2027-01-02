@@ -16,12 +16,6 @@ const search = (state) =>
     createElement(PeopleSearch, {
       me,
       nextMonth: 'Februar',
-      card: {
-        playersById: {},
-        seasons: [],
-        activeSeason: null,
-        activeLeagues: [{ id: 'l', name: 'Liga 3', playerIds: ['b'] }],
-      },
       search: {
         query: '',
         typed: false,
@@ -64,11 +58,10 @@ describe('Leute suchen', () => {
     expect(search({ query: 'xyz', typed: true, hits: [] })).toContain('Niemand mit diesem Namen');
   });
 
-  it('die gefundene Person mit Player Card, bei mir selbst ohne WhatsApp', () => {
-    const html = search({ typed: true, hits: [people[1]], found: people[1] });
-    for (const text of ['Milo', 'Liga 3', 'C7', 'WhatsApp']) expect(html).toContain(`>${text}<`);
-    expect(search({ typed: true, hits: [people[0], people[2]] })).not.toContain('WhatsApp');
-    expect(search({ typed: true, hits: [me], found: me })).not.toContain('WhatsApp');
+  it('von der gefundenen Person nur eine Vorschau mit Liga', () => {
+    const html = search({ typed: true, hits: [people[1]], found: people[1], leagueOf: () => ({ name: 'Liga 3' }) });
+    for (const text of ['Milo', 'C7', 'Liga 3', 'Player Card öffnen']) expect(html).toContain(`>${text}<`);
+    expect(html).not.toContain('WhatsApp');
   });
 
   it('ohne Liga: Neue mit dem nächsten Monat, Pausierte und Gesperrte mit demselben Hinweis', () => {
