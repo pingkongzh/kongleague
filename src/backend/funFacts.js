@@ -46,8 +46,8 @@ export function funFacts({ leagues, matches }, month, nameOf) {
     add(fastest[0].match, `${fastest.length > 1 ? 'Beide' : nameOf(fastest[0].id)} als Erstes fertig`);
 
   played.forEach((m, i) => {
-    if (i === 0) add(m, `Erstes Spiel im ${month}`);
-    if ((i + 1) % ROUND === 0) add(m, `${i + 1}. Spiel im ${month}`);
+    if (i === 0) add(m, 'Eröffnungsspiel'); // das allererste im Monat, nicht das erste einer Person
+    if ((i + 1) % ROUND === 0) add(m, `${i + 1}. Ligaspiel im ${month}`);
   });
   return facts;
 }

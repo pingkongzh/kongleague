@@ -27,8 +27,8 @@ describe('Fun Facts', () => {
     const many = Array.from({ length: 26 }, (_, i) => game(`x${i}`, `y${i}`));
     const list = facts([game('Ada', 'Ben', 3, 0, { forfeitBy: 'Ben' }), ...many]);
     expect(list[0]).toBeNull();
-    expect(list[1]).toBe('Erstes Spiel im Januar');
-    expect(list[25]).toBe('25. Spiel im Januar');
+    expect(list[1]).toBe('Eröffnungsspiel');
+    expect(list[25]).toBe('25. Ligaspiel im Januar');
     expect(list.filter(Boolean)).toHaveLength(2);
   });
 
@@ -49,7 +49,7 @@ describe('Fun Facts', () => {
       'Beide als Erstes fertig',
     );
     const done = [...list.slice(0, 2), game('Ben', 'Cleo')];
-    expect(facts(done)).toEqual(['Erstes Spiel im Januar', 'Ada als Erstes fertig', 'Als erste Liga fertig']);
+    expect(facts(done)).toEqual(['Eröffnungsspiel', 'Ada als Erstes fertig', 'Als erste Liga fertig']);
     expect(facts([...done.slice(0, 2), { ...done[2], forfeitBy: 'Cleo' }])[2]).toBeNull();
   });
 });
