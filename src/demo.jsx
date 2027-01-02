@@ -152,7 +152,7 @@ const data = {
   selectSeason() {},
   reload() {},
 };
-// Beim ersten Öffnen 13 neue Resultate statt aller; /demo.html?neu=13 zeigt sie bei jedem Laden
+// Beim ersten Öffnen 13 neue Resultate statt aller; /demo.html?neu=13 zeigt sie bei jedem Laden, ?neu=0 keine
 const wanted = new URLSearchParams(window.location.search).get('neu');
 if (wanted || !localStorage.getItem('kongleague_results_seen_v1')) {
   const times = matches
@@ -160,7 +160,10 @@ if (wanted || !localStorage.getItem('kongleague_results_seen_v1')) {
     .map((m) => m.enteredAt)
     .sort()
     .reverse();
-  localStorage.setItem('kongleague_results_seen_v1', times[Number(wanted) || 13] ?? ago(9999));
+  localStorage.setItem(
+    'kongleague_results_seen_v1',
+    wanted === '0' ? ago(0) : (times[Number(wanted) || 13] ?? ago(9999)),
+  );
 }
 
 ReactDOM.createRoot(document.getElementById('root')).render(

@@ -294,9 +294,9 @@ function ShortWinner({ winner, playersById }) {
 const newsCount = (results, winner) => results.length || (winner ? 1 : 0);
 
 /**
- * Zeile zu den Resultaten, in „Meine Spiele“ und „Ligen“ gleich: „Resultate“ mit der Anzahl neuer, darunter ein Satz,
+ * Zeile zu den Resultaten, in „Meine Spiele“ und „Ligen“ gleich: „Neue Resultate“ mit der Anzahl, darunter ein Satz,
  * das wichtigste neue Highlight, sonst das letzte neue Resultat. Davor
- * steht „Highlight“ und die Liga im Satz, sonst die Liga. Ohne Neues steht dort, wie viel schon gespielt ist.
+ * steht „Highlight“ und die Liga im Satz, sonst die Liga. Ohne Neues „Alle Resultate“ und wie viel schon gespielt ist.
  * winner: Sieg in Liga 1 im Vormonat, solange neu; er geht den anderen Highlights vor.
  */
 export function ResultsRow({ results, winner = null, season, playersById, onOpen }) {
@@ -309,28 +309,26 @@ export function ResultsRow({ results, winner = null, season, playersById, onOpen
     <button
       type="button"
       onClick={onOpen}
-      className="flex w-full items-center gap-2.5 rounded-3xl border border-[#24272D] bg-[#181A1E] px-3.5 py-3 text-left font-bold text-[#F3F4F6] transition hover:bg-[#1D2025]"
+      className="block w-full rounded-3xl border border-[#24272D] bg-[#181A1E] px-3.5 py-3 text-left font-bold text-[#F3F4F6] transition hover:bg-[#1D2025]"
     >
-      <span className="min-w-0 flex-1">
-        <span className="mb-0.5 flex items-baseline gap-2 text-base leading-6">
-          {count === 0 ? 'Resultate' : count === 1 ? 'Neues Resultat' : 'Neue Resultate'}{' '}
-          {count > 0 && <NewCount count={count} />}
-        </span>{' '}
-        {/* Bricht um statt zu kürzen, damit nichts fehlt */}
-        <span className="block text-[13px] leading-[19px]">
-          {label && <span className="mr-0.5 text-[13px] text-[#DE754B]">{label} </span>}
-          {winner && <ShortWinner winner={winner} playersById={playersById} />}
-          {!winner && top && <ShortHighlight {...top} season={season} playersById={playersById} />}
-          {!winner && !top && last && <ShortResult match={last} playersById={playersById} />}
-          {!winner && !last && (
-            <span className={SHORT}>
-              {played > 0 ? `${played} von ${total} Spielen gespielt` : 'Noch kein Spiel gespielt'}
-            </span>
-          )}
+      <span className="mb-0.5 flex items-baseline gap-2 text-base leading-6">
+        {count === 0 ? 'Alle Resultate' : count === 1 ? 'Neues Resultat' : 'Neue Resultate'}{' '}
+        {count > 0 && <NewCount count={count} />}{' '}
+        <span className="ml-auto text-[13px] whitespace-nowrap text-[#DE754B]">
+          Ansehen <span aria-hidden="true">→</span>
         </span>
-      </span>
-      <span aria-hidden="true" className="text-sm text-[#DE754B]">
-        →
+      </span>{' '}
+      {/* Bricht um statt zu kürzen, damit nichts fehlt */}
+      <span className="block text-[13px] leading-[19px]">
+        {label && <span className="mr-0.5 text-[13px] text-[#DE754B]">{label} </span>}
+        {winner && <ShortWinner winner={winner} playersById={playersById} />}
+        {!winner && top && <ShortHighlight {...top} season={season} playersById={playersById} />}
+        {!winner && !top && last && <ShortResult match={last} playersById={playersById} />}
+        {!winner && !last && (
+          <span className={SHORT}>
+            {played > 0 ? `${played} von ${total} Spielen gespielt` : 'Noch kein Spiel gespielt'}
+          </span>
+        )}
       </span>
     </button>
   );
