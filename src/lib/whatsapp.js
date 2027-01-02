@@ -30,6 +30,11 @@ export function getContextWhatsAppMessage(context, currentUser, targetPlayer, ex
       return `Hoi ${targetName}, ich bin ${myName} aus ${
         extra.leagueName || 'dem Club'
       }. Hast du Lust auf ein lockeres Spiel in der Halle?`;
+    // Neuzugang oder Comeback in „Meine Spiele“, vor dem eigenen Start in der Liga
+    case 'training':
+      return `Hoi ${targetName}, ich bin ${myName} ${
+        extra.isNew ? 'und neu in der KONGLeague' : 'aus dem Club'
+      }. Hast du Lust, zusammen in der Halle zu trainieren?`;
     default:
       return `Hoi ${targetName}, ich bin ${myName} aus unserem Tischtennis-Club!`;
   }
