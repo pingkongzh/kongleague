@@ -24,6 +24,7 @@ import { useHoldUpdate } from './appUpdate';
 import { HeaderBrand } from './HeaderBrand';
 import { InstallHint } from './InstallHint';
 import { NewLeague } from './NewLeague';
+import { NewcomerBox } from './NewcomerBox';
 import { useNewLeagueOnce } from './newLeagueDay';
 import { newLeagueTier, signUpPhase } from '../backend/monthStart';
 import { MonthTab, monthName } from './MonthTab';
@@ -125,7 +126,8 @@ export function beforeStartText(me, nextMonth, content = 'deine Spiele', frozen 
 }
 
 /**
- * „Meine Spiele“ für alle, die im laufenden Monat keiner Liga zugeteilt sind (#9).
+ * „Meine Spiele“ für alle, die im laufenden Monat keiner Liga zugeteilt sind (#9) und im nächsten noch nicht mitspielen;
+ * wer angemeldet ist, sieht die NewcomerBox.
  * season: laufender Monat, frozen: Anmeldeschluss vorbei (dann geht es erst für den übernächsten Monat weiter).
  */
 export function notInLeagueText(me, { season, nextMonth, frozen = false }) {
@@ -142,31 +144,28 @@ export function notInLeagueText(me, { season, nextMonth, frozen = false }) {
   if (isNew) {
     return {
       title: `Willkommen, ${me.nickname}!`,
-      text:
-        me.status === 'active'
-          ? join(running, `Im ${nextMonth} steigst du automatisch ein und findest hier deine Spiele.`)
-          : join(running, signUp(`Willst du im ${nextMonth} mitspielen?`)),
+      text: join(running, signUp(`Willst du im ${nextMonth} mitspielen?`)),
     };
-  }
-  const title = `Hoi ${me.nickname}`;
-  if (me.status === 'active') {
-    return { title, text: `Im ${nextMonth} steigst du wieder ein und findest hier deine Spiele.` };
   }
   const reason =
     me.status === 'blocked'
       ? `Du bist im ${month} gesperrt, weil du im ${monthName(season.month, -1)} deine Pflichtspiele nicht erreicht hast.`
       : `Du setzt im ${month} aus.`;
-  return { title, text: join(reason, signUp(`Willst du im ${nextMonth} wieder mitspielen?`)) };
+  return { title: `Hoi ${me.nickname}`, text: join(reason, signUp(`Willst du im ${nextMonth} wieder mitspielen?`)) };
 }
 
 const isInLeague = (season, meId) => season.leagues.some((l) => l.playerIds.includes(meId));
+
+/** Angemeldet, aber im laufenden Monat in keiner Liga: Es geht erst im nächsten los (siehe NewcomerBox). */
+export const isWaiting = ({ me, season, activeSeason }) =>
+  Boolean(season) && season.id === activeSeason?.id && me.status === 'active' && !isInLeague(season, me.id);
 
 /** Text oben in „Meine Spiele“: Begrüssung; null, wenn man in einer Liga ist. */
 function greetingFor({ me, season, activeSeason, nextMonth, phase }) {
   const frozen = phase === 'rosterFrozen' || phase === 'resultsLocked';
   if (!season) return beforeStartText(me, nextMonth, undefined, frozen);
   if (season.id !== activeSeason?.id) return null;
-  if (isInLeague(season, me.id)) return null;
+  if (isInLeague(season, me.id) || me.status === 'active') return null;
   return notInLeagueText(me, { season, nextMonth, frozen });
 }
 
@@ -379,11 +378,25 @@ export function MainScreen({ data }) {
   const games = openGames({ me, activeSeason: running, phase });
   // Zuerst die eigenen Spiele; nur wer ab dem 20. noch offene hat, sieht zuoberst Pflichtspiele und Frist
   const gamesFirst = Boolean(season) && season.id === activeSeason?.id && isInLeague(season, me.id) && !games;
-  const nextMonthCard = (
+  const waiting = isWaiting({ me, season, activeSeason });
+  const monthPreview = nextMonthPreview(players, me);
+  const nextMonthCard = waiting ? (
+    <NewcomerBox
+      me={me}
+      // Wer nach dem Start dazukam, ist auch dann neu, wenn die früheren Ligen nicht geladen werden konnten
+      isNew={data.newMemberIds.has(me.id) || new Date(me.createdAt) > season.createdAt}
+      season={season}
+      phase={phase}
+      nextMonth={nextMonth}
+      preview={monthPreview}
+      onOpenMonth={() => setTab('month')}
+      onSelectMember={setMemberId}
+    />
+  ) : (
     <NextMonthCard
       greeting={greeting}
       me={me}
-      preview={nextMonthPreview(players, me)}
+      preview={monthPreview}
       phase={phase}
       nextMonth={nextMonth}
       games={games}
@@ -506,7 +519,7 @@ export function MainScreen({ data }) {
           </Notice>
         )}
 
-        {tab === 'matches' && hasNews && (
+        {tab === 'matches' && hasNews && !waiting && (
           <ResultsRow
             results={fresh}
             winner={winner}
