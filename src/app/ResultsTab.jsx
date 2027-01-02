@@ -402,19 +402,14 @@ export function FoundResults({ season, found, ...props }) {
 }
 
 /**
- * Filter wie in der Suche, aber „Alle“ und meine Liga zuerst und „Alle“ gewählt: So sieht man beim Öffnen alles Neue.
+ * Filter wie in der Suche, dazu meine Liga. „Alle“ ist gewählt: So sieht man beim Öffnen alles Neue.
  * Ohne Resultate sind sie ausgegraut. Eine Partie passt, sobald eine der beiden Personen passt.
  */
 function useLevelFilter(results, season, me, playersById) {
   const [level, setLevel] = useState('all');
   const people = results.flatMap((m) => [playersById[m.player1Id], playersById[m.player2Id]]).filter(Boolean);
   const league = myLeague(season, me);
-  const found = levelFilters(people, me, league);
-  const first = ['all', 'league'];
-  const filters = [
-    ...first.flatMap((id) => found.filter((f) => f.id === id)),
-    ...found.filter((f) => !first.includes(f.id)),
-  ];
+  const filters = levelFilters(people, me, league);
   const fits = (id) => level === 'all' || Boolean(playersById[id] && fitsLevel(playersById[id], level, me, league));
   return { filters, level, setLevel, fits, keep: (m) => fits(m.player1Id) || fits(m.player2Id) };
 }

@@ -52,7 +52,7 @@ export const fitsLevel = (player, level, me, league) =>
   (level === levelBand(me.sttClass) && isIn(league, player));
 
 /**
- * Immer dieselben Filter: „Mein Niveau“, meine Liga („Liga 5“, falls ich in einer bin), „Alle“, dann die anderen Niveaus,
+ * Immer dieselben Filter: „Alle“, meine Liga („Liga 5“, falls ich in einer bin), „Mein Niveau“, dann die anderen Niveaus,
  * die nächsten zuerst und bei gleichem Abstand das stärkere. Ohne Klassierung gilt Hobby, wie in der Vorschau.
  * empty: passt auf niemanden aus people.
  */
@@ -63,9 +63,9 @@ export function levelFilters(people, me, league = null) {
     (a, b) => Math.abs(indexOf(a.id) - mine) - Math.abs(indexOf(b.id) - mine) || indexOf(a.id) - indexOf(b.id),
   );
   const filters = [
-    { id: first.id, label: 'Mein Niveau' },
-    ...(league ? [{ id: 'league', label: league.name }] : []),
     { id: 'all', label: 'Alle' },
+    ...(league ? [{ id: 'league', label: league.name }] : []),
+    { id: first.id, label: 'Mein Niveau' },
     ...rest.map(({ id, label }) => ({ id, label })),
   ];
   return filters.map((f) => ({ ...f, empty: f.id !== 'all' && !people.some((p) => fitsLevel(p, f.id, me, league)) }));

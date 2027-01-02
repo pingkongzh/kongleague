@@ -42,18 +42,20 @@ describe('Leute suchen', () => {
     expect(names(html)).toEqual(['Milo', 'Anouk', 'Juna']);
   });
 
-  it('vor dem Tippen mein Niveau ohne mich selbst, mit Knopf zu allen', () => {
+  it('vor dem Tippen alle ohne mich selbst, „Alle“ steht zuerst und ist gewählt', () => {
     const html = search({ hits: [...people, me] });
-    expect(names(html)).toEqual(['Milo']);
+    expect(names(html)).toEqual(['Milo', 'Anouk', 'Juna']);
     expect(html).not.toContain('>Kim<');
-    expect(html).toContain('aria-label="Mein Niveau"');
-    expect(html).toContain('Alle 3 Leute zeigen');
+    expect([...html.matchAll(/<button[^>]*aria-label="([^"]*)"/g)].slice(0, 2).map((m) => m[1])).toEqual([
+      'Alle',
+      'Mein Niveau',
+    ]);
+    expect(html).toMatch(/aria-pressed="true"[^>]*>Alle</);
   });
 
-  it('kein Filter für die eigene Liga, ihre Leute stehen bei „Mein Niveau“', () => {
+  it('kein Filter für die eigene Liga', () => {
     const html = search({ leagueOf: () => ({ name: 'Liga 5', playerIds: ['me', 'a'] }) });
     expect(html).not.toContain('Liga 5');
-    expect(names(html)).toEqual(['Milo', 'Anouk']);
   });
 
   it('beim Tippen nur die Treffer, mit der gefundenen Person keine Gesichter mehr', () => {

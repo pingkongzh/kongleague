@@ -60,12 +60,11 @@ function Tag({ children }) {
 
 /** Gesichter mit Name und Klassierung zum Antippen, wer mir am nächsten ist zuerst. withLevels: nach Niveau eingrenzen, league: siehe myLeague, tagOf: siehe outsideTag. */
 export function PeoplePicker({ people, me, league = null, onPick, withLevels = false, tagOf = () => null }) {
-  const [chosen, setChosen] = useState(null);
+  const [level, setLevel] = useState('all');
   // Mich selbst suche ich nicht, ausser ich tippe meinen Namen
   const others = withLevels ? people.filter((p) => p.id !== me.id) : people;
   // Die eigene Liga steht schon offen im Tab, darum hier kein Filter dafür
   const filters = withLevels ? levelFilters(others, me, league).filter((f) => f.id !== 'league') : [];
-  const level = chosen ?? filters.find((f) => !f.empty)?.id ?? 'all';
   const shown = sortByCloseness(
     others.filter((p) => fitsLevel(p, level, me, league)),
     me,
@@ -73,7 +72,7 @@ export function PeoplePicker({ people, me, league = null, onPick, withLevels = f
   );
   return (
     <div className="rounded-3xl border border-[#24272D] bg-[#181A1E] px-3 pt-3.5 pb-4">
-      {filters.length > 0 && <LevelFilter filters={filters} level={level} onChange={setChosen} className="mb-4" />}
+      {filters.length > 0 && <LevelFilter filters={filters} level={level} onChange={setLevel} className="mb-4" />}
       <div className="grid grid-cols-4 gap-x-2 gap-y-3.5">
         {shown.map((p) => (
           <button key={p.id} type="button" onClick={() => onPick(p)} className="flex min-w-0 flex-col items-center">
@@ -93,7 +92,7 @@ export function PeoplePicker({ people, me, league = null, onPick, withLevels = f
       {level !== 'all' && (
         <button
           type="button"
-          onClick={() => setChosen('all')}
+          onClick={() => setLevel('all')}
           className="-mb-3 mt-2 h-11 w-full text-[13px] font-bold text-[#DE754B]"
         >
           Alle {others.length} Leute zeigen
