@@ -179,7 +179,7 @@ export function peopleText(season, players) {
   return `${people} in ${season.leagues.length === 1 ? '1 Liga' : `${season.leagues.length} Ligen`}`;
 }
 
-/** Zuoberst im Tab „Ligen“: der Monat, vor dem ersten auch, wie viele mitspielen. */
+/** Zuoberst im Tab „Ligen“ und im Tab des nächsten Monats: der Monat, vor dem ersten auch, wie viele mitspielen. */
 function MonthTitle({ month, people, children }) {
   return (
     <div className="flex items-baseline gap-3 px-0.5 pt-1.5 max-[359px]:gap-2">
@@ -210,6 +210,9 @@ export function MainScreen({ data }) {
   const notifications = useNotifications(me.id);
   const outside = season && season.id === activeSeason?.id ? withoutLeague(season, players) : [];
   const search = usePeopleSearch(season, playersById, outside);
+  // Im Tab des nächsten Monats: alle, die mitspielen oder pausieren
+  const monthPeople = players.filter((p) => ['active', 'paused', 'blocked'].includes(p.status));
+  const monthSearch = usePeopleSearch(null, playersById, monthPeople);
   const [view, setView] = useState('table'); // im Tab „Ligen“: 'table' oder 'results'
   const earlier = useEarlierMatches(season, seasons, tab === 'standings');
   const content = useRef(null);
@@ -237,7 +240,15 @@ export function MainScreen({ data }) {
   // angefangene Änderungen und temporäre PINs, die nach dem Neuladen weg wären.
   useHoldUpdate(
     Boolean(
-      recording || asking || memberId || showProfile || showInfo || showSwitcher || search.isOpen || tab === 'admin',
+      recording ||
+      asking ||
+      memberId ||
+      showProfile ||
+      showInfo ||
+      showSwitcher ||
+      search.isOpen ||
+      monthSearch.isOpen ||
+      tab === 'admin',
     ),
   );
 
@@ -406,6 +417,7 @@ export function MainScreen({ data }) {
                   if (t.id === tab) window.scrollTo({ top: 0, behavior: 'smooth' });
                   setTab(t.id);
                   search.close();
+                  monthSearch.close();
                   setView('table');
                 }}
                 className={`min-h-11 flex-auto rounded-xl px-1 text-[13px] font-bold tracking-[-0.01em] whitespace-nowrap transition ${
@@ -584,8 +596,14 @@ export function MainScreen({ data }) {
           ))}
 
         {tab === 'month' && (
+          <MonthTitle month={nextMonth}>
+            <SearchButton open={monthSearch.isOpen} onClick={monthSearch.toggle} label="Wer spielt mit" />
+          </MonthTitle>
+        )}
+        {tab === 'month' && (
           <MonthTab
             season={activeSeason}
+            search={{ ...monthSearch, season: activeSeason }}
             me={me}
             players={players}
             onChanged={reload}

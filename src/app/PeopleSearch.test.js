@@ -2,7 +2,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { getContextWhatsAppMessage } from '../lib/whatsapp';
-import { PeoplePicker, PeopleSearch, cardWhatsApp } from './PeopleSearch.jsx';
+import { PeoplePicker, PeopleSearch, cardWhatsApp, nextMonthPlace } from './PeopleSearch.jsx';
 
 const people = [
   { id: 'a', nickname: 'Anouk', sttClass: 'D2' },
@@ -51,6 +51,25 @@ describe('Leute suchen', () => {
   it('kein Filter für die eigene Liga', () => {
     const html = search({ leagueOf: () => ({ name: 'Liga 5', playerIds: ['me', 'a'] }) });
     expect(html).not.toContain('Liga 5');
+  });
+
+  it('im nächsten Monat steht, wer mitspielt, neu ist oder pausiert', () => {
+    const text = (player) => {
+      const { tag, place, note } = nextMonthPlace(player, { nextMonth: 'Februar', newMemberIds: new Set(['c']) });
+      return [tag, `${place} ${note}`];
+    };
+    expect(text({ id: 'a', status: 'active' })).toEqual([null, 'Dabei im Februar']);
+    expect(text({ id: 'c', status: 'active' })).toEqual(['Neu', 'Neu im Februar dabei']);
+    expect(text({ id: 'b', status: 'blocked' })).toEqual(['Pausiert', 'Pausiert im Februar']);
+    const found = { ...people[0], status: 'active' };
+    const html = renderToStaticMarkup(
+      createElement(PeopleSearch, {
+        me,
+        placeOf: (p) => nextMonthPlace(p, { nextMonth: 'Februar' }),
+        search: { query: 'Anouk', typed: true, hits: [found], found, type: noop, pick: noop, leagueOf: () => null },
+      }),
+    );
+    expect(html).toContain('Dabei</span> im Februar');
   });
 
   it('beim Tippen nur die Treffer, mit der gefundenen Person keine Gesichter mehr', () => {

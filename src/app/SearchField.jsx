@@ -32,10 +32,10 @@ export function SearchField({ value, onChange, label, placeholder }) {
 }
 
 /**
- * „Wer spielt wo“ mit Lupe im runden Knopf öffnet die Suche. Danach steht am selben Ort ein × zum Schliessen, so
+ * „Wer spielt wo“ (label) mit Lupe im runden Knopf öffnet die Suche. Danach steht am selben Ort ein × zum Schliessen, so
  * springt nichts.
  */
-export function SearchButton({ open, onClick }) {
+export function SearchButton({ open, onClick, label = 'Wer spielt wo' }) {
   const Icon = open ? X : Search;
   return (
     <button
@@ -45,7 +45,7 @@ export function SearchButton({ open, onClick }) {
       onClick={onClick}
       className="group -my-2 flex shrink-0 items-center gap-2.5 rounded-full text-[13px] font-medium whitespace-nowrap text-[#8E95A2] hover:text-[#C9CDD3]"
     >
-      {!open && 'Wer spielt wo'}
+      {!open && label}
       <span className="flex h-11 w-11 items-center justify-center rounded-full border border-[#24272D] bg-[#181A1E] group-hover:bg-[#1D2025]">
         <Icon aria-hidden="true" className="h-5 w-5 text-[#DE754B]" strokeWidth={2.5} />
       </span>

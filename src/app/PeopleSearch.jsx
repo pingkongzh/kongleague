@@ -63,7 +63,8 @@ function Tag({ children }) {
 
 /** Gesichter mit Name und Klassierung zum Antippen, wer mir am nächsten ist zuerst. withLevels: nach Niveau eingrenzen, league: siehe myLeague, tagOf: siehe outsideTag. */
 export function PeoplePicker({ people, me, league = null, onPick, withLevels = false, tagOf = () => null }) {
-  const [level, setLevel] = useState('all');
+  const [chosen, setLevel] = useState('all');
+  const level = withLevels ? chosen : 'all'; // ein getippter Name gilt für alle Niveaus
   // Mich selbst suche ich nicht, ausser ich tippe meinen Namen
   const others = withLevels ? people.filter((p) => p.id !== me.id) : people;
   // Die eigene Liga steht schon offen im Tab, darum hier kein Filter dafür
@@ -175,10 +176,27 @@ export function cardWhatsApp(season, me, player) {
   );
 }
 
-/** Suchfeld und darunter die Gesichter, bis die Person feststeht, dann die Vorschau auf ihre Player Card. Ohne autoFocus: Die Tastatur würde sie verdecken. */
-export function PeopleSearch({ search, me, nextMonth, newMemberIds = new Set(), onSelectMember }) {
+/**
+ * Tag und Zeile auf der Vorschau für die Suche im Tab des nächsten Monats: Dort zählt nicht die Liga, sondern wer mitspielt.
+ * Gesperrte heissen wie in der Liste „Pausiert“.
+ */
+export function nextMonthPlace(player, { nextMonth, newMemberIds = new Set(), statusOf = (p) => p.status }) {
+  if (statusOf(player) !== 'active') return { tag: 'Pausiert', place: 'Pausiert', note: `im ${nextMonth}` };
+  if (newMemberIds.has(player.id)) return { tag: 'Neu', place: 'Neu', note: `im ${nextMonth} dabei` };
+  return { tag: null, place: 'Dabei', note: `im ${nextMonth}` };
+}
+
+/** placeOf: siehe nextMonthPlace, sonst stehen Liga oder Tag des laufenden Monats. Suchfeld und darunter die Gesichter, bis die Person feststeht, dann die Vorschau auf ihre Player Card. Ohne autoFocus: Die Tastatur würde sie verdecken. */
+export function PeopleSearch({ search, me, nextMonth, newMemberIds = new Set(), placeOf, onSelectMember }) {
   const { query, typed, hits, found, type, pick, leagueOf, outsideIds, season } = search;
-  const tagOf = (p) => outsideTag(p, outsideIds, newMemberIds);
+  const tagOf = (p) => (placeOf ? placeOf(p).tag : outsideTag(p, outsideIds, newMemberIds));
+  const { place, note } =
+    (found && placeOf?.(found)) ||
+    (found && {
+      place: tagOf(found) ?? leagueOf(found)?.name,
+      note: outsideIds.has(found.id) ? outsideNote(found, nextMonth) : null,
+    }) ||
+    {};
   return (
     <>
       <SearchField value={query} onChange={type} label="Name suchen" placeholder="Name suchen" />
@@ -188,8 +206,8 @@ export function PeopleSearch({ search, me, nextMonth, newMemberIds = new Set(), 
       {found && (
         <CardPreview
           player={found}
-          place={tagOf(found) ?? leagueOf(found)?.name}
-          note={outsideIds.has(found.id) ? outsideNote(found, nextMonth) : null}
+          place={place}
+          note={note}
           whatsApp={found.id === me.id ? null : cardWhatsApp(season, me, found)}
           onSelectMember={onSelectMember}
         />
