@@ -15,8 +15,6 @@ import {
 // Erst laden, wenn eine Animation läuft: Der Start der App bleibt so schnell wie ohne
 const loadShows = () => import('./headerShows').then((m) => m.SHOWS);
 
-// Vorerst nur eine Animation am Tag. Mit true spielt Kong beim Antippen jedes Mal eine andere
-const TAP_TO_PLAY = false;
 const WAIT_S = 0.5; // kurz warten, bis die Seite steht
 const CREAM = '#F4ECC2';
 // Die Animationen rechnen ab der linken oberen Ecke der Kopfzeile, der Bereich hier beginnt weiter innen
@@ -97,7 +95,7 @@ function draw(
 
 /**
  * Logo, Schriftzug und Monat im Header. Neben dem laufenden Monat pulsiert ein heller Ball (Orange heisst dagegen
- * „neue Resultate“). Beim ersten Öffnen am Tag läuft eine kurze Animation, siehe headerShow.js. Vor dem 1. Januar 2027 läuft keine. Sie liegt über dem Header, ohne etwas zu verschieben oder zu
+ * „neue Resultate“). Beim ersten Öffnen am Tag läuft eine kurze Animation, Antippen zeigt jedes Mal eine andere, siehe headerShow.js. Vor dem 1. Januar 2027 läuft keine. Sie liegt über dem Header, ohne etwas zu verschieben oder zu
  * blockieren. Bei reduzierter Bewegung bleibt alles ruhig.
  *
  * `label`: Text der Monatszeile, `month`: laufender Monat ('2027-01-01') oder null vor dem Start,
@@ -145,9 +143,9 @@ export function HeaderBrand({ label, month, preview, onCountdown }) {
       const unseen = () => document.hidden || el.root.getBoundingClientRect().bottom <= 0;
       if (busy || calm || unseen()) return;
       let name = showFor(now, month, newYearSeen(now));
-      if (name !== 'countdown' && shownToday(now)) name = null;
       if (tapped) name = (preview || showsBegun(now)) && nextTap();
       else if (preview && !previewed) name = preview;
+      else if (name !== 'countdown' && shownToday(now)) name = null;
       if (!name) return;
 
       busy = true;
@@ -210,13 +208,14 @@ export function HeaderBrand({ label, month, preview, onCountdown }) {
         if (last !== null && time - last > 1000) begin += time - last;
         last = time;
         const t = (time - begin) / 1000 - (tapped ? 0 : WAIT_S);
-        if (t > (show.seenAt ?? 0) && !noted) {
+        // Erst kurz vor dem Ende: Lädt sich die App währenddessen neu (Update), läuft sie danach nochmals
+        if (t > (show.seenAt ?? show.length - 0.5) && !noted) {
           noted = true;
           rememberSeen(name);
           if (!tapped) {
+            previewed = true;
             rememberShow(now);
             if (name === 'countdown' && !preview) rememberNewYear(now);
-            previewed = true;
           }
         }
         if (t >= show.length) return rest();
@@ -306,14 +305,12 @@ export function HeaderBrand({ label, month, preview, onCountdown }) {
         className={`${LAYER} h-[7px] w-[7px] rounded-full bg-[#F4ECC2] opacity-0`}
       />
       {/* Unsichtbar über Kong und Schriftzug, etwas grösser, damit man mit dem Daumen gut trifft */}
-      {TAP_TO_PLAY && (
-        <button
-          type="button"
-          aria-label="Kong antippen"
-          onClick={() => tap.current?.()}
-          className="absolute top-1/2 -right-2 -left-3 z-10 h-14 -translate-y-1/2 touch-manipulation rounded-2xl [-webkit-tap-highlight-color:transparent] motion-reduce:hidden"
-        />
-      )}
+      <button
+        type="button"
+        aria-label="Kong antippen"
+        onClick={() => tap.current?.()}
+        className="absolute top-1/2 -right-2 -left-3 z-10 h-14 -translate-y-1/2 touch-manipulation rounded-2xl [-webkit-tap-highlight-color:transparent] motion-reduce:hidden"
+      />
     </div>
   );
 }
