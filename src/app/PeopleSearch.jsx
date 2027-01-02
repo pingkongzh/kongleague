@@ -2,7 +2,10 @@ import { useState } from 'react';
 import { matchesName } from '../backend/memberSearch';
 import { fitsLevel, levelFilters, myLeague, outsideTag, sortByCloseness } from '../backend/peopleOrder';
 import { PlayerAvatar } from '../components/PlayerAvatar';
+import { WhatsAppIcon } from '../components/WhatsApp';
+import { buildWhatsAppLink, getContextWhatsAppMessage } from '../lib/whatsapp';
 import { LevelFilter } from './LevelFilter';
+import { nameLink } from './nameLink';
 import { SearchField } from './SearchField';
 import { shortLevel } from './shortLevel';
 
@@ -26,6 +29,7 @@ export function usePeopleSearch(season, playersById, outside = []) {
   };
   const found = isOpen ? (picked ?? (typed && hits.length === 1 ? hits[0] : null)) : null;
   return {
+    season,
     query,
     isOpen,
     typed,
@@ -105,38 +109,75 @@ export function PeoplePicker({ people, me, league = null, onPick, withLevels = f
 const outsideNote = (player, nextMonth) =>
   player.status === 'active' ? `Resultate erst ab ${nextMonth}` : 'Diesen Monat in keiner Liga';
 
-/** Vorschau auf die Player Card der gesuchten Person: ein Tipp irgendwo darauf öffnet sie. place: Liga oder Tag. */
-function FoundPerson({ player, place, note, onSelectMember }) {
+const PREVIEW_BUTTON = 'flex h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl text-sm font-bold transition';
+
+/**
+ * Vorschau auf die Player Card der gesuchten Person. Name und „Player Card“ öffnen sie ganz. place: Liga oder Tag.
+ * whatsApp: Link wie auf der Card, null bei mir selbst.
+ */
+function CardPreview({ player, place, note, whatsApp, onSelectMember }) {
+  const open = () => onSelectMember(player.id);
   return (
-    <button
-      type="button"
-      onClick={() => onSelectMember(player.id)}
-      className="flex w-full items-center gap-3 rounded-3xl border border-[#24272D] bg-[#181A1E] p-3.5 text-left transition hover:bg-[#1D2025]"
-    >
-      <PlayerAvatar player={player} sizeClass="h-12 w-12 text-base" />
-      <span className="min-w-0 flex-1">
-        <span className="flex items-baseline gap-1.5">
-          <span className="truncate font-bold text-[#F3F4F6]">{player.nickname}</span>{' '}
-          {player.sttClass && (
-            <span className="shrink-0 text-xs font-semibold text-[#9CA3AF]">{shortLevel(player.sttClass)}</span>
-          )}
+    <section className="space-y-3.5 rounded-3xl border border-[#24272D] bg-[#181A1E] p-3.5">
+      <button type="button" onClick={open} className="flex w-full items-center gap-3 text-left">
+        <PlayerAvatar player={player} sizeClass="h-12 w-12 text-base" />
+        <span className="min-w-0 flex-1">
+          <span className="flex items-baseline gap-1.5">
+            <span className={`truncate font-bold text-[#F3F4F6] ${nameLink}`}>{player.nickname}</span>{' '}
+            {player.sttClass && (
+              <span className="shrink-0 text-xs font-semibold text-[#9CA3AF]">{shortLevel(player.sttClass)}</span>
+            )}
+          </span>
+          <span className="block text-[13px] leading-[19px] text-[#C9CDD3]">
+            <span className="font-bold text-[#DE754B]">{place}</span>
+            {note && ` ${note}`}
+          </span>
         </span>
-        <span className="block text-[13px] leading-[19px] text-[#C9CDD3]">
-          <span className="font-bold text-[#DE754B]">{place}</span>
-          {note && ` ${note}`}
-        </span>
-      </span>
-      <span className="sr-only">Player Card öffnen</span>
-      <span aria-hidden="true" className="text-sm font-bold text-[#DE754B]">
-        →
-      </span>
-    </button>
+      </button>
+      <div className={`grid gap-2 ${whatsApp ? 'grid-cols-2' : ''}`}>
+        <button
+          type="button"
+          onClick={open}
+          className={`${PREVIEW_BUTTON} border border-[#3A3F49] text-[#F4ECC2] hover:bg-[#1D2025]`}
+        >
+          Player Card
+        </button>
+        {whatsApp && (
+          <a
+            href={whatsApp}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`${PREVIEW_BUTTON} bg-[#DE754B] text-[#060708] hover:bg-[#E8875F]`}
+          >
+            <WhatsAppIcon className="h-4 w-4" />
+            <span>WhatsApp</span>
+          </a>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/** Derselbe Link wie auf der Player Card: mit Text zu unserem Spiel, solange es offen ist. */
+export function cardWhatsApp(season, me, player) {
+  const open = season?.matches.some(
+    (m) =>
+      m.status === 'open' &&
+      [m.player1Id, m.player2Id].includes(me.id) &&
+      [m.player1Id, m.player2Id].includes(player.id),
+  );
+  return buildWhatsAppLink(
+    player.phone,
+    getContextWhatsAppMessage(open ? 'card_match' : 'card_casual', me, player, {
+      leagueName: myLeague(season, me)?.name,
+      month: season?.label.split(' ')[0],
+    }),
   );
 }
 
 /** Suchfeld und darunter die Gesichter, bis die Person feststeht, dann die Vorschau auf ihre Player Card. Ohne autoFocus: Die Tastatur würde sie verdecken. */
 export function PeopleSearch({ search, me, nextMonth, newMemberIds = new Set(), onSelectMember }) {
-  const { query, typed, hits, found, type, pick, leagueOf, outsideIds } = search;
+  const { query, typed, hits, found, type, pick, leagueOf, outsideIds, season } = search;
   const tagOf = (p) => outsideTag(p, outsideIds, newMemberIds);
   return (
     <>
@@ -145,10 +186,11 @@ export function PeopleSearch({ search, me, nextMonth, newMemberIds = new Set(), 
         <PeoplePicker people={hits} me={me} league={leagueOf(me)} onPick={pick} withLevels={!typed} tagOf={tagOf} />
       )}
       {found && (
-        <FoundPerson
+        <CardPreview
           player={found}
           place={tagOf(found) ?? leagueOf(found)?.name}
           note={outsideIds.has(found.id) ? outsideNote(found, nextMonth) : null}
+          whatsApp={found.id === me.id ? null : cardWhatsApp(season, me, found)}
           onSelectMember={onSelectMember}
         />
       )}

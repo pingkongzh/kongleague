@@ -31,7 +31,7 @@ export function SearchField({ value, onChange, label, placeholder }) {
   );
 }
 
-/** „Wer spielt wo“ mit Lupe, fein umrandet, öffnet die Suche, danach schliesst sie ein ×. */
+/** „Wer spielt wo“ mit Lupe öffnet die Suche, danach schliesst sie ein ×. */
 export function SearchButton({ open, onClick }) {
   return (
     <button
@@ -39,18 +39,17 @@ export function SearchButton({ open, onClick }) {
       aria-label={open ? 'Suche schliessen' : undefined}
       aria-expanded={open}
       onClick={onClick}
-      className={`-my-2 flex h-11 shrink-0 items-center justify-center rounded-full ${
-        open ? 'w-11 border border-[#24272D] bg-[#181A1E]' : 'text-[#F4ECC2] hover:text-white'
+      className={`-my-2 flex h-11 shrink-0 items-center justify-center gap-2 rounded-full text-[13px] font-bold whitespace-nowrap ${
+        open ? 'w-11 border border-[#24272D] bg-[#181A1E]' : 'px-0.5 text-[#F4ECC2] hover:text-white'
       }`}
     >
       {open ? (
         <X aria-hidden="true" className="h-4.5 w-4.5 text-[#DE754B]" strokeWidth={2.5} />
       ) : (
-        // Die Linie ist niedriger als die Fläche zum Antippen
-        <span className="flex h-8.5 items-center gap-1.5 rounded-full border border-[#3A3F49] px-3 text-[13px] font-bold whitespace-nowrap">
+        <>
           Wer spielt wo
-          <Search aria-hidden="true" className="h-4 w-4 text-[#DE754B]" strokeWidth={2.5} />
-        </span>
+          <Search aria-hidden="true" className="h-6 w-6 text-[#DE754B]" strokeWidth={2.5} />
+        </>
       )}
     </button>
   );

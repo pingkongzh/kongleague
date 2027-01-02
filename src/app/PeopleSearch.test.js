@@ -1,7 +1,8 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { PeoplePicker, PeopleSearch } from './PeopleSearch.jsx';
+import { getContextWhatsAppMessage } from '../lib/whatsapp';
+import { PeoplePicker, PeopleSearch, cardWhatsApp } from './PeopleSearch.jsx';
 
 const people = [
   { id: 'a', nickname: 'Anouk', sttClass: 'D2' },
@@ -58,10 +59,25 @@ describe('Leute suchen', () => {
     expect(search({ query: 'xyz', typed: true, hits: [] })).toContain('Niemand mit diesem Namen');
   });
 
-  it('von der gefundenen Person nur eine Vorschau mit Liga', () => {
+  it('von der gefundenen Person nur eine Vorschau, mit Knöpfen zur Player Card und zu WhatsApp', () => {
     const html = search({ typed: true, hits: [people[1]], found: people[1], leagueOf: () => ({ name: 'Liga 3' }) });
-    for (const text of ['Milo', 'C7', 'Liga 3', 'Player Card öffnen']) expect(html).toContain(`>${text}<`);
-    expect(html).not.toContain('WhatsApp');
+    for (const text of ['Milo', 'C7', 'Liga 3', 'WhatsApp']) expect(html).toContain(`>${text}<`);
+    expect(html).toContain('>Player Card<');
+    const own = search({ typed: true, hits: [me], found: me });
+    expect(own).toContain('>Player Card<');
+    expect(own).not.toContain('WhatsApp');
+  });
+
+  it('WhatsApp mit dem Text zu unserem Spiel, solange es offen ist', () => {
+    const link = (status) =>
+      cardWhatsApp({ label: 'Januar 2027', leagues: [], matches: [{ player1Id: 'b', player2Id: 'me', status }] }, me, {
+        ...people[1],
+        phone: '+41790000000',
+      });
+    const text = (kind) =>
+      encodeURIComponent(getContextWhatsAppMessage(kind, me, people[1], { leagueName: undefined, month: 'Januar' }));
+    expect(link('open')).toContain(text('card_match'));
+    expect(link('entered')).toContain(text('card_casual'));
   });
 
   it('ohne Liga: Neue mit dem nächsten Monat, Pausierte und Gesperrte mit demselben Hinweis', () => {
