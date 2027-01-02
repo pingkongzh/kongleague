@@ -10,7 +10,7 @@ import { LevelFilter } from './LevelFilter';
 
 const FIRST = 8;
 const MORE = 10;
-const FILTERS_FROM = 10; // so viele Resultate braucht es im Monat, bis sich das Eingrenzen lohnt
+const FILTERS_FROM = 20; // so viele Resultate braucht es im Monat, bis sich das Eingrenzen lohnt
 const SURPRISE = 4; // Abstand der Klassierung (sttRank), ab dem ein Sieg als Überraschung gilt
 const STORE_KEY = 'kongleague_results_seen_v1';
 
@@ -342,7 +342,8 @@ export function FoundResults({ season, found, ...props }) {
 
 /**
  * Filter wie in der Suche, dazu meine Liga. „Alle“ ist gewählt: So sieht man beim Öffnen alles Neue.
- * Am Monatsanfang fehlen sie, bis es genug Resultate gibt; danach sind jene ohne Resultate ausgegraut. Eine Partie passt, sobald eine der beiden Personen passt.
+ * Am Monatsanfang fehlen sie, bis es genug Resultate gibt; danach sind jene ohne Resultate ausgegraut.
+ * Eine Partie passt, sobald eine der beiden Personen passt.
  */
 function useLevelFilter(results, season, me, playersById) {
   const [chosen, setLevel] = useState('all');
