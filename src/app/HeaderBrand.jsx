@@ -1,6 +1,16 @@
 import { useLayoutEffect, useRef } from 'react';
 import { HeaderKong, poseKong } from './HeaderKong';
-import { STILL, newYearSeen, rememberNewYear, rememberShow, showFor, shownToday } from './headerShow';
+import {
+  STILL,
+  newYearSeen,
+  nextTap,
+  rememberNewYear,
+  rememberSeen,
+  rememberShow,
+  showFor,
+  showsBegun,
+  shownToday,
+} from './headerShow';
 
 // Erst laden, wenn eine Animation läuft: Der Start der App bleibt so schnell wie ohne
 const loadShows = () => import('./headerShows').then((m) => m.SHOWS);
@@ -85,7 +95,7 @@ function draw(
 
 /**
  * Logo, Schriftzug und Monat im Header. Neben dem laufenden Monat pulsiert ein heller Ball (Orange heisst dagegen
- * „neue Resultate“). Beim ersten Öffnen am Tag läuft eine kurze Animation, Antippen wiederholt sie, siehe headerShow.js. Vor dem 1. Januar 2027 läuft keine. Sie liegt über dem Header, ohne etwas zu verschieben oder zu
+ * „neue Resultate“). Beim ersten Öffnen am Tag läuft eine kurze Animation, Antippen zeigt jedes Mal eine andere, siehe headerShow.js. Vor dem 1. Januar 2027 läuft keine. Sie liegt über dem Header, ohne etwas zu verschieben oder zu
  * blockieren. Bei reduzierter Bewegung bleibt alles ruhig.
  *
  * `label`: Text der Monatszeile, `month`: laufender Monat ('2027-01-01') oder null vor dem Start,
@@ -132,12 +142,10 @@ export function HeaderBrand({ label, month, preview, onCountdown }) {
       // Weggescrollt oder im Hintergrund: später, wenn man es sieht
       const unseen = () => document.hidden || el.root.getBoundingClientRect().bottom <= 0;
       if (busy || calm || unseen()) return;
-      const today = shownToday(now);
       let name = showFor(now, month, newYearSeen(now));
-      if (preview && (tapped || !previewed)) name = preview;
-      // Antippen wiederholt die Animation von heute
-      else if (tapped) name = today || name;
-      else if (name !== 'countdown' && today) name = null;
+      if (tapped) name = (preview || showsBegun(now)) && nextTap();
+      else if (preview && !previewed) name = preview;
+      else if (name !== 'countdown' && shownToday(now)) name = null;
       if (!name) return;
 
       busy = true;
@@ -203,10 +211,11 @@ export function HeaderBrand({ label, month, preview, onCountdown }) {
         // Erst kurz vor dem Ende: Lädt sich die App währenddessen neu (Update), läuft sie danach nochmals
         if (t > (show.seenAt ?? show.length - 0.5) && !noted) {
           noted = true;
-          previewed = true;
-          if (!preview) {
-            rememberShow(name, now);
-            if (name === 'countdown') rememberNewYear(now);
+          rememberSeen(name);
+          if (!tapped) {
+            previewed = true;
+            rememberShow(now);
+            if (name === 'countdown' && !preview) rememberNewYear(now);
           }
         }
         if (t >= show.length) return rest();
