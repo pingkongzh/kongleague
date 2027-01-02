@@ -13,7 +13,7 @@ import { FoundResults, ResultsTab, ResultsRow, newResults, newWinner, readSeen }
 import { RulesModal } from './RulesModal';
 import { withoutLeague } from '../backend/peopleOrder';
 import { PeopleSearch, usePeopleSearch } from './PeopleSearch';
-import { SearchButton, SearchLabel, SearchRow } from './SearchField';
+import { SearchButton, SearchLabel, SearchRow, SearchScroller } from './SearchField';
 import { StandingsTab } from './StandingsTab';
 import { RecordLeagueMatchModal } from '../features/league/RecordLeagueMatchModal';
 import { AdminTab } from './AdminTab';
@@ -35,6 +35,7 @@ import { ProfileModal } from './ProfileModal';
 import { TestBanner, TestPlayerSwitcher } from './TestPlayerSwitcher';
 import { Card, Notice } from './ui';
 import { tabFromUrl, useNotifications } from './useNotifications';
+import { useVisualViewport } from './useVisualViewport';
 
 /** Frühere Monate zum Auswählen: vorerst ausgeblendet, die App zeigt nur den laufenden Monat. */
 const SHOW_SEASON_PICKER = false;
@@ -213,14 +214,25 @@ export function MainScreen({ data }) {
   const [view, setView] = useState('table'); // im Tab „Ligen“: 'table' oder 'results'
   const earlier = useEarlierMatches(season, seasons, tab === 'standings');
   const content = useRef(null);
-  const foundId = search.found?.id;
-  // Jeder Tab beginnt oben, auch die Suche und die gefundene Person. Wer schon gescrollt hat, behält das Menü an derselben Stelle.
-  // Die Suche beginnt immer mit dem Menü zuoberst, dann bewegen sich beim Scrollen nur die Gesichter.
-  const toTop = () => {
+  // Jeder Tab beginnt oben. Wer schon gescrollt hat, behält das Menü an derselben Stelle.
+  useLayoutEffect(() => {
     const menuTop = content.current.offsetTop;
-    if (search.isOpen || window.scrollY > menuTop) window.scrollTo(0, menuTop);
+    if (window.scrollY > menuTop) window.scrollTo(0, menuTop);
+  }, [tab, view]);
+  // Die offene Suche füllt genau den sichtbaren Bereich, nur ihr Inhalt scrollt. Danach geht es dort weiter, wo man war.
+  const searching = search.isOpen && tab === 'standings' && view === 'table';
+  const screen = useVisualViewport(searching);
+  const searchBox = useRef(null);
+  const scrolledTo = useRef(0);
+  const openSearch = () => {
+    scrolledTo.current = window.scrollY;
+    search.toggle();
   };
-  useLayoutEffect(toTop, [tab, view, search.isOpen, search.query, foundId]);
+  useLayoutEffect(() => (searching ? () => window.scrollTo(0, scrolledTo.current) : undefined), [searching]);
+  const searchToTop = () => {
+    searchBox.current?.scrollTo(0, 0);
+  };
+  useLayoutEffect(searchToTop, [search.query, search.found?.id]);
   const newLeague = useNewLeagueOnce(me.id, season?.month, tab === 'matches');
   const [countdown, setCountdown] = useState(false); // Silvester-Feuerwerk über dem ganzen Bildschirm
   const [seen, setSeen] = useState(readSeen); // letzter Blick auf die Resultate
@@ -369,12 +381,43 @@ export function MainScreen({ data }) {
     />
   );
 
+  const standings = season && season.leagues.length > 0 && (
+    <>
+      <StandingsTab
+        key={season.id}
+        season={season}
+        playersById={playersById}
+        me={me}
+        isAdmin={isAdmin}
+        canRecord={(m) => describeMatch(m).canRecord}
+        onRecord={openRecord}
+        onSelectMember={setMemberId}
+        foundId={search.found?.id ?? null}
+        people={peopleText(season, players)}
+      />
+      {search.foundInLeague && (
+        <FoundResults
+          season={season}
+          earlier={earlier}
+          found={search.foundInLeague}
+          me={me}
+          playersById={playersById}
+          onSelectMember={setMemberId}
+        />
+      )}
+    </>
+  );
+
   return (
-    <div className="pb-16">
+    <div
+      className={searching ? 'fixed inset-x-0 top-0 flex h-dvh flex-col overflow-hidden bg-[#060708]' : 'pb-16'}
+      style={screen ?? undefined}
+    >
+      {searching && <SearchRow value={search.query} onChange={search.type} onClose={search.close} />}
       {/* iOS 26 macht in der App vom Startbildschirm den oberen Rand unscharf, ausser dort liegt ein `sticky` oder `fixed`
           Element mit deckendem Hintergrund über die ganze Breite. Der negative Wert ist grösser als die Kopfzeile: Sie
           bleibt also nie hängen und scrollt wie gewohnt weg. Darum steht auch nichts darüber. */}
-      <header className="sticky -top-24 bg-[#060708]">
+      <header className={searching ? 'hidden' : 'sticky -top-24 bg-[#060708]'}>
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 py-2.5">
           <HeaderBrand
             label={activeSeason ? activeSeason.label : `Ab ${nextMonth} ${FIRST_MONTH.year}`}
@@ -396,9 +439,14 @@ export function MainScreen({ data }) {
       </header>
       {backendConfig.isDevProject && <TestBanner onSwitch={() => setShowSwitcher(true)} />}
 
-      <main ref={content} className={`mx-auto max-w-2xl px-4 pt-4 ${tab === 'matches' ? 'space-y-5' : 'space-y-4'}`}>
+      <main
+        ref={content}
+        className={`mx-auto max-w-2xl px-4 pt-4 ${searching ? 'flex min-h-0 w-full flex-1 flex-col' : tab === 'matches' ? 'space-y-5' : 'space-y-4'}`}
+      >
         {/* Bleibt beim Scrollen oben stehen, die Kopfzeile scrollt weg */}
-        <div className={`sticky top-0 z-30 -mx-4 -mt-4 bg-[#060708] px-4 py-2 ${tab === 'matches' ? 'mb-3' : 'mb-2'}`}>
+        <div
+          className={`sticky top-0 z-30 -mx-4 -mt-4 bg-[#060708] px-4 py-2 ${searching ? 'shrink-0 touch-none' : tab === 'matches' ? 'mb-3' : 'mb-2'}`}
+        >
           <div className="flex rounded-2xl bg-[#14161A] p-1 ring-1 ring-[#24272D]">
             {tabs.map((t) => (
               <button
@@ -517,27 +565,27 @@ export function MainScreen({ data }) {
           </div>
         )}
         {tab === 'matches' && gamesFirst && nextMonthCard}
-        {tab === 'standings' && view === 'table' && season && (season.leagues.length > 0 || search.isOpen) && (
-          <SearchButton open={search.isOpen} onClick={search.toggle} />
+        {searching && (
+          <SearchScroller box={searchBox}>
+            <PeopleSearch
+              {...{ search, me, nextMonth }}
+              onFilter={searchToTop}
+              newMemberIds={data.newMemberIds}
+              onSelectMember={setMemberId}
+            />
+            {search.foundInLeague && standings}
+          </SearchScroller>
         )}
-        {tab === 'standings' && view === 'table' && season && search.isOpen && (
-          <SearchRow value={search.query} onChange={search.type} />
+        {tab === 'standings' && view === 'table' && !searching && season && season.leagues.length > 0 && (
+          <SearchButton onClick={openSearch} />
         )}
-        {tab === 'standings' && view === 'table' && !search.isOpen && (!season || season.leagues.length > 0) && (
+        {tab === 'standings' && view === 'table' && !searching && (!season || season.leagues.length > 0) && (
           <MonthTitle
             month={season ? monthName(season.month) : nextMonth}
             people={season ? null : peopleText(season, players)}
           >
-            {season && <SearchLabel onClick={search.toggle} />}
+            {season && <SearchLabel onClick={openSearch} />}
           </MonthTitle>
-        )}
-        {tab === 'standings' && view === 'table' && season && search.isOpen && (
-          <PeopleSearch
-            {...{ search, me, nextMonth }}
-            onFilter={toTop}
-            newMemberIds={data.newMemberIds}
-            onSelectMember={setMemberId}
-          />
         )}
         {tab === 'standings' && view === 'table' && !search.isOpen && season && season.leagues.length > 0 && (
           <ResultsRow
@@ -563,39 +611,8 @@ export function MainScreen({ data }) {
           />
         )}
 
-        {tab === 'standings' &&
-          (season ? (
-            season.leagues.length > 0 &&
-            view === 'table' &&
-            (!search.isOpen || search.foundInLeague) && (
-              <>
-                <StandingsTab
-                  key={season.id}
-                  season={season}
-                  playersById={playersById}
-                  me={me}
-                  isAdmin={isAdmin}
-                  canRecord={(m) => describeMatch(m).canRecord}
-                  onRecord={openRecord}
-                  onSelectMember={setMemberId}
-                  foundId={search.found?.id ?? null}
-                  people={peopleText(season, players)}
-                />
-                {search.foundInLeague && (
-                  <FoundResults
-                    season={season}
-                    earlier={earlier}
-                    found={search.foundInLeague}
-                    me={me}
-                    playersById={playersById}
-                    onSelectMember={setMemberId}
-                  />
-                )}
-              </>
-            )
-          ) : (
-            <NoSeason me={me} nextMonth={nextMonth} />
-          ))}
+        {tab === 'standings' && view === 'table' && !searching && standings}
+        {tab === 'standings' && !season && <NoSeason me={me} nextMonth={nextMonth} />}
 
         {tab === 'month' && (
           <MonthTab
@@ -629,7 +646,9 @@ export function MainScreen({ data }) {
         )}
       </main>
 
-      <footer className="mx-auto mt-10 flex max-w-2xl flex-wrap items-center justify-between gap-2 border-t border-[#1D2026] px-4 pt-4">
+      <footer
+        className={`mx-auto mt-10 max-w-2xl flex-wrap items-center justify-between gap-2 border-t border-[#1D2026] px-4 pt-4 ${searching ? 'hidden' : 'flex'}`}
+      >
         <button
           type="button"
           onClick={() => setShowInfo(true)}

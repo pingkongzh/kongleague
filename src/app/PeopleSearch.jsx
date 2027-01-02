@@ -77,11 +77,10 @@ export function PeoplePicker({ people, me, league = null, onPick, onFilter, with
     me,
   );
   return (
-    // Mindestens bildschirmhoch: So springt beim Eingrenzen nichts, auch wenn nur noch wenige Gesichter da sind
-    <div className="min-h-[calc(100dvh-136px)]">
-      {/* Bleibt unter dem Suchfeld stehen. Der dunkle Grund verdeckt die Gesichter neben den runden Ecken. */}
+    <div>
+      {/* Bleibt unter dem Menü stehen. Der dunkle Grund verdeckt die Gesichter neben den runden Ecken. */}
       {filters.length > 0 && (
-        <div className="sticky top-[136px] z-[11] bg-[#060708]">
+        <div className="sticky top-0 z-10 touch-none bg-[#060708]">
           <div className="rounded-t-3xl border border-b-0 border-[#24272D] bg-[#181A1E] px-3 pt-3.5 pb-3">
             <LevelFilter filters={filters} level={level} onChange={choose} />
           </div>
