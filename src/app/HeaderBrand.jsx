@@ -3,7 +3,8 @@ import { HeaderKong, poseKong } from './HeaderKong';
 import {
   STILL,
   flipSeen,
-  markOpened,
+  markHidden,
+  markReturned,
   markShown,
   newYearSeen,
   nextShow,
@@ -239,12 +240,12 @@ export function HeaderBrand({ label, month, preview, onCountdown }) {
 
     tap.current = () => start(true);
     const open = () => {
-      if (document.hidden) return;
-      markOpened();
-      start(false);
+      if (document.hidden) return markHidden();
+      markReturned();
+      return start(false);
     };
     start(false);
-    // Die App bleibt oft tagelang im Hintergrund offen: Auch das Zurückkommen zählt als Öffnen
+    // Die App bleibt oft tagelang im Hintergrund offen: Nach ein paar Minuten Pause zählt das Zurückkommen als Öffnen
     document.addEventListener('visibilitychange', open);
     return () => {
       gone = true;
