@@ -21,7 +21,7 @@ const match = (id, leagueId, player1Id, player2Id, score1 = null, score2 = null)
 });
 const noop = () => {};
 
-const render = (meId, matches = [], season = {}) =>
+const render = (meId, matches = [], season = {}, foundId = undefined) =>
   renderToStaticMarkup(
     createElement(StandingsTab, {
       season: { id: 's', status: 'active', leagues, matches, ...season },
@@ -30,6 +30,8 @@ const render = (meId, matches = [], season = {}) =>
       canRecord: () => false,
       onRecord: noop,
       onSelectMember: noop,
+      foundId,
+      people: '9 Leute',
     }),
   );
 const names = (html) => [...html.matchAll(/Nick-(\w)/g)].map((m) => m[1]).join('');
@@ -42,15 +44,24 @@ describe('Tab „Ligen“', () => {
   });
 
   it('eigene Liga zuoberst, die anderen der Reihe nach', () => {
-    const order = (html) => html.match(/Liga \d|Andere Ligen|3 Ligen/g).join(', ');
-    expect(order(render('e'))).toBe('Liga 2, Andere Ligen, Liga 1, Liga 3');
-    expect(order(render('g'))).toBe('Liga 3, Andere Ligen, Liga 1, Liga 2');
-    expect(order(render('x'))).toBe('3 Ligen, Liga 1, Liga 2, Liga 3');
+    const order = (html) => html.match(/Liga \d|Andere Ligen|Alle Ligen|9 Leute/g).join(', ');
+    expect(order(render('e'))).toBe('Liga 2, Andere Ligen, 9 Leute, Liga 1, Liga 3');
+    expect(order(render('g'))).toBe('Liga 3, Andere Ligen, 9 Leute, Liga 1, Liga 2');
+    expect(order(render('x'))).toBe('Alle Ligen, 9 Leute, Liga 1, Liga 2, Liga 3');
   });
 
   it('nur die eigene Liga ist offen, ohne eigene Liga die oberste', () => {
     expect([...names(render('e'))].sort().join('')).toBe('def');
     expect([...names(render('x'))].sort().join('')).toBe('abc');
+  });
+
+  it('gesuchte Person: nur ihre Liga, offen, und nur sie ist markiert', () => {
+    const html = render('e', [], {}, 'g');
+    expect(names(html)).toBe('ghi');
+    expect(html).not.toContain('Liga 2');
+    expect(html.match(/outline-\[#F4ECC2\]/g)).toHaveLength(1);
+    expect(html).toMatch(/outline-\[#F4ECC2\](?:(?!<\/button>).)*Nick-g/);
+    expect([...names(render('e', [], {}, 'd'))].sort().join('')).toBe('def');
   });
 
   it('zugeklappte Ligen zeigen die offenen Partien, nach dem Monat nicht mehr', () => {

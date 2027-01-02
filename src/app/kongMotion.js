@@ -133,12 +133,10 @@ export const showAt = (t) => (t < DRUM_SECONDS ? drumAt(t) : danceAt(t - DRUM_SE
 
 /**
  * Sekunden seit dem Öffnen, bis die Bewegung fertig ist.
- * wait: noch nicht anfangen, still: schon gesehen, gleich das fertige Bild (wie bei reduzierter Bewegung).
+ * wait: noch nicht anfangen.
  */
-export function useMotionTime(seconds, { wait = false, still = false } = {}) {
-  const [t, setT] = useState(() =>
-    still || window.matchMedia('(prefers-reduced-motion: reduce)').matches ? seconds : 0,
-  );
+export function useMotionTime(seconds, { wait = false } = {}) {
+  const [t, setT] = useState(() => (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? seconds : 0));
   const done = t >= seconds;
   useEffect(() => {
     if (done) return undefined;

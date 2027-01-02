@@ -6,36 +6,8 @@ import { MEMBER_STATUS, memberStatus } from '../backend/memberStatus';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { formatPhone } from '../lib/phone';
 import { MemberSheet } from './MemberSheet';
-import { Card, TextInput } from './ui';
-
-function SearchField({ value, onChange }) {
-  return (
-    <div className="relative">
-      <TextInput
-        type="text"
-        inputMode="search"
-        enterKeyHint="search"
-        autoComplete="off"
-        autoCorrect="off"
-        aria-label="Mitglied suchen"
-        placeholder="Name oder Nummer suchen"
-        className="pr-11"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-      />
-      {value && (
-        <button
-          type="button"
-          onClick={() => onChange('')}
-          aria-label="Suche löschen"
-          className="absolute inset-y-0 right-0 w-11 text-lg font-black text-[#8E95A2] hover:text-[#F4ECC2]"
-        >
-          ×
-        </button>
-      )}
-    </div>
-  );
-}
+import { SearchField } from './SearchField';
+import { Card } from './ui';
 
 /** Nochmals tippen dreht die Reihenfolge um (ausser beim Namen). */
 function SortBar({ sorts, sort, onSort }) {
@@ -126,7 +98,7 @@ export function AdminMembers({ me, players, activeMemberIds, newMemberIds, lastO
 
   return (
     <Card>
-      <SearchField value={query} onChange={setQuery} />
+      <SearchField value={query} onChange={setQuery} label="Mitglied suchen" placeholder="Name oder Nummer suchen" />
       <div className="-mx-4 mt-3 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {['alle', ...inUse].map((f) => (
           <button
