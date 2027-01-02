@@ -14,6 +14,8 @@ const THROWS = [
   { at: 1.3, length: 0.65, x: -3 },
   { at: 1.95, length: 1.05, x: 2 },
 ];
+/** Beim Öffnen der Seite beginnt die Geschichte beim dritten Schlag: Der Ball fällt schon nach zwei Schlägen. */
+export const FIRST_MOMENT = THROWS[2].at;
 const GRAVITY = 1150;
 const BLADE = { x: 525, y: 551 };
 /** So weit liegt die Ballmitte beim Treffer über der Mitte des Schlägerblatts. */

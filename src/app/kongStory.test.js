@@ -1,10 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { LOOP, STORY_START, juggle, storyAt } from './kongStory';
+import { FIRST_MOMENT, LOOP, STORY_START, juggle, storyAt } from './kongStory';
 
 describe('storyAt', () => {
   it('beginnt mit Jonglieren im Cockpit', () => {
     expect(storyAt(1).ball).toMatchObject(juggle(1).ball);
     expect(storyAt(1).kong).toMatchObject({ air: 0, chute: 0, inside: true });
+  });
+
+  it('lässt den Ball beim ersten Mal nach zwei Schlägen fallen, danach nach vier', () => {
+    const hits = (from, to) => {
+      let count = 0;
+      const y = (t) => storyAt(t).ball.y;
+      // Ein Schlag ist, wo der Ball nicht mehr sinkt, sondern steigt
+      for (let t = from; t < to; t += 0.01) if (y(t) > y(t - 0.01) && y(t) >= y(t + 0.01)) count += 1;
+      return count;
+    };
+    expect(hits(FIRST_MOMENT - 0.02, STORY_START - 0.02)).toBe(2);
+    expect(hits(LOOP - 0.02, LOOP + STORY_START - 0.02)).toBe(4);
   });
 
   it('öffnet bei Kong und beim Ball den Fallschirm, während der Flieger weg ist', () => {

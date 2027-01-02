@@ -4,6 +4,7 @@ import balloonImage from './assets/ballone.webp';
 import planeImage from './assets/flieger.webp';
 import kongImage from './assets/kong-teile.webp';
 import startImage from './assets/startbild.webp';
+import { FIRST_MOMENT } from './kongStory';
 import { SCENE, drawScene } from './startScene';
 
 const PICTURE = 'absolute inset-0 h-full w-full object-cover';
@@ -42,12 +43,12 @@ function FlyingKong() {
     Promise.all([planeImage, kongImage, balloonImage, startImage].map(loadImage))
       .then(([plane, kong, balloons]) => {
         if (stopped) return;
-        drawScene(ctx, { plane, kong, balloons }, 0);
+        drawScene(ctx, { plane, kong, balloons }, FIRST_MOMENT);
         setReady(true);
         if (still) return;
         // Ist die Seite nicht sichtbar, ruft der Browser `frame` nicht auf: dann wird nichts gezeichnet, und die
         // Geschichte geht nachher dort weiter, wo sie stand.
-        let time = 0;
+        let time = FIRST_MOMENT * 1000;
         let last = null;
         const frame = (now) => {
           last ??= now;
