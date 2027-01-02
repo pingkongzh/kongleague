@@ -65,19 +65,19 @@ describe('Zeile zu den Resultaten', () => {
   });
   it('ohne Höhepunkt das neuste, wer gewonnen hat zuerst', () =>
     expect(row([match('x', '14', ['a', 'b'], 1, 3), match('y', '13', ['a', 'b'])])).toBe(
-      'Neue Resultate 2 Ansehen → Liga 3 Noa D2 schlägt Mika D1',
+      'Neue Resultate 2 → Liga 3 Noa D2 schlägt Mika D1',
     ));
   it('mit einem Highlight nur dieses, auch wenn es nicht das letzte Resultat ist', () =>
     expect(row([match('x', '14', ['a', 'b'], 1, 3), match('y', '13', ['a', 'b'], 3, 2)])).toBe(
-      'Neue Resultate 2 Ansehen → Highlight Mika D1 schlägt Noa D2 3:2 in Liga 3',
+      'Neue Resultate 2 → Highlight Mika D1 schlägt Noa D2 3:2 in Liga 3',
     ));
   it('eine Überraschung geht vor einem Krimi', () =>
     expect(row([match('x', '14', ['a', 'b'], 3, 2), match('y', '13', ['c', 'a'], 0, 3)])).toBe(
-      'Neue Resultate 2 Ansehen → Highlight Mika D1 schlägt Jona C9 3:0 in Liga 3',
+      'Neue Resultate 2 → Highlight Mika D1 schlägt Jona C9 3:0 in Liga 3',
     ));
   it('Forfait: niemand „schlägt“ jemanden', () =>
     expect(row([{ ...match('x', '14', ['a', 'b'], 0, 3), forfeitBy: 'a' }])).toBe(
-      'Neues Resultat 1 Ansehen → Liga 3 Noa D2 – Mika D1, Forfait',
+      'Neues Resultat 1 → Liga 3 Noa D2 – Mika D1, Forfait',
     ));
 });
 
@@ -118,7 +118,7 @@ describe('Höhepunkte', () => {
       expect(text(render([one, two]))).toContain('Ungeschlagen in Liga 3Mika D1 gewinnt alle 2 Spiele');
       const row = createElement(ResultsRow, { results: [two, one], season: season([one, two]), playersById: players });
       expect(text(renderToStaticMarkup(row))).toContain(
-        'Neue Resultate 2 Ansehen → Highlight Mika D1 gewinnt alle 2 Spiele in Liga 3',
+        'Neue Resultate 2 → Highlight Mika D1 gewinnt alle 2 Spiele in Liga 3',
       );
     });
   });
@@ -139,7 +139,7 @@ describe('Höhepunkte', () => {
         season: season(games, trio),
         playersById: players,
       });
-      expect(text(renderToStaticMarkup(row))).toBe('Neue Resultate 3 Ansehen → Highlight Jona C9 gewinnt Liga 3');
+      expect(text(renderToStaticMarkup(row))).toBe('Neue Resultate 3 → Highlight Jona C9 gewinnt Liga 3');
     });
     it('wer ungeschlagen ist, erscheint nicht zweimal', () => {
       const s = season([match('eins', '12', ['a', 'b'], 3, 1), match('zwei', '14', ['a', 'c'])], trio);
@@ -224,10 +224,10 @@ describe('Sieg in Liga 1 im Vormonat', () => {
   });
   it('Zeile ohne und mit neuen Resultaten', () => {
     expect(text(ResultsRow, { results: [], winner })).toBe(
-      'Neues Resultat 1 Ansehen → Highlight Jona C9 gewinnt Liga 1 im Januar',
+      'Neues Resultat 1 → Highlight Jona C9 gewinnt Liga 1 im Januar',
     );
     expect(text(ResultsRow, { results: [match('x', '14', ['a', 'b'], 1, 3)], winner })).toBe(
-      'Neues Resultat 1 Ansehen → Highlight Jona C9 gewinnt Liga 1 im Januar',
+      'Neues Resultat 1 → Highlight Jona C9 gewinnt Liga 1 im Januar',
     );
   });
   it('zuoberst in der Liste, auch vor dem ersten Resultat', () =>

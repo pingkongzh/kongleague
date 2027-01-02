@@ -296,7 +296,7 @@ const newsCount = (results, winner) => results.length || (winner ? 1 : 0);
 /**
  * Zeile zu den Resultaten, in „Meine Spiele“ und „Ligen“ gleich: „Neue Resultate“ mit der Anzahl, darunter ein Satz,
  * das wichtigste neue Highlight, sonst das letzte neue Resultat. Davor
- * steht „Highlight“ und die Liga im Satz, sonst die Liga. Ohne Neues „Alle Resultate“ und wie viel schon gespielt ist.
+ * steht „Highlight“ und die Liga im Satz, sonst die Liga. Ohne Neues „Alle Resultate“, „Ansehen“ beim Pfeil und wie viel schon gespielt ist.
  * winner: Sieg in Liga 1 im Vormonat, solange neu; er geht den anderen Highlights vor.
  */
 export function ResultsRow({ results, winner = null, season, playersById, onOpen }) {
@@ -315,7 +315,8 @@ export function ResultsRow({ results, winner = null, season, playersById, onOpen
         {count === 0 ? 'Alle Resultate' : count === 1 ? 'Neues Resultat' : 'Neue Resultate'}{' '}
         {count > 0 && <NewCount count={count} />}{' '}
         <span className="ml-auto text-[13px] whitespace-nowrap text-[#DE754B]">
-          Ansehen <span aria-hidden="true">→</span>
+          {count === 0 && 'Ansehen '}
+          <span aria-hidden="true">→</span>
         </span>
       </span>{' '}
       {/* Bricht um statt zu kürzen, damit nichts fehlt */}
