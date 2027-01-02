@@ -20,16 +20,35 @@ function bandsFromMine(me) {
   return [...LEVEL_BANDS].sort((a, b) => distance(a) - distance(b) || indexOf(a.id) - indexOf(b.id));
 }
 
-/** Nach Niveau wie die Filter (meines zuerst), darin die stärkste Klassierung zuerst, bei gleicher nach Name. */
+// Selbst geschätzt statt klassiert, z. B. „≈ C-Niveau“
+const isEstimate = (player) => String(player.sttClass || '').startsWith('≈');
+
+/**
+ * Nach Niveau wie die Filter (meines zuerst), darin die stärkste Klassierung zuerst und geschätzte am Schluss, bei
+ * gleicher nach Name.
+ */
 export function sortByLevel(people, me) {
   const bands = bandsFromMine(me).map((b) => b.id);
   const bandOf = (p) => bands.indexOf(levelBand(p.sttClass));
   return [...people].sort(
     (a, b) =>
       bandOf(a) - bandOf(b) ||
+      isEstimate(a) - isEstimate(b) ||
       sttRank(b.sttClass) - sttRank(a.sttClass) ||
       (a.nickname || '').localeCompare(b.nickname || '', 'de'),
   );
+}
+
+/** Die Leute wie in sortByLevel, je Niveau mit Titel wie im Filter: [{ id, title, people }], ohne leere Niveaus. */
+export function groupByLevel(people, me) {
+  const sorted = sortByLevel(people, me);
+  return bandsFromMine(me)
+    .map((b, i) => ({
+      id: b.id,
+      title: i === 0 ? 'Mein Niveau' : b.label,
+      people: sorted.filter((p) => levelBand(p.sttClass) === b.id),
+    }))
+    .filter((g) => g.people.length > 0);
 }
 
 /** Die Liga, in der ich diesen Monat spiele, oder null. */

@@ -48,6 +48,12 @@ describe('Leute suchen', () => {
     expect(html).toMatch(/aria-pressed="true"[^>]*>Alle</);
   });
 
+  it('kleine Titel je Niveau, aber nicht beim Tippen', () => {
+    const titles = (html) => [...html.matchAll(/<h3[^>]*>([^<]*)</g)].map((m) => m[1]);
+    expect(titles(search({}))).toEqual(['Mein Niveau', 'D', 'Hobby']);
+    expect(titles(search({ query: 'u', typed: true }))).toEqual([]);
+  });
+
   it('kein Filter für die eigene Liga', () => {
     const html = search({ leagueOf: () => ({ name: 'Liga 5', playerIds: ['me', 'a'] }) });
     expect(html).not.toContain('Liga 5');

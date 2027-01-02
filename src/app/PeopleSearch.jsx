@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { matchesName } from '../backend/memberSearch';
-import { fitsLevel, levelFilters, myLeague, outsideTag, sortByLevel } from '../backend/peopleOrder';
+import { fitsLevel, levelFilters, myLeague, groupByLevel, outsideTag, sortByLevel } from '../backend/peopleOrder';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { WhatsAppIcon } from '../components/WhatsApp';
 import { buildWhatsAppLink, getContextWhatsAppMessage } from '../lib/whatsapp';
@@ -69,29 +69,45 @@ export function PeoplePicker({ people, me, league = null, onPick, withLevels = f
   const others = withLevels ? people.filter((p) => p.id !== me.id) : people;
   // Die eigene Liga steht schon offen im Tab, darum hier kein Filter dafür
   const filters = withLevels ? levelFilters(others, me, league).filter((f) => f.id !== 'league') : [];
-  const shown = sortByLevel(
-    others.filter((p) => fitsLevel(p, level, me, league)),
-    me,
-  );
+  // Kleine Titel nur bei „Alle“: Ist ein Niveau gewählt oder ein Name getippt, braucht es sie nicht
+  const groups =
+    withLevels && level === 'all'
+      ? groupByLevel(others, me)
+      : [
+          {
+            id: level,
+            people: sortByLevel(
+              others.filter((p) => fitsLevel(p, level, me, league)),
+              me,
+            ),
+          },
+        ];
   return (
     <div className="rounded-3xl border border-[#24272D] bg-[#181A1E] px-3 pt-3.5 pb-4">
       {filters.length > 0 && <LevelFilter filters={filters} level={level} onChange={setLevel} className="mb-4" />}
-      <div className="grid grid-cols-4 gap-x-2 gap-y-3.5">
-        {shown.map((p) => (
-          <button key={p.id} type="button" onClick={() => onPick(p)} className="flex min-w-0 flex-col items-center">
-            <span className="relative">
-              <PlayerAvatar player={p} sizeClass="h-[58px] w-[58px] text-base" />
-              {tagOf(p) && <Tag>{tagOf(p)}</Tag>}
-            </span>
-            <span className="mt-1.5 max-w-full truncate text-xs leading-tight font-bold text-[#F3F4F6]">
-              {p.nickname}
-            </span>
-            {p.sttClass && (
-              <span className="text-[11px] leading-tight font-semibold text-[#9CA3AF]">{shortLevel(p.sttClass)}</span>
-            )}
-          </button>
-        ))}
-      </div>
+      {groups.map((g) => (
+        <section key={g.id} className="mt-4 first:mt-0">
+          {g.title && <h3 className="mb-3 text-xs font-bold text-[#8E95A2]">{g.title}</h3>}
+          <div className="grid grid-cols-4 gap-x-2 gap-y-3.5">
+            {g.people.map((p) => (
+              <button key={p.id} type="button" onClick={() => onPick(p)} className="flex min-w-0 flex-col items-center">
+                <span className="relative">
+                  <PlayerAvatar player={p} sizeClass="h-[58px] w-[58px] text-base" />
+                  {tagOf(p) && <Tag>{tagOf(p)}</Tag>}
+                </span>
+                <span className="mt-1.5 max-w-full truncate text-xs leading-tight font-bold text-[#F3F4F6]">
+                  {p.nickname}
+                </span>
+                {p.sttClass && (
+                  <span className="text-[11px] leading-tight font-semibold text-[#9CA3AF]">
+                    {shortLevel(p.sttClass)}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+        </section>
+      ))}
       {level !== 'all' && (
         <button
           type="button"
