@@ -6,7 +6,6 @@ import { useHoldUpdate } from './appUpdate';
 import { StartOutlook } from './StartOutlook';
 import { Card, Notice } from './ui';
 import { ParticipationConfirm } from './ParticipationConfirm';
-import { PeopleSearch, nextMonthPlace } from './PeopleSearch';
 import { MonthPreview, formatLock } from './MonthPreview';
 import { inviteLink } from './invite';
 import { OutlookTeaser } from './OutlookTeaser';
@@ -91,18 +90,8 @@ function Choice({ selected, selectedClass, icon, children, ...props }) {
   );
 }
 
-/** Teilnahme am Folgemonat und Frist des laufenden Monats. Ist die Suche (search) offen, steht nur sie da. */
-export function MonthTab({
-  season,
-  search,
-  me,
-  players,
-  onChanged,
-  nextMonth,
-  onSelectMember,
-  activeMemberIds,
-  newMemberIds,
-}) {
+/** Teilnahme am Folgemonat und Frist des laufenden Monats. */
+export function MonthTab({ season, me, players, onChanged, nextMonth, onSelectMember, activeMemberIds, newMemberIds }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   // Status aus der letzten Antwort der Datenbank, bis die Daten neu geladen sind
@@ -134,8 +123,12 @@ export function MonthTab({
   // Wer gesperrt ist, hat nichts zu wählen und steht bei den Pausierten
   const banned = Boolean(outlook?.banned || outlook?.outOfReach);
   const totals = leagueTotals(planInput);
-  const nextStatusOf = (p) => (banned && p.id === me.id ? 'blocked' : statusOf(p));
-  const preview = nextMonthPreview(players, me, nextStatusOf, newMemberIds);
+  const preview = nextMonthPreview(
+    players,
+    me,
+    (p) => (banned && p.id === me.id ? 'blocked' : statusOf(p)),
+    newMemberIds,
+  );
 
   const changeStatus = async () => {
     // Die Rückfrage kann über den Anmeldeschluss hinaus offen bleiben
@@ -164,17 +157,6 @@ export function MonthTab({
     season,
     nextMonth,
   });
-
-  if (search?.isOpen) {
-    return (
-      <PeopleSearch
-        search={search}
-        me={me}
-        placeOf={(p) => nextMonthPlace(p, { nextMonth, newMemberIds, statusOf: nextStatusOf })}
-        onSelectMember={onSelectMember}
-      />
-    );
-  }
 
   return (
     <div className="space-y-4">
