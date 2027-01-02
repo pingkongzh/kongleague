@@ -110,12 +110,12 @@ describe('Welche Animation heute läuft', () => {
   const on = (y, m, d, month, newYearSeen = true) => showFor(new Date(y, m - 1, d, 9), month, newYearSeen);
   const jan = '2027-01-01';
 
-  it('jeden Tag eine andere, nach 30 Tagen von vorne', () => {
-    expect(new Set(DAILY).size).toBe(30);
+  it('jeden Tag eine andere, nach 50 Tagen von vorne', () => {
+    expect(new Set(DAILY).size).toBe(50);
     expect(DAILY.every((name) => SHOWS[name])).toBe(true);
     const january = Array.from({ length: 30 }, (_, i) => on(2027, 1, i + 2, jan));
-    expect(january).toEqual(DAILY);
-    expect(on(2027, 4, 10, '2027-04-01')).toBe(on(2027, 3, 11, '2027-03-01')); // über die Sommerzeit hinweg
+    expect(january).toEqual(DAILY.slice(0, 30));
+    expect(on(2027, 4, 30, '2027-04-01')).toBe(on(2027, 3, 11, '2027-03-01')); // über die Sommerzeit hinweg
   });
 
   it('beim ersten Öffnen bis Mitte Januar der Countdown, auch wenn die Liga noch nicht gestartet ist', () => {
@@ -149,15 +149,15 @@ describe('Welche Animation heute läuft', () => {
 });
 
 describe('Kong antippen', () => {
-  it('zeigt alle 30, bevor sich eine wiederholt, und nie dieselbe zweimal nacheinander', () => {
+  it('zeigt alle 50, bevor sich eine wiederholt, und nie dieselbe zweimal nacheinander', () => {
     let seen = [];
     const shown = [];
-    for (let i = 0; i < 90; i += 1) {
+    for (let i = 0; i < 150; i += 1) {
       const name = pickShow(seen, () => ((i * 7) % 10) / 10);
       shown.push(name);
       seen = addSeen(seen, name);
     }
-    for (const round of [0, 30, 60]) expect(new Set(shown.slice(round, round + 30)).size).toBe(30);
+    for (const round of [0, 50, 100]) expect(new Set(shown.slice(round, round + 50)).size).toBe(50);
     expect(shown.every((name, i) => name !== shown[i - 1])).toBe(true);
   });
 
