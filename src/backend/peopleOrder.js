@@ -39,18 +39,6 @@ export function sortByLevel(people, me) {
   );
 }
 
-/** Die Leute wie in sortByLevel, je Niveau mit Titel wie im Filter: [{ id, title, people }], ohne leere Niveaus. */
-export function groupByLevel(people, me) {
-  const sorted = sortByLevel(people, me);
-  return bandsFromMine(me)
-    .map((b, i) => ({
-      id: b.id,
-      title: i === 0 ? 'Mein Niveau' : b.label,
-      people: sorted.filter((p) => levelBand(p.sttClass) === b.id),
-    }))
-    .filter((g) => g.people.length > 0);
-}
-
 /** Die Liga, in der ich diesen Monat spiele, oder null. */
 export const myLeague = (season, me) => (season?.leagues ?? []).find((l) => l.playerIds.includes(me.id)) ?? null;
 
