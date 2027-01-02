@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DAILY, addSeen, pickShow, rememberShow, showFor, showsBegun, shownToday } from './headerShow';
+import { MIX, addSeen, flipSeen, pickShow, rememberFlip, showFor, showsBegun } from './headerShow';
 import { ZERO, countAt } from './headerShows/newYear';
 import { SHOWS } from './headerShows';
 
@@ -106,16 +106,14 @@ describe('Einzelne Animationen', () => {
   });
 });
 
-describe('Welche Animation heute läuft', () => {
-  const on = (y, m, d, month, newYearSeen = true) => showFor(new Date(y, m - 1, d, 9), month, newYearSeen);
+describe('Welche Animation beim Öffnen läuft', () => {
+  const on = (y, m, d, month, newYearSeen = true) => showFor(new Date(y, m - 1, d, 9), month, { newYearSeen });
   const jan = '2027-01-01';
 
-  it('jeden Tag eine andere, nach 50 Tagen von vorne', () => {
-    expect(new Set(DAILY).size).toBe(50);
-    expect(DAILY.every((name) => SHOWS[name])).toBe(true);
-    const january = Array.from({ length: 30 }, (_, i) => on(2027, 1, i + 2, jan));
-    expect(january).toEqual(DAILY.slice(0, 30));
-    expect(on(2027, 4, 30, '2027-04-01')).toBe(on(2027, 3, 11, '2027-03-01')); // über die Sommerzeit hinweg
+  it('an gewöhnlichen Tagen die nächste aus der Mischung', () => {
+    expect(new Set(MIX).size).toBe(50);
+    expect(MIX.every((name) => SHOWS[name])).toBe(true);
+    for (const d of [2, 3, 31]) expect(on(2027, 1, d, jan)).toBe('mix');
   });
 
   it('beim ersten Öffnen bis Mitte Januar der Countdown, auch wenn die Liga noch nicht gestartet ist', () => {
@@ -124,16 +122,16 @@ describe('Welche Animation heute läuft', () => {
       expect(on(2027, 1, d, null, false)).toBe('countdown');
     }
     expect(on(2028, 1, 1, '2027-12-01', false)).toBe(null); // wartet auf den Monatswechsel
-    expect(on(2027, 1, 1, jan)).toBe(null); // schon gesehen
-    expect(on(2027, 1, 2, jan)).toBe(DAILY[0]);
-    expect(on(2027, 1, 16, jan, false)).toBe(on(2027, 1, 16, jan));
+    expect(on(2027, 1, 1, jan)).toBe('mix'); // schon gesehen
+    expect(on(2027, 1, 16, jan, false)).toBe('mix');
     // Wer erst später dazukommt, sieht keinen Silvester-Countdown mehr
-    expect(on(2027, 2, 2, '2027-02-01', false)).toBe(on(2027, 2, 2, '2027-02-01'));
+    expect(on(2027, 2, 2, '2027-02-01', false)).toBe('mix');
   });
 
   it('ab Februar am 1. die Anzeigetafel, sobald der Monat gewechselt hat', () => {
     expect(on(2027, 2, 1, jan)).toBe(null);
     expect(on(2027, 2, 1, '2027-02-01')).toBe('tafel');
+    expect(showFor(new Date(2027, 1, 1, 9), '2027-02-01', { flipSeen: true })).toBe('mix');
   });
 
   it('vor dem 1. Januar 2027 in der Schweiz läuft gar nichts', () => {
@@ -148,7 +146,7 @@ describe('Welche Animation heute läuft', () => {
   });
 });
 
-describe('Kong antippen', () => {
+describe('Mischung', () => {
   it('zeigt alle 50, bevor sich eine wiederholt, und nie dieselbe zweimal nacheinander', () => {
     let seen = [];
     const shown = [];
@@ -161,33 +159,56 @@ describe('Kong antippen', () => {
     expect(shown.every((name, i) => name !== shown[i - 1])).toBe(true);
   });
 
-  it('wiederholt auch die Animation des Tages nicht gleich', () => {
+  it('nimmt eine schon gezeigte nicht gleich wieder', () => {
     const seen = addSeen(['ufo', 'booty', 'disco'], 'booty');
     expect(seen).toEqual(['ufo', 'disco', 'booty']);
     for (const r of [0, 0.5, 0.99]) expect(seen).not.toContain(pickShow(seen, () => r));
   });
 
   it('kommt mit unbekannten alten Namen zurecht', () => {
-    expect(DAILY).toContain(pickShow(['gibtsnicht']));
+    expect(MIX).toContain(pickShow(['gibtsnicht']));
   });
 });
 
-describe('Einmal pro Tag', () => {
+describe('Öffnen', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it('merkt sich den Tag', () => {
-    const store = {};
-    vi.stubGlobal('window', {
-      localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => (store[k] = v) },
-    });
-    const today = new Date(2027, 0, 6, 8);
-    expect(shownToday(today)).toBe(false);
-    rememberShow(today);
-    expect(shownToday(new Date(2027, 0, 6, 23))).toBe(true);
-    // Der neue Tag beginnt um 5 Uhr: Wer nachts noch schaut, verpasst die Animation vom Morgen nicht
-    expect(shownToday(new Date(2027, 0, 7, 2, 35))).toBe(true);
-    expect(shownToday(new Date(2027, 0, 7, 5))).toBe(false);
-    rememberShow(new Date(2027, 0, 8, 2, 35));
-    expect(shownToday(new Date(2027, 0, 8, 9))).toBe(false);
+  const storage = (store = {}) => ({
+    getItem: (k) => store[k] ?? null,
+    setItem: (k, v) => (store[k] = v),
+    removeItem: (k) => delete store[k],
+  });
+
+  it('merkt sich am 1., dass der Monatswechsel gelaufen ist', () => {
+    vi.stubGlobal('window', { localStorage: storage() });
+    const first = new Date(2027, 1, 1, 8);
+    expect(flipSeen(first)).toBe(false);
+    rememberFlip(first);
+    expect(flipSeen(new Date(2027, 1, 1, 23))).toBe(true);
+    // Wer kurz nach Mitternacht schaut, sieht ihn am Morgen trotzdem nochmals
+    rememberFlip(new Date(2027, 2, 1, 0, 35));
+    expect(flipSeen(new Date(2027, 2, 1, 9))).toBe(false);
+  });
+
+  it('jedes Laden und Zurückkommen zählt, das Neuladen für ein Update nicht', async () => {
+    vi.stubGlobal('window', { sessionStorage: storage() });
+    const load = async () => {
+      vi.resetModules();
+      return import('./headerShow');
+    };
+    let app = await load();
+    expect(app.showDue()).toBe(true);
+    app.keepShown(); // Update, bevor die Animation fertig war: Sie läuft danach
+    app = await load();
+    expect(app.showDue()).toBe(true);
+    app.markShown();
+    expect(app.showDue()).toBe(false);
+    app.keepShown(); // Update danach: keine zweite
+    app = await load();
+    expect(app.showDue()).toBe(false);
+    app.markOpened(); // aus dem Hintergrund zurück
+    expect(app.showDue()).toBe(true);
+    app = await load(); // ganz neu geöffnet
+    expect(app.showDue()).toBe(true);
   });
 });

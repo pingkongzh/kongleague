@@ -1,4 +1,4 @@
-import { useAppUpdate } from './appUpdate';
+import { reloadForUpdate, useAppUpdate } from './appUpdate';
 import { CloseIcon } from '../components/CloseButton';
 
 /** Kleiner Hinweis auf eine neue App-Version. Oben, wenn unten gerade ein Fenster offen ist. */
@@ -23,7 +23,7 @@ export function UpdateHint() {
         </div>
         <button
           type="button"
-          onClick={() => window.location.reload()}
+          onClick={reloadForUpdate}
           className="shrink-0 rounded-xl bg-[#DE754B] px-3 py-2 text-xs font-black text-[#060708] hover:bg-[#E8875F]"
         >
           Aktualisieren

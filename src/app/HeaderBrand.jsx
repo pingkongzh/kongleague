@@ -2,14 +2,17 @@ import { useLayoutEffect, useRef } from 'react';
 import { HeaderKong, poseKong } from './HeaderKong';
 import {
   STILL,
+  flipSeen,
+  markOpened,
+  markShown,
   newYearSeen,
-  nextTap,
+  nextShow,
+  rememberFlip,
   rememberNewYear,
   rememberSeen,
-  rememberShow,
+  showDue,
   showFor,
   showsBegun,
-  shownToday,
 } from './headerShow';
 
 // Erst laden, wenn eine Animation läuft: Der Start der App bleibt so schnell wie ohne
@@ -95,8 +98,9 @@ function draw(
 
 /**
  * Logo, Schriftzug und Monat im Header. Neben dem laufenden Monat pulsiert ein heller Ball (Orange heisst dagegen
- * „neue Resultate“). Beim ersten Öffnen am Tag läuft eine kurze Animation, Antippen zeigt jedes Mal eine andere, siehe headerShow.js. Vor dem 1. Januar 2027 läuft keine. Sie liegt über dem Header, ohne etwas zu verschieben oder zu
- * blockieren. Bei reduzierter Bewegung bleibt alles ruhig.
+ * „neue Resultate“). Bei jedem Öffnen läuft eine andere kurze Animation, beim Antippen auch, siehe headerShow.js.
+ * Vor dem 1. Januar 2027 läuft keine. Sie liegt über dem Header, ohne etwas zu verschieben oder zu blockieren. Bei
+ * reduzierter Bewegung bleibt alles ruhig.
  *
  * `label`: Text der Monatszeile, `month`: laufender Monat ('2027-01-01') oder null vor dem Start,
  * `preview`: Name einer Animation, die bei jedem Laden läuft (nur in der Testversion),
@@ -142,10 +146,11 @@ export function HeaderBrand({ label, month, preview, onCountdown }) {
       // Weggescrollt oder im Hintergrund: später, wenn man es sieht
       const unseen = () => document.hidden || el.root.getBoundingClientRect().bottom <= 0;
       if (busy || calm || unseen()) return;
-      let name = showFor(now, month, newYearSeen(now));
-      if (tapped) name = (preview || showsBegun(now)) && nextTap();
+      if (!tapped && !showDue()) return;
+      let name = showFor(now, month, { newYearSeen: newYearSeen(now), flipSeen: flipSeen(now) });
+      if (tapped) name = (preview || showsBegun(now)) && nextShow();
       else if (preview && !previewed) name = preview;
-      else if (name !== 'countdown' && shownToday(now)) name = null;
+      else if (name === 'mix') name = nextShow();
       if (!name) return;
 
       busy = true;
@@ -214,7 +219,8 @@ export function HeaderBrand({ label, month, preview, onCountdown }) {
           rememberSeen(name);
           if (!tapped) {
             previewed = true;
-            rememberShow(now);
+            markShown();
+            if (name === 'tafel' && !preview) rememberFlip(now);
             if (name === 'countdown' && !preview) rememberNewYear(now);
           }
         }
@@ -232,9 +238,13 @@ export function HeaderBrand({ label, month, preview, onCountdown }) {
     };
 
     tap.current = () => start(true);
-    const open = () => start(false);
-    open();
-    // Die App bleibt oft tagelang offen: Am nächsten Tag zählt das Zurückkommen als Öffnen
+    const open = () => {
+      if (document.hidden) return;
+      markOpened();
+      start(false);
+    };
+    start(false);
+    // Die App bleibt oft tagelang im Hintergrund offen: Auch das Zurückkommen zählt als Öffnen
     document.addEventListener('visibilitychange', open);
     return () => {
       gone = true;
