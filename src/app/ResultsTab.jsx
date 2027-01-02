@@ -278,7 +278,7 @@ const BoxTitle = ({ children }) => <h2 className="pt-4 pb-3 text-sm font-black t
 function matchLabels(results, playersById, season) {
   const nameOf = (id) => playersById[id]?.nickname || 'Ehemaliges Mitglied';
   const kinds = new Map(allHighlights(results, playersById, season).map((h) => [h.match.id, h]));
-  const facts = funFacts(season, monthName(season.month), nameOf);
+  const facts = funFacts(season, nameOf);
   return ({ id }) => {
     const { kind, groupWinner } = kinds.get(id) ?? {};
     // Den Gruppensieg kann auch jemand holen, der hier nicht gespielt hat

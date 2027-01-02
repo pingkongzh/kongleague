@@ -152,6 +152,7 @@ describe('Höhepunkte', () => {
       match('krimi', '14', ['b', 'a'], 3, 2),
       match('normal', '13', ['b', 'a'], 3, 1),
       ...open,
+      match('offen', null, ['x', 'y'], null, null), // damit noch nicht Halbzeit ist
     ]);
     const text = html.replace(/<[^>]*>/g, '');
     expect(text).toMatch(

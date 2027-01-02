@@ -4,8 +4,6 @@ export function realWinner(m) {
   return m.score1 > m.score2 ? m.player1Id : m.player2Id;
 }
 
-const ROUND = 25; // jedes 25. Spiel des Monats
-
 const playersOf = (m) => [m.player1Id, m.player2Id];
 
 /** Die Partie, mit der diese Partien alle gespielt waren; null, solange etwas offen ist oder ein Forfait dabei ist. */
@@ -24,10 +22,9 @@ function earliest(done) {
  * Fun Facts des Monats, nur aus seinen eigenen Partien gerechnet: Map von der Partie zum Text, höchstens einer pro Partie,
  * der seltenste zuerst. Nie zulasten von jemandem; Forfaits und uneinige Resultate zählen nicht.
  * @param season  mit leagues und matches
- * @param month   Name des Monats, „Januar“
  * @param nameOf  Name zu einer Profil-Id
  */
-export function funFacts({ leagues, matches }, month, nameOf) {
+export function funFacts({ leagues, matches }, nameOf) {
   const played = matches.filter(realWinner).sort((a, b) => new Date(a.enteredAt) - new Date(b.enteredAt));
   const facts = new Map();
   const add = (match, text) => !facts.has(match.id) && facts.set(match.id, text);
@@ -45,9 +42,8 @@ export function funFacts({ leagues, matches }, month, nameOf) {
   if (fastest.length > 0)
     add(fastest[0].match, `${fastest.length > 1 ? 'Beide' : nameOf(fastest[0].id)} als Erstes fertig`);
 
-  played.forEach((m, i) => {
-    if (i === 0) add(m, 'Eröffnungsspiel'); // das allererste im Monat, nicht das erste einer Person
-    if ((i + 1) % ROUND === 0) add(m, `${i + 1}. Ligaspiel im ${month}`);
-  });
+  if (played.length > 0) add(played[0], 'Eröffnungsspiel'); // das allererste im Monat, nicht das erste einer Person
+  const half = played[Math.ceil(matches.length / 2) - 1];
+  if (half) add(half, 'Halbzeit in der KONGLeague');
   return facts;
 }

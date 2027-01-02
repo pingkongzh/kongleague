@@ -75,7 +75,7 @@ names.forEach((l, t) => {
   });
   leagues.push({ id: 'l' + t, name: `Liga ${t + 1}`, tier: t + 1, playerIds: ids });
   let c = 0;
-  const cnt = [4, 3, 2, 6, 3, 4, 1, 3, 0, 5, 1][t];
+  const cnt = [4, 3, 2, 6, 3, 4, 4, 3, 3, 5, 1][t];
   for (const [a, b] of [
     [0, 1],
     [2, 3],

@@ -16,20 +16,25 @@ const game = (player1Id, player2Id, score1 = 3, score2 = 1, more = {}) => ({
 const open = (a, b) => game(a, b, null, null, { status: 'open' });
 const league = { id: 'l1', tier: 1, playerIds: ['Ada', 'Ben', 'Cleo', 'Dan', 'Eva'] };
 const facts = (matches) => {
-  const map = funFacts({ leagues: [league], matches }, 'Januar', (id) => id);
+  const map = funFacts({ leagues: [league], matches }, (id) => id);
   return matches.map((m) => map.get(m.id) ?? null);
 };
 
 describe('Fun Facts', () => {
   it('ohne Spiele keine', () => expect(facts([open('Ada', 'Ben')])).toEqual([null]));
 
-  it('erstes und jedes 25. Spiel, ohne Forfaits', () => {
-    const many = Array.from({ length: 26 }, (_, i) => game(`x${i}`, `y${i}`));
-    const list = facts([game('Ada', 'Ben', 3, 0, { forfeitBy: 'Ben' }), ...many]);
-    expect(list[0]).toBeNull();
-    expect(list[1]).toBe('Eröffnungsspiel');
-    expect(list[25]).toBe('25. Ligaspiel im Januar');
-    expect(list.filter(Boolean)).toHaveLength(2);
+  it('Eröffnung und Halbzeit, ohne Forfaits', () => {
+    const played = Array.from({ length: 4 }, (_, i) =>
+      game(`x${i}`, `y${i}`, 3, 1, i === 0 ? { forfeitBy: 'y0' } : {}),
+    );
+    const rest = (n) => Array.from({ length: n }, (_, i) => open('Ada', `z${i}`));
+    expect(facts([...played, ...rest(2)]).slice(0, 4)).toEqual([
+      null,
+      'Eröffnungsspiel',
+      null,
+      'Halbzeit in der KONGLeague',
+    ]);
+    expect(facts([...played, ...rest(3)])).not.toContain('Halbzeit in der KONGLeague');
   });
 
   it('wer und welche Liga zuerst alles gespielt hat, nicht mit einem Forfait', () => {
