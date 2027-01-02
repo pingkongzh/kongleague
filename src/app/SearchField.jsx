@@ -92,7 +92,7 @@ export function SearchRow({ value, onChange, onClose }) {
   );
 }
 
-/** Alles unter Suchfeld und Menü. Nur dieser Bereich scrollt; 1 px höher als der Platz, damit ihn ein Wischen immer trifft. */
+/** Alles unter dem Suchfeld. Nur dieser Bereich scrollt; 1 px höher als der Platz, damit ihn ein Wischen immer trifft. */
 export function SearchScroller({ box, children }) {
   return (
     <div ref={box} className="-mx-4 min-h-0 flex-1 overflow-y-auto overscroll-none px-4">
