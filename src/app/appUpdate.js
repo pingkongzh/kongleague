@@ -7,6 +7,7 @@
 // Namen, dort passiert nichts.
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { keepShown } from './headerShow';
 
 const CHECK_EVERY_MS = 5 * 60 * 1000;
 // Von selbst neu laden nur direkt nach dem Zurückkehren, sonst stört es beim Lesen
@@ -74,6 +75,11 @@ function rememberTried(version) {
   }
 }
 
+export function reloadForUpdate() {
+  keepShown();
+  window.location.reload();
+}
+
 export function useAppUpdate() {
   const [version, setVersion] = useState(null);
   const [dismissed, setDismissed] = useState(false);
@@ -94,7 +100,7 @@ export function useAppUpdate() {
         triedVersion: readTried(),
       });
       if (auto && document.visibilityState === 'visible' && rememberTried(next)) {
-        window.location.reload();
+        reloadForUpdate();
         return;
       }
       setVersion(next);

@@ -1,6 +1,6 @@
-// Wann welche Animation im Header läuft: jeden Tag eine andere, und wenn alle dran waren, von vorne. Sie läuft einmal von
-// selbst, Antippen von Kong zeigt jedes Mal eine andere. Beim ersten Öffnen im neuen Jahr läuft der Countdown, ab Februar
-// klappt am 1. der alte Monat auf den neuen um.
+// Wann welche Animation im Header läuft: bei jedem Öffnen der App eine andere, und auch beim Antippen von Kong. Gemischt,
+// und erst wieder von vorne, wenn alle dran waren. Beim ersten Öffnen im neuen Jahr läuft der Countdown, ab Februar
+// klappt am 1. beim ersten Öffnen der alte Monat auf den neuen um.
 // Vor dem 1. Januar 2027 läuft keine.
 // Die Animationen selbst liegen in headerShows/ und werden erst geladen, wenn eine läuft.
 
@@ -25,8 +25,8 @@ export const STILL = {
   sideWidth: 1,
 };
 
-/** Reihenfolge der Tage ab dem 2. Januar 2027. */
-export const DAILY = [
+/** Alle, aus denen gemischt wird. */
+export const MIX = [
   'booty',
   'o',
   'aufschlag',
@@ -78,29 +78,63 @@ export const DAILY = [
   'yoga',
   'seifenblase',
 ];
-const FIRST_DAY = Date.UTC(2027, 0, 2);
 /** Letzter Tag im Januar, an dem der Countdown noch läuft, danach ist der Gag vorbei. */
 const COUNTDOWN_UNTIL = 15;
 
 /**
- * Animation für heute, oder null. `month`: laufender Monat ('2027-01-01') oder null vor dem Start.
+ * Animation beim Öffnen: 'countdown', 'tafel', 'mix' für die nächste aus der Mischung, oder null. `month`: laufender Monat ('2027-01-01') oder null vor dem Start.
  * Am 1. zeigt der Header den neuen Monat erst nach dem Monatswechsel, so lange wartet die Animation.
  * Den Countdown sehen alle einmal, wenn sie die App bis Mitte Januar zum ersten Mal öffnen, auch wenn die Liga noch nicht
- * gestartet ist. `newYearSeen`: Dieses Gerät hat ihn dieses Jahr schon gezeigt.
+ * gestartet ist. `newYearSeen`: Dieses Gerät hat ihn dieses Jahr schon gezeigt,
+ * `flipSeen`: und heute schon den Monatswechsel.
  */
-export function showFor(now, month, newYearSeen = false) {
+export function showFor(now, month, { newYearSeen = false, flipSeen = false } = {}) {
   if (!showsBegun(now)) return null;
   const [y, m, d] = [now.getFullYear(), now.getMonth(), now.getDate()];
   const isCurrent = month === `${y}-${String(m + 1).padStart(2, '0')}-01`;
   if (m === 0 && d <= COUNTDOWN_UNTIL && !newYearSeen && (isCurrent || !month)) return 'countdown';
   if (!month) return null;
-  if (d === 1) return isCurrent && m > 0 ? 'tafel' : null;
-  const day = Math.round((Date.UTC(y, m, d) - FIRST_DAY) / 864e5);
-  return DAILY[((day % DAILY.length) + DAILY.length) % DAILY.length];
+  if (d === 1 && !isCurrent) return null;
+  return d === 1 && m > 0 && !flipSeen ? 'tafel' : 'mix';
 }
 
-const STORE_KEY = 'kongleague_header_gezeigt';
-const DAY_STARTS_AT = 5; // Uhr: Wer nachts noch schaut, sieht am Morgen trotzdem die neue Animation
+// --- Öffnen -------------------------------------------------------------------------------------------------------
+
+const RELOAD_KEY = 'kongleague_header_neu_geladen';
+
+/** Lädt sich die App für ein Update neu, zählt das nicht als weiteres Öffnen. */
+function reloadedAfterShow() {
+  try {
+    const flag = window.sessionStorage.getItem(RELOAD_KEY);
+    window.sessionStorage.removeItem(RELOAD_KEY);
+    return flag !== null;
+  } catch {
+    return false;
+  }
+}
+
+let due = null; // steht für dieses Öffnen noch eine Animation an?
+
+export const showDue = () => (due ??= !reloadedAfterShow());
+
+/** Die App wurde geöffnet, auch wenn sie nur im Hintergrund war. */
+export const markOpened = () => (due = true);
+
+/** Die Animation für dieses Öffnen ist (fast) fertig gelaufen. */
+export const markShown = () => (due = false);
+
+/** Vor dem Neuladen für ein Update: War die Animation schon zu sehen, läuft danach keine zweite. */
+export function keepShown() {
+  if (showDue()) return;
+  try {
+    window.sessionStorage.setItem(RELOAD_KEY, '1');
+  } catch {
+    // Dann läuft eben nochmals eine
+  }
+}
+
+const STORE_KEY = 'kongleague_header_monat';
+const DAY_STARTS_AT = 5; // Uhr: Wer nachts noch schaut, sieht den Monatswechsel am Morgen trotzdem
 let shown = null; // falls sich nichts speichern lässt
 
 const dayOf = (now) => {
@@ -108,8 +142,8 @@ const dayOf = (now) => {
   return `${day.getFullYear()}-${day.getMonth() + 1}-${day.getDate()}`;
 };
 
-/** Lief auf diesem Gerät heute schon eine? Der Tag beginnt um 5 Uhr. */
-export function shownToday(now = new Date()) {
+/** Lief der Monatswechsel auf diesem Gerät heute schon? Der Tag beginnt um 5 Uhr. */
+export function flipSeen(now = new Date()) {
   let entry = shown;
   try {
     entry = window.localStorage.getItem(STORE_KEY) ?? shown;
@@ -119,7 +153,7 @@ export function shownToday(now = new Date()) {
   return entry === dayOf(now);
 }
 
-export function rememberShow(now = new Date()) {
+export function rememberFlip(now = new Date()) {
   shown = dayOf(now);
   try {
     window.localStorage.setItem(STORE_KEY, shown);
@@ -153,22 +187,22 @@ export function rememberNewYear(now = new Date()) {
   }
 }
 
-// --- Kong antippen ------------------------------------------------------------------------------------------------
+// --- Mischung ------------------------------------------------------------------------------------------------------
 
 /**
- * Nächste Animation beim Antippen: jedes Mal eine andere, gemischt, und erst wieder von vorne, wenn alle dran waren.
+ * Nächste Animation beim Öffnen und Antippen: jedes Mal eine andere, gemischt, und erst wieder von vorne, wenn alle dran waren.
  * `seen`: schon gezeigte Namen in ihrer Reihenfolge.
  */
 export function pickShow(seen, random = Math.random) {
-  const known = seen.filter((name) => DAILY.includes(name));
-  const round = known.length >= DAILY.length ? [] : known;
-  const open = DAILY.filter((name) => !round.includes(name) && name !== known.at(-1));
+  const known = seen.filter((name) => MIX.includes(name));
+  const round = known.length >= MIX.length ? [] : known;
+  const open = MIX.filter((name) => !round.includes(name) && name !== known.at(-1));
   return open[Math.floor(random() * open.length)];
 }
 
 /** Merkt sich eine gezeigte Animation. Waren alle dran, beginnt eine neue Runde. */
 export function addSeen(seen, name) {
-  const round = seen.length >= DAILY.length ? [] : seen;
+  const round = seen.length >= MIX.length ? [] : seen;
   return [...round.filter((other) => other !== name), name];
 }
 
@@ -184,10 +218,10 @@ function readSeen() {
   }
 }
 
-export const nextTap = () => pickShow(readSeen());
+export const nextShow = () => pickShow(readSeen());
 
 export function rememberSeen(name) {
-  if (!DAILY.includes(name)) return;
+  if (!MIX.includes(name)) return;
   seenHere = addSeen(readSeen(), name);
   try {
     window.localStorage.setItem(SEEN_KEY, JSON.stringify(seenHere));
