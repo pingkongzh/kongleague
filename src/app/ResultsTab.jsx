@@ -10,6 +10,7 @@ import { LevelFilter } from './LevelFilter';
 
 const FIRST = 8;
 const MORE = 10;
+const FILTERS_FROM = 10; // so viele Resultate braucht es im Monat, bis sich das Eingrenzen lohnt
 const SURPRISE = 4; // Abstand der Klassierung (sttRank), ab dem ein Sieg als Überraschung gilt
 const STORE_KEY = 'kongleague_results_seen_v1';
 
@@ -341,13 +342,15 @@ export function FoundResults({ season, found, ...props }) {
 
 /**
  * Filter wie in der Suche, dazu meine Liga. „Alle“ ist gewählt: So sieht man beim Öffnen alles Neue.
- * Ohne Resultate sind sie ausgegraut. Eine Partie passt, sobald eine der beiden Personen passt.
+ * Am Monatsanfang fehlen sie, bis es genug Resultate gibt; danach sind jene ohne Resultate ausgegraut. Eine Partie passt, sobald eine der beiden Personen passt.
  */
 function useLevelFilter(results, season, me, playersById) {
-  const [level, setLevel] = useState('all');
+  const [chosen, setLevel] = useState('all');
+  const enough = results.length >= FILTERS_FROM;
+  const level = enough ? chosen : 'all';
   const people = results.flatMap((m) => [playersById[m.player1Id], playersById[m.player2Id]]).filter(Boolean);
   const league = myLeague(season, me);
-  const filters = levelFilters(people, me, league);
+  const filters = enough ? levelFilters(people, me, league) : [];
   const fits = (id) => level === 'all' || Boolean(playersById[id] && fitsLevel(playersById[id], level, me, league));
   return { filters, level, setLevel, fits, keep: (m) => fits(m.player1Id) || fits(m.player2Id) };
 }
@@ -384,7 +387,7 @@ export function ResultsTab({ season, earlier, me, playersById, onSelectMember, o
       <RowsBox>
         <ProgressBar season={season} />
       </RowsBox>
-      <LevelFilter filters={filters} level={level} onChange={setLevel} />
+      {filters.length > 0 && <LevelFilter filters={filters} level={level} onChange={setLevel} />}
       <ResultList
         key={level}
         results={results.filter(keep)}

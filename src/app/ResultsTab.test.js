@@ -164,7 +164,13 @@ describe('Höhepunkte', () => {
 });
 
 describe('Filter nach Niveau', () => {
-  const games = [match('x', '14', ['a', 'b']), match('y', '13', ['c', 'a'], 3, 2), match('z', '12', ['c', 'x'], 3, 2)];
+  const few = [match('x', '14', ['a', 'b']), match('y', '13', ['c', 'a'], 3, 2), match('z', '12', ['c', 'x'], 3, 2)];
+  const more = Array.from({ length: 7 }, (_, i) => match(`m${i}`, '11', ['a', 'b']));
+  const games = [...few, ...more];
+  it('erst ab zehn Resultaten', () => {
+    expect(render([...games.slice(1), ...open])).not.toContain('aria-label="Filter"');
+    expect(render([...games, ...open])).toContain('aria-label="Filter"');
+  });
   it('„Alle“ zuerst und gewählt, ohne Resultate ausgegraut', () => {
     const html = render([...games, ...open]);
     const filter = html.match(/aria-label="Filter".*?<\/div>/)[0];
