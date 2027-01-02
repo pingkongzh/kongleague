@@ -6,7 +6,6 @@ import { WhatsAppIcon } from '../components/WhatsApp';
 import { buildWhatsAppLink, getContextWhatsAppMessage } from '../lib/whatsapp';
 import { LevelFilter } from './LevelFilter';
 import { nameLink } from './nameLink';
-import { SearchField } from './SearchField';
 import { shortLevel } from './shortLevel';
 
 /**
@@ -175,13 +174,12 @@ export function cardWhatsApp(season, me, player) {
   );
 }
 
-/** Suchfeld und darunter die Gesichter, bis die Person feststeht, dann die Vorschau auf ihre Player Card. Ohne autoFocus: Die Tastatur würde sie verdecken. */
+/** Unter dem Suchfeld (SearchRow): die Gesichter, bis die Person feststeht, dann die Vorschau auf ihre Player Card. */
 export function PeopleSearch({ search, me, nextMonth, newMemberIds = new Set(), onSelectMember }) {
-  const { query, typed, hits, found, type, pick, leagueOf, outsideIds, season } = search;
+  const { typed, hits, found, pick, leagueOf, outsideIds, season } = search;
   const tagOf = (p) => outsideTag(p, outsideIds, newMemberIds);
   return (
     <>
-      <SearchField value={query} onChange={type} label="Name suchen" placeholder="Name suchen" />
       {!found && hits.length > 0 && (
         <PeoplePicker people={hits} me={me} league={leagueOf(me)} onPick={pick} withLevels={!typed} tagOf={tagOf} />
       )}

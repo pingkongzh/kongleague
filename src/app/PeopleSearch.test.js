@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { getContextWhatsAppMessage } from '../lib/whatsapp';
 import { PeoplePicker, PeopleSearch, cardWhatsApp } from './PeopleSearch.jsx';
+import { SearchRow } from './SearchField.jsx';
 
 const people = [
   { id: 'a', nickname: 'Anouk', sttClass: 'D2' },
@@ -30,6 +31,17 @@ const search = (state) =>
       },
     }),
   );
+
+describe('Suchfeld', () => {
+  const row = (value) =>
+    renderToStaticMarkup(createElement(SearchRow, { value, onChange: () => {}, onClose: () => {} }));
+  it('sucht nach dem Nickname, das × zum Löschen kommt erst beim Tippen', () => {
+    expect(row('')).toContain('placeholder="Nickname suchen"');
+    expect(row('')).toContain('Suche schliessen');
+    expect(row('')).not.toContain('Eingabe löschen');
+    expect(row('mi')).toContain('Eingabe löschen');
+  });
+});
 
 describe('Leute suchen', () => {
   it('zuerst mein Niveau', () => {
