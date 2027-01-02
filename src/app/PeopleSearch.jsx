@@ -63,7 +63,8 @@ function Tag({ children }) {
 
 /** Gesichter mit Name und Klassierung zum Antippen, wer mir am nächsten ist zuerst. withLevels: nach Niveau eingrenzen, league: siehe myLeague, tagOf: siehe outsideTag. */
 export function PeoplePicker({ people, me, league = null, onPick, withLevels = false, tagOf = () => null }) {
-  const [level, setLevel] = useState('all');
+  const [chosen, setLevel] = useState('all');
+  const level = withLevels ? chosen : 'all'; // ein getippter Name gilt für alle Niveaus
   // Mich selbst suche ich nicht, ausser ich tippe meinen Namen
   const others = withLevels ? people.filter((p) => p.id !== me.id) : people;
   // Die eigene Liga steht schon offen im Tab, darum hier kein Filter dafür
