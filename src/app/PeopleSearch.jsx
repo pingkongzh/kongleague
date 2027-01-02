@@ -63,7 +63,8 @@ export function PeoplePicker({ people, me, league = null, onPick, withLevels = f
   const [chosen, setChosen] = useState(null);
   // Mich selbst suche ich nicht, ausser ich tippe meinen Namen
   const others = withLevels ? people.filter((p) => p.id !== me.id) : people;
-  const filters = withLevels ? levelFilters(others, me, league) : [];
+  // Die eigene Liga steht schon offen im Tab, darum hier kein Filter dafür
+  const filters = withLevels ? levelFilters(others, me, league).filter((f) => f.id !== 'league') : [];
   const level = chosen ?? filters.find((f) => !f.empty)?.id ?? 'all';
   const shown = sortByCloseness(
     others.filter((p) => fitsLevel(p, level, me, league)),

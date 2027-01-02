@@ -50,6 +50,12 @@ describe('Leute suchen', () => {
     expect(html).toContain('Alle 3 Leute zeigen');
   });
 
+  it('kein Filter für die eigene Liga, ihre Leute stehen bei „Mein Niveau“', () => {
+    const html = search({ leagueOf: () => ({ name: 'Liga 5', playerIds: ['me', 'a'] }) });
+    expect(html).not.toContain('Liga 5');
+    expect(names(html)).toEqual(['Milo', 'Anouk']);
+  });
+
   it('beim Tippen nur die Treffer, mit der gefundenen Person keine Gesichter mehr', () => {
     expect(names(search({ query: 'u', typed: true, hits: [people[0], people[2]] }))).toEqual(['Anouk', 'Juna']);
     expect(names(search({ query: 'Milo', typed: true, hits: [people[1]], found: people[1] }))).toEqual(['Milo']);
