@@ -34,14 +34,14 @@ export function SearchField({ value, onChange, label, placeholder }) {
 const ROUND =
   'flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#24272D] bg-[#181A1E] hover:bg-[#1D2025]';
 
-/** Lupe fest im Menü, in jedem Tab und auch beim Scrollen da. Öffnet die Suche. */
+/** Lupe fest im Menü, in jedem Tab und auch beim Scrollen da. Steht mit -mr-1.5 genau unter dem Profilbild im Kopf. */
 export function SearchButton({ onClick }) {
   return (
     <button
       type="button"
       aria-label="Wer spielt wo"
       onClick={onClick}
-      className="flex h-11 w-11 shrink-0 items-center justify-center text-[#DE754B] hover:text-[#F4ECC2]"
+      className="-mr-1.5 flex h-11 w-11 shrink-0 items-center justify-center text-[#DE754B] hover:text-[#F4ECC2]"
     >
       <Search aria-hidden="true" className="h-5 w-5" strokeWidth={2.5} />
     </button>
