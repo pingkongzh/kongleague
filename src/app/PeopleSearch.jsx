@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { matchesName } from '../backend/memberSearch';
 import { fitsLevel, levelFilters, myLeague, outsideTag, sortByCloseness } from '../backend/peopleOrder';
 import { PlayerAvatar } from '../components/PlayerAvatar';
+import { FoundCard } from './FoundCard';
 import { LevelFilter } from './LevelFilter';
 import { SearchField } from './SearchField';
 import { shortLevel } from './shortLevel';
@@ -101,52 +102,30 @@ export function PeoplePicker({ people, me, league = null, onPick, withLevels = f
   );
 }
 
-/** Gefundene Person ohne Liga in diesem Monat: führt zur Player Card. */
-function OutsideCard({ player, nextMonth, onSelectMember }) {
-  return (
-    <button
-      type="button"
-      onClick={() => onSelectMember(player.id)}
-      className="flex w-full items-center gap-3 rounded-3xl border border-[#24272D] bg-[#181A1E] p-3.5 text-left transition hover:bg-[#1D2025]"
-    >
-      <PlayerAvatar player={player} sizeClass="h-12 w-12 text-base" />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate font-bold text-[#F3F4F6]">
-          {player.nickname}{' '}
-          {player.sttClass && (
-            <span className="text-xs font-semibold text-[#9CA3AF]">{shortLevel(player.sttClass)}</span>
-          )}
-        </span>
-        <span className="text-sm font-semibold text-[#DE754B]">
-          {/* „Gesperrt“ sehen nur die Person selbst und Admins, darum derselbe Hinweis wie bei Pausierten */}
-          {player.status === 'active' ? `Resultate erst ab ${nextMonth}` : 'Diesen Monat in keiner Liga'}
-        </span>
-      </span>
-      <span aria-hidden="true" className="text-sm font-bold text-[#DE754B]">
-        →
-      </span>
-    </button>
-  );
-}
+/** Hinweis für Leute ohne Liga. „Gesperrt“ sehen nur die Person selbst und Admins, darum derselbe wie bei Pausierten. */
+const outsideNote = (player, nextMonth) =>
+  player.status === 'active' ? `Resultate erst ab ${nextMonth}` : 'Diesen Monat in keiner Liga';
 
-/** Suchfeld und darunter die Gesichter, bis die Person feststeht. Ohne autoFocus: Die Tastatur würde sie verdecken. */
-export function PeopleSearch({ search, me, nextMonth, newMemberIds = new Set(), onSelectMember }) {
+/** Suchfeld und darunter die Gesichter, bis die Person feststeht, dann ihre Player Card (card: siehe useCardData). Ohne autoFocus: Die Tastatur würde sie verdecken. */
+export function PeopleSearch({ search, me, nextMonth, newMemberIds = new Set(), card, onSelectMember }) {
   const { query, typed, hits, found, type, pick, leagueOf, outsideIds } = search;
+  const tagOf = (p) => outsideTag(p, outsideIds, newMemberIds);
   return (
     <>
       <SearchField value={query} onChange={type} label="Name suchen" placeholder="Name suchen" />
       {!found && hits.length > 0 && (
-        <PeoplePicker
-          people={hits}
-          me={me}
-          league={leagueOf(me)}
-          onPick={pick}
-          withLevels={!typed}
-          tagOf={(p) => outsideTag(p, outsideIds, newMemberIds)}
-        />
+        <PeoplePicker people={hits} me={me} league={leagueOf(me)} onPick={pick} withLevels={!typed} tagOf={tagOf} />
       )}
-      {found && outsideIds.has(found.id) && (
-        <OutsideCard player={found} nextMonth={nextMonth} onSelectMember={onSelectMember} />
+      {found && (
+        <FoundCard
+          key={found.id}
+          player={found}
+          me={me}
+          tag={tagOf(found)}
+          note={outsideIds.has(found.id) ? outsideNote(found, nextMonth) : null}
+          onSelectMember={onSelectMember}
+          {...card}
+        />
       )}
       {typed && hits.length === 0 && (
         <p className="rounded-3xl border border-[#24272D] bg-[#181A1E] p-4 text-sm text-[#C9CDD3]">

@@ -3,12 +3,9 @@ import { groupWins } from '../backend/leagueWinner';
 import { fitsLevel, levelFilters, myLeague } from '../backend/peopleOrder';
 import { sttRank } from '../rules/placement';
 import { Level, ProgressBar, ResultRow, RowsBox, monthProgress, recentResults, timeAgo } from './RecentResults';
-import { useHoldUpdate } from './appUpdate';
 import { monthName } from './MonthTab';
 import { nameLink } from './nameLink';
-import { PeopleSearch, usePeopleSearch } from './PeopleSearch';
 import { LevelFilter } from './LevelFilter';
-import { SearchButton } from './SearchField';
 
 const FIRST = 8;
 const MORE = 10;
@@ -423,19 +420,7 @@ function useLevelFilter(results, season, me, playersById) {
 }
 
 /** Tab „Ligen“, Ansicht „Resultate“: Fortschritt, Höhepunkte und alle Resultate des Monats, das neuste zuerst. */
-export function ResultsTab({
-  season,
-  me,
-  playersById,
-  outside,
-  nextMonth,
-  newMemberIds,
-  onSelectMember,
-  onSeen,
-  onBack,
-}) {
-  const search = usePeopleSearch(season, playersById, outside);
-  useHoldUpdate(search.isOpen);
+export function ResultsTab({ season, me, playersById, onSelectMember, onSeen, onBack }) {
   const [allOpen, setAllOpen] = useState(false);
   const [seen] = useState(readSeen); // Stand beim Öffnen, damit „Neu“ stehen bleibt, solange man schaut
   const results = recentResults(season);
@@ -457,31 +442,22 @@ export function ResultsTab({
   const top = highlights(season, playersById, { top: topCount, max: MAX_HIGHLIGHTS - taken, keep });
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <button
-          type="button"
-          aria-label="Zurück zu den Ligen"
-          onClick={onBack}
-          className="flex items-center gap-2.5 px-0.5 py-1 text-lg font-bold text-[#F3F4F6]"
-        >
-          <span aria-hidden="true" className="text-[#DE754B]">
-            ←
-          </span>
-          Resultate
-        </button>
-        <SearchButton open={search.isOpen} onClick={search.toggle} />
-      </div>
-      {search.isOpen && <PeopleSearch {...{ search, me, nextMonth, newMemberIds, onSelectMember }} />}
-      {search.foundInLeague && (
-        <FoundResults found={search.foundInLeague} {...{ season, me, playersById, onSelectMember }} />
-      )}
-      {!search.isOpen && (
-        <RowsBox>
-          <ProgressBar season={season} />
-        </RowsBox>
-      )}
-      {!search.isOpen && <LevelFilter filters={filters} level={level} onChange={setLevel} />}
-      {!search.isOpen && (winner || top.length > 0) && (
+      <button
+        type="button"
+        aria-label="Zurück zu den Ligen"
+        onClick={onBack}
+        className="flex items-center gap-2.5 px-0.5 py-1 text-lg font-bold text-[#F3F4F6]"
+      >
+        <span aria-hidden="true" className="text-[#DE754B]">
+          ←
+        </span>
+        Resultate
+      </button>
+      <RowsBox>
+        <ProgressBar season={season} />
+      </RowsBox>
+      <LevelFilter filters={filters} level={level} onChange={setLevel} />
+      {(winner || top.length > 0) && (
         <RowsBox>
           <BoxTitle>Highlights</BoxTitle>
           {winner && <WinnerHighlight winner={winner} playersById={playersById} onSelectMember={onSelectMember} />}
@@ -500,12 +476,12 @@ export function ResultsTab({
           )}
         </RowsBox>
       )}
-      {!search.isOpen && results.length === 0 && (
+      {results.length === 0 && (
         <RowsBox>
           <p className="py-4 text-sm text-[#C9CDD3]">Noch keine Resultate. Das erste erscheint hier.</p>
         </RowsBox>
       )}
-      {!search.isOpen && results.length > 0 && (
+      {results.length > 0 && (
         <ResultList
           key={level}
           title={level === 'all' ? 'Alle Resultate' : 'Resultate'}

@@ -12,15 +12,8 @@ import { ZoomableAvatar } from './AvatarZoom';
 import { buildWhatsAppLink, getContextWhatsAppMessage } from '../lib/whatsapp';
 import { shortLevel } from './shortLevel';
 
-/**
- * Spielerkarte im Stil von „Mein Profil“: grosses Bild, Liga und Klassierung, eine ruhige Liste und die
- * letzten Liga-Spiele. Zeilen ohne Inhalt fehlen. Die Prognose für den
- * kommenden Monat erscheint ab dem 20. und vor dem ersten Monat.
- *
- * @param activeSeason   laufender Monat oder null
- * @param activeLeagues  Ligen des laufenden Monats, siehe useLeagueData
- */
-export function PlayerCard({ player, me, playersById, seasons, activeSeason, activeLeagues, onClose, onSelectPlayer }) {
+/** Alles, was auf der Player Card steht: lädt die Partien der Person und ihrer Liga. stats: null, bis sie da sind. */
+export function useCardData({ player, me, playersById, seasons, activeSeason, activeLeagues }) {
   const [matches, setMatches] = useState(null);
   const [leagueMatches, setLeagueMatches] = useState([]);
   const activeSeasonId = activeSeason?.id || null;
@@ -66,6 +59,20 @@ export function PlayerCard({ player, me, playersById, seasons, activeSeason, act
   const paused = player.status === 'paused' || player.status === 'blocked';
   // Vor dem Ligastart ist niemand in einer Liga, dann bleibt nur das Level stehen
   const place = league?.name || (paused ? 'Pausiert' : activeSeasonId ? 'Keine Liga' : null);
+  return { stats, thisMonth, outlook, ourMatch, ourMonth, isMe, league, myLeague, place };
+}
+
+/**
+ * Spielerkarte im Stil von „Mein Profil“: grosses Bild, Liga und Klassierung, eine ruhige Liste und die
+ * letzten Liga-Spiele. Zeilen ohne Inhalt fehlen. Die Prognose für den
+ * kommenden Monat erscheint ab dem 20. und vor dem ersten Monat.
+ *
+ * @param activeSeason   laufender Monat oder null
+ * @param activeLeagues  Ligen des laufenden Monats, siehe useLeagueData
+ */
+export function PlayerCard({ player, me, playersById, onClose, onSelectPlayer, ...data }) {
+  const card = useCardData({ player, me, playersById, ...data });
+  const { stats, isMe, league, place } = card;
 
   return (
     <div onClick={onClose} className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 p-3 sm:items-center">
@@ -93,45 +100,7 @@ export function PlayerCard({ player, me, playersById, seasons, activeSeason, act
             <p className="py-4 text-center text-xs text-[#8E95A2]">Lädt …</p>
           ) : (
             <div className="space-y-4">
-              {(ourMatch || stats.total > 0 || outlook) && (
-                <dl className="divide-y divide-[#24272D] rounded-xl border border-[#24272D] bg-[#0C0D10]">
-                  {ourMatch && <Row label={`Euer ${ourMonth}-Spiel`}>{ourMatchText(ourMatch, me.id)}</Row>}
-                  {!isMe && stats.duel.total > 0 && (
-                    <Row label="Eure Duelle">{duelText(stats.duel, player.nickname)}</Row>
-                  )}
-                  {thisMonth && (
-                    <Row
-                      label={`${ourMonth} bisher`}
-                      detail={`${thisMonth.wins} ${thisMonth.wins === 1 ? 'Sieg' : 'Siege'}`}
-                    >
-                      Platz {thisMonth.rank} von {thisMonth.size}
-                    </Row>
-                  )}
-                  {outlook && (
-                    <Row
-                      label={`${monthLabel(outlook.month).split(' ')[0]}-Prognose`}
-                      detail={!outlook.final && 'Stand heute'}
-                    >
-                      {outlook.change === 'up' && (
-                        <span role="img" aria-label="Aufstieg in" className="text-[#DE754B]">
-                          ↑{' '}
-                        </span>
-                      )}
-                      {outlook.change === 'down' && (
-                        <span role="img" aria-label="Abstieg in">
-                          ↓{' '}
-                        </span>
-                      )}
-                      Liga {outlook.tier}
-                    </Row>
-                  )}
-                  {stats.total > 0 && (
-                    <Row label="Siegquote" detail={`${stats.wins} von ${stats.total}`}>
-                      {stats.winRate}%
-                    </Row>
-                  )}
-                </dl>
-              )}
+              <CardRows card={card} me={me} player={player} />
               {stats.recent.length > 0 ? (
                 <RecentGames games={stats.recent} playersById={playersById} onSelectPlayer={onSelectPlayer} />
               ) : (
@@ -141,33 +110,75 @@ export function PlayerCard({ player, me, playersById, seasons, activeSeason, act
           )}
         </div>
 
-        {!isMe && (
-          <a
-            href={buildWhatsAppLink(
-              player.phone,
-              getContextWhatsAppMessage(ourMatch?.status === 'open' ? 'card_match' : 'card_casual', me, player, {
-                leagueName: myLeague?.name,
-                month: ourMonth,
-              }),
-            )}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex shrink-0 items-center justify-center gap-1.5 h-11 rounded-xl bg-[#DE754B] text-sm font-bold text-[#060708] transition hover:bg-[#E8875F]"
-          >
-            <WhatsAppIcon className="h-4 w-4" />
-            <span>WhatsApp</span>
-          </a>
-        )}
+        {!isMe && <WhatsAppLink card={card} me={me} player={player} />}
       </div>
     </div>
   );
 }
 
+/** Die ruhige Liste. withPlace: mit dem Platz in der Liga; in der Suche steht die Tabelle gleich darunter. */
+export function CardRows({ card, me, player, withPlace = true }) {
+  const { stats, thisMonth, outlook, ourMatch, ourMonth, isMe } = card;
+  if (!ourMatch && stats.total === 0 && !outlook) return null;
+  return (
+    <dl className="divide-y divide-[#24272D] rounded-xl border border-[#24272D] bg-[#0C0D10]">
+      {ourMatch && <Row label={`Euer ${ourMonth}-Spiel`}>{ourMatchText(ourMatch, me.id)}</Row>}
+      {!isMe && stats.duel.total > 0 && <Row label="Eure Duelle">{duelText(stats.duel, player.nickname)}</Row>}
+      {withPlace && thisMonth && (
+        <Row label={`${ourMonth} bisher`} detail={`${thisMonth.wins} ${thisMonth.wins === 1 ? 'Sieg' : 'Siege'}`}>
+          Platz {thisMonth.rank} von {thisMonth.size}
+        </Row>
+      )}
+      {outlook && (
+        <Row label={`${monthLabel(outlook.month).split(' ')[0]}-Prognose`} detail={!outlook.final && 'Stand heute'}>
+          {outlook.change === 'up' && (
+            <span role="img" aria-label="Aufstieg in" className="text-[#DE754B]">
+              ↑{' '}
+            </span>
+          )}
+          {outlook.change === 'down' && (
+            <span role="img" aria-label="Abstieg in">
+              ↓{' '}
+            </span>
+          )}
+          Liga {outlook.tier}
+        </Row>
+      )}
+      {stats.total > 0 && (
+        <Row label="Siegquote" detail={`${stats.wins} von ${stats.total}`}>
+          {stats.winRate}%
+        </Row>
+      )}
+    </dl>
+  );
+}
+
+/** WhatsApp mit passendem Text, je nachdem ob unser Spiel noch offen ist. */
+export function WhatsAppLink({ card: { ourMatch, ourMonth, myLeague }, me, player }) {
+  return (
+    <a
+      href={buildWhatsAppLink(
+        player.phone,
+        getContextWhatsAppMessage(ourMatch?.status === 'open' ? 'card_match' : 'card_casual', me, player, {
+          leagueName: myLeague?.name,
+          month: ourMonth,
+        }),
+      )}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="flex shrink-0 items-center justify-center gap-1.5 h-11 rounded-xl bg-[#DE754B] text-sm font-bold text-[#060708] transition hover:bg-[#E8875F]"
+    >
+      <WhatsAppIcon className="h-4 w-4" />
+      <span>WhatsApp</span>
+    </a>
+  );
+}
+
 /** Liga und Klassierung gut sichtbar unter dem Namen; `quiet` für „Pausiert“ und „Keine Liga“. */
-function Badge({ quiet = false, children }) {
+export function Badge({ quiet = false, small = false, children }) {
   return (
     <span
-      className={`flex h-9 min-w-16 items-center justify-center rounded-lg px-3.5 text-base font-black ${
+      className={`flex items-center justify-center rounded-lg font-black ${small ? 'h-7 min-w-11 px-2.5 text-sm' : 'h-9 min-w-16 px-3.5 text-base'} ${
         quiet ? 'bg-[#202329] text-[#9CA3AF]' : 'bg-[#2C1912] text-[#F4ECC2] ring-1 ring-[#DE754B]/60'
       }`}
     >

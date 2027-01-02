@@ -2,9 +2,41 @@
 import ReactDOM from 'react-dom/client';
 import './index.css';
 import { MainScreen } from './app/MainScreen';
+import { supabase } from './backend/client';
 import { backendConfig } from './backend/config';
 import { monthDeadlines } from './rules/deadlines';
 backendConfig.isDevProject = false;
+// Partien für die Player Card ohne Datenbank
+supabase.from = () => {
+  let rows = matches;
+  const query = {
+    select: () => query,
+    or: (text) => {
+      const id = text.split(',')[0].split('.').pop();
+      rows = rows.filter((m) => m.player1Id === id || m.player2Id === id);
+      return query;
+    },
+    eq: (column, id) => {
+      if (column === 'league_id') rows = rows.filter((m) => m.leagueId === id);
+      return query;
+    },
+    then: (done) =>
+      done({
+        data: rows.map((m) => ({
+          id: m.id,
+          season_id: 's1',
+          league_id: m.leagueId,
+          player1_id: m.player1Id,
+          player2_id: m.player2Id,
+          score1: m.score1,
+          score2: m.score2,
+          status: m.status,
+          entered_at: m.enteredAt,
+        })),
+      }),
+  };
+  return query;
+};
 const names =
   `Schupfi,Vera,Aufschlag-Ali,Nori|Rückhand-Rolf,Spin Doctor,Yuki,Lobbert|Topspin Toni,Rosa,Kantenball,Milo|Netzkante,Paddy,Block & Roll,Jasmin|Zoe,Konter-Kim,Dario,Schnibbel|Tamara,Flipperli,Lu,Gegenläufer|Sidespin Sue,Kellenheld,Nando,Mira|Pingu,Smash Sam,Ella,Doppelnetz|Beni,Flatterball,Ivo,Noppe|Juna,Tischkante,Reto R.,Pong-Paula,Wanda|Lio,Zelluloid,Anouk`
     .split('|')

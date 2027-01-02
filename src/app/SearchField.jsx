@@ -31,7 +31,7 @@ export function SearchField({ value, onChange, label, placeholder }) {
   );
 }
 
-/** Lupe mit „Wer spielt wo?“ öffnet die Suche, danach schliesst sie ein ×. */
+/** „Wer spielt wo?“ mit Lupe und Pfeil öffnet die Suche, danach schliesst sie ein ×. */
 export function SearchButton({ open, onClick }) {
   return (
     <button
@@ -47,8 +47,11 @@ export function SearchButton({ open, onClick }) {
         <X aria-hidden="true" className="h-4.5 w-4.5 text-[#DE754B]" strokeWidth={2.5} />
       ) : (
         <>
-          <Search aria-hidden="true" className="h-4 w-4 text-[#DE754B]" strokeWidth={2.5} />
           Wer spielt wo?
+          <Search aria-hidden="true" className="h-4 w-4 text-[#DE754B]" strokeWidth={2.5} />
+          <span aria-hidden="true" className="text-sm text-[#DE754B]">
+            →
+          </span>
         </>
       )}
     </button>
