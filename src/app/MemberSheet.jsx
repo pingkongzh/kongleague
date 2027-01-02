@@ -174,11 +174,11 @@ export function MemberSheet({ player, status, lastOnline, isMe, onClose, onChang
                 <span>
                   Temporärer PIN: <strong className="text-base tracking-widest">{tempPin}</strong>
                   <br />
-                  Beim Anmelden wählt {name} einen eigenen.
+                  Beim Einloggen wählt {name} einen eigenen.
                 </span>
                 <WhatsAppActionButton
                   phone={player.phone}
-                  message={`Hoi ${name}, dein temporärer PIN für die KONGLeague ist ${tempPin}. Beim Anmelden wählst du gleich einen neuen.`}
+                  message={`Hoi ${name}, dein temporärer PIN für die KONGLeague ist ${tempPin}. Beim Einloggen wählst du gleich einen neuen.`}
                   label="Senden"
                   tone="orange"
                 />

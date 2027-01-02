@@ -172,25 +172,25 @@ export function StartScreen({ onLogin, onRegister, onShowInfo }) {
               onClick={onLogin}
               className="h-13 w-full medium:h-11 rounded-2xl bg-[#DE754B] text-lg font-extrabold hover:bg-[#E8875F]"
             >
-              Anmelden
+              Einloggen
             </button>
             <button
               type="button"
               onClick={onRegister}
               className="h-13 w-full medium:h-11 rounded-2xl border-2 border-[#060708] text-lg font-extrabold hover:bg-[#060708]/5"
             >
-              Registrieren
+              Neu hier? Registrieren
             </button>
           </div>
         </div>
 
         <p className="mt-6 text-center medium:mt-4 text-[13px] text-[#D6D9DE] [text-shadow:0_1px_6px_rgba(6,7,8,0.9)]">
-          Nur für PINGKONG Members · Club-Code nötig
+          Nur für Mitglieder · Club-Code nötig
           <br />
           <button
             type="button"
             onClick={onShowInfo}
-            className="px-2 py-1.5 font-bold text-[#F4ECC2] underline underline-offset-2"
+            className="mt-2.5 h-9 rounded-full border border-[#F4ECC2]/70 bg-[#060708]/55 px-4 text-sm font-bold text-[#F4ECC2] [text-shadow:none] hover:bg-[#060708]/75 medium:mt-1.5"
           >
             So funktioniert die Liga
           </button>

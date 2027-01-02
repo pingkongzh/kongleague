@@ -18,7 +18,7 @@ const BLOCKS = [
       'Deine Teilnahme (angemeldet, pausiert, gesperrt), deine Ligen, Partien und Resultate',
       'Wann du dich registriert hast und zuletzt in der App warst',
       'Falls du Benachrichtigungen einschaltest: die Empfangsadresse deines Geräts, bis du sie ausschaltest oder dich abmeldest',
-      'Fehlversuche beim Anmelden, für die Sperre nach 5 falschen PINs',
+      'Fehlversuche beim Einloggen, für die Sperre nach 5 falschen PINs',
       'Falsche Club-Codes pro Internet-Anschluss, verschlüsselt und nur vorübergehend, für die Sperre nach 5 falschen Codes',
     ],
   },

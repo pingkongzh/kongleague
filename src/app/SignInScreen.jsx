@@ -63,7 +63,7 @@ function LoginForm({ notice }) {
       {notice && !message && <Notice>{notice}</Notice>}
       {message && <Notice tone="error">{message}</Notice>}
       <Button type="submit" className="w-full" disabled={busy || pin.length !== 6 || !phone}>
-        {busy ? 'Anmelden …' : 'Anmelden'}
+        {busy ? 'Einloggen …' : 'Einloggen'}
       </Button>
       <p className="text-center text-[11px] text-[#8E95A2]">PIN vergessen? Ein Club-Admin setzt dir einen neuen.</p>
     </form>
@@ -277,7 +277,7 @@ export function SignInScreen() {
       <Card className="space-y-4">
         <div className="grid grid-cols-2 gap-1 rounded-xl bg-[#14161A] p-1 ring-1 ring-[#24272D]">
           {[
-            { id: 'login', label: 'Anmelden' },
+            { id: 'login', label: 'Einloggen' },
             { id: 'register', label: 'Registrieren' },
           ].map((t) => (
             <button
