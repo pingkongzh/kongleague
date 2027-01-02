@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { ResultsRow, ResultsTab, highlightKind, highlights, newResults, newWinner } from './ResultsTab.jsx';
+import { ResultsRow, ResultsTab, allHighlights, highlightKind, newResults, newWinner } from './ResultsTab.jsx';
 
 const players = {
   a: { id: 'a', nickname: 'Mika', sttClass: 'D1' },
@@ -113,9 +113,9 @@ describe('Höhepunkte', () => {
       expect(kinds({ ...one, forfeitBy: 'b' }, two)).not.toContain('Ungeschlagen');
       expect(kinds({ ...one, status: 'disputed' }, two)).not.toContain('Ungeschlagen');
     });
-    it('in der Liste und in der Zeile: gewinnt alle Spiele', () => {
+    it('in der Liste beim letzten Spiel, in der Zeile als Satz', () => {
       const text = (html) => html.replace(/<[^>]*>/g, '');
-      expect(text(render([one, two]))).toContain('Ungeschlagen in Liga 3Mika D1 gewinnt alle 2 Spiele');
+      expect(text(render([one, two]))).toContain('JonaC9–MikaD1Ungeschlagen · Liga 3');
       const row = createElement(ResultsRow, { results: [two, one], season: season([one, two]), playersById: players });
       expect(text(renderToStaticMarkup(row))).toContain(
         'Neue Resultate 2 → Highlight Mika D1 gewinnt alle 2 Spiele in Liga 3',
@@ -132,7 +132,7 @@ describe('Höhepunkte', () => {
     ];
     const text = (html) => html.replace(/<[^>]*>/g, '');
     it('in der Liste und in der Zeile, sobald er feststeht', () => {
-      expect(text(render(games, players, trio))).toContain('Gruppensieg in Liga 3Jona C9 gewinnt die Gruppe');
+      expect(text(render(games, players, trio))).toContain('NoaD2–MikaD1Gruppensieg Jona · Liga 3');
       expect(text(render(games.slice(0, 2), players, trio))).not.toContain('Gruppensieg');
       const row = createElement(ResultsRow, {
         results: [...games].reverse(),
@@ -143,51 +143,22 @@ describe('Höhepunkte', () => {
     });
     it('wer ungeschlagen ist, erscheint nicht zweimal', () => {
       const s = season([match('eins', '12', ['a', 'b'], 3, 1), match('zwei', '14', ['a', 'c'])], trio);
-      expect(highlights(s, players, { now }).map((h) => h.kind)).toEqual(['Ungeschlagen']);
+      expect(allHighlights(s.matches, players, s).map((h) => h.kind)).toEqual(['Ungeschlagen']);
     });
   });
-  it('verschiedene Arten zuerst, das wichtigste zuoberst', () => {
-    const s = season([
-      match('krimi', '14', ['c', 'b'], 3, 2),
-      match('überraschung', '13', ['a', 'c']),
-      match('perfekt', '12', ['d', 'e'], 3, 1),
-      match('perfekt zuerst', '11', ['d', 'f']),
-    ]);
-    expect(highlights(s, players, { now }).map((h) => h.kind)).toEqual(['Ungeschlagen', 'Überraschung', 'Krimi']);
-  });
-  it('danach die neusten, höchstens zehn; drei stehen offen da', () => {
-    const many = Array.from({ length: 12 }, (_, i) => ({
-      ...match(`k${i}`, '14', ['a', 'b'], 3, 2),
-      enteredAt: `2027-01-14T${10 + i}:00:00Z`,
-    }));
-    const big = ['a', 'b', 'c', ...'defghijklmnopqrstuvwxyz']; // so gross, dass kein Gruppensieg feststeht
-    const s = season([...many, match('überraschung', '12', ['a', 'c']), ...open], big);
-    const ids = highlights(s, players, { now }).map((h) => h.match.id);
-    expect(ids).toHaveLength(10);
-    expect(ids.slice(0, 4)).toEqual(['überraschung', 'k11', 'k10', 'k9']);
-    const html = render(s.matches, players, big);
-    expect(html).toMatch(/>Highlights<.*>Alle Resultate</);
-    expect(html).toContain('7 weitere anzeigen');
-    expect(html.match(/(Krimi|Überraschung) in Liga 3/g)).toHaveLength(3);
-    expect(render(many.slice(0, 3).concat(open), players, big)).not.toContain('weitere anzeigen');
-  });
-  it('nur aus den letzten sieben Tagen, das neuste zuerst', () => {
-    const s = season([
-      match('zu alt', '02', ['a', 'c']),
-      match('krimi alt', '11', ['a', 'b'], 3, 2),
-      match('krimi neu', '13', ['b', 'a'], 3, 2),
+  it('eine Liste, das neuste zuerst, das Highlight bei der Partie und keine doppelt', () => {
+    const html = render([
+      match('überraschung', '12', ['a', 'c']),
+      match('krimi', '14', ['b', 'a'], 3, 2),
+      match('normal', '13', ['b', 'a'], 3, 1),
       ...open,
     ]);
-    expect(highlights(s, players, { now }).map((h) => h.match.id)).toEqual(['krimi neu', 'krimi alt']);
-  });
-  it('sagt immer, wer gewonnen hat, die Sätze aus dieser Sicht', () => {
-    const text = (html) => html.replace(/<[^>]*>/g, '');
-    expect(text(render([match('x', '14', ['c', 'a'], 1, 3), ...open]))).toContain(
-      'Überraschung in Liga 3Mika D1 gewinnt gegen Jona C93 : 1',
+    const text = html.replace(/<[^>]*>/g, '');
+    expect(text).toMatch(
+      /NoaD2–MikaD1Krimi · Liga 3.*3 : 2NoaD2–MikaD1Liga 3.*3 : 1MikaD1–JonaC9Überraschung · Liga 3/,
     );
-    expect(text(render([match('x', '14', ['a', 'b'], 2, 3), ...open]))).toContain(
-      'Krimi in Liga 3Noa D2 gewinnt gegen Mika D13 : 2',
-    );
+    expect(text.match(/Mika/g)).toHaveLength(3);
+    expect(text).not.toMatch(/Highlights|Alle Resultate/);
   });
 });
 
@@ -199,10 +170,6 @@ describe('Filter nach Niveau', () => {
     const buttons = [...filter.matchAll(/<button[^>]*aria-label="([^"]*)"( disabled="")?/g)];
     expect(buttons.map((m) => (m[2] ? `(${m[1]})` : m[1]))).toEqual(['Alle', 'Mein Niveau', 'C', '(Hobby)', '(A/B)']);
     expect(filter).toMatch(/aria-pressed="true"[^>]*>Alle</);
-  });
-  it('grenzt auch die Highlights ein', () => {
-    const keep = (m) => m.player2Id === 'a';
-    expect(highlights(season([...games, ...open]), players, { now, keep }).map((h) => h.match.id)).toEqual(['y']);
   });
 });
 
@@ -231,7 +198,7 @@ describe('Sieg in Liga 1 im Vormonat', () => {
     );
   });
   it('zuoberst in der Liste, auch vor dem ersten Resultat', () =>
-    expect(text(ResultsTab)).toContain('Sieg in Liga 1Jona C9 gewinnt den Januar'));
+    expect(text(ResultsTab)).toContain('Jona C9Sieg in Liga 1 · Januar'));
 });
 
 describe('Ansicht „Resultate“', () => {

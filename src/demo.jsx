@@ -136,6 +136,11 @@ const season = {
   leagues,
   matches,
   pausedPlayerIds: [],
+  // /demo.html?sieg=1: erste Woche eines Monats, mit dem Sieg in Liga 1 im Vormonat
+  ...(new URLSearchParams(window.location.search).has('sieg') && {
+    lastWinner: { playerId: 'p0', month: '2026-12-01' },
+    createdAt: new Date('2027-01-01T00:00:00+01:00'),
+  }),
 };
 const data = {
   me,
