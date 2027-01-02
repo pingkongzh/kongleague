@@ -190,7 +190,7 @@ describe('Öffnen', () => {
     expect(flipSeen(new Date(2027, 2, 1, 9))).toBe(false);
   });
 
-  it('jedes Laden und Zurückkommen zählt, das Neuladen für ein Update nicht', async () => {
+  it('jedes Laden zählt, das Neuladen für ein Update und eine kurze Pause nicht', async () => {
     vi.stubGlobal('window', { sessionStorage: storage() });
     const load = async () => {
       vi.resetModules();
@@ -206,7 +206,12 @@ describe('Öffnen', () => {
     app.keepShown(); // Update danach: keine zweite
     app = await load();
     expect(app.showDue()).toBe(false);
-    app.markOpened(); // aus dem Hintergrund zurück
+    const minutes = (n) => n * 60 * 1000;
+    app.markHidden(minutes(0));
+    app.markReturned(minutes(4)); // nur kurz in einer anderen App
+    expect(app.showDue()).toBe(false);
+    app.markHidden(minutes(6));
+    app.markReturned(minutes(11));
     expect(app.showDue()).toBe(true);
     app = await load(); // ganz neu geöffnet
     expect(app.showDue()).toBe(true);

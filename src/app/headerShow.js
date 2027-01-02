@@ -117,8 +117,18 @@ let due = null; // steht für dieses Öffnen noch eine Animation an?
 
 export const showDue = () => (due ??= !reloadedAfterShow());
 
-/** Die App wurde geöffnet, auch wenn sie nur im Hintergrund war. */
-export const markOpened = () => (due = true);
+/** So lange muss die App im Hintergrund gewesen sein, damit das Zurückkommen als Öffnen zählt. */
+const PAUSE_MS = 5 * 60 * 1000;
+let hiddenAt = null;
+
+/** Die App geht in den Hintergrund. */
+export const markHidden = (now = Date.now()) => (hiddenAt = now);
+
+/** Die App kommt zurück: Wer nur kurz woanders war, sieht keine neue Animation. */
+export function markReturned(now = Date.now()) {
+  if (hiddenAt !== null && now - hiddenAt >= PAUSE_MS) due = true;
+  hiddenAt = null;
+}
 
 /** Die Animation für dieses Öffnen ist (fast) fertig gelaufen. */
 export const markShown = () => (due = false);
