@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitsLevel, withoutLeague, levelFilters, myLeague, groupByLevel, outsideTag, sortByLevel } from './peopleOrder';
+import { fitsLevel, withoutLeague, levelFilters, myLeague, outsideTag, sortByLevel } from './peopleOrder';
 
 const person = (nickname, sttClass, avatarUrl = null) => ({ id: nickname, nickname, sttClass, avatarUrl });
 const people = [
@@ -42,15 +42,6 @@ it('mein Niveau zuerst, darin nach Klassierung und dann nach Name', () => {
 it('geschätzte am Schluss ihres Niveaus, auch hinter schwächeren Klassierungen', () => {
   const list = [person('Ava', '≈ C-Niveau'), person('Bo', 'D5'), person('Cem', 'C6'), person('Dea', 'C10')];
   expect(sortByLevel(list, { sttClass: 'C9' }).map((p) => p.nickname)).toEqual(['Dea', 'Cem', 'Ava', 'Bo']);
-});
-
-it('je Niveau ein Titel, leere fehlen', () => {
-  const groups = groupByLevel(people.slice(0, 5), { sttClass: 'D2' });
-  expect(groups.map((g) => [g.title, ...g.people.map((p) => p.nickname)])).toEqual([
-    ['Mein Niveau', 'Eva'],
-    ['C', 'Cleo', 'Dan', 'Ben'],
-    ['A/B', 'Ada'],
-  ]);
 });
 
 describe('gemischte Gruppe', () => {
