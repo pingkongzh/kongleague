@@ -213,11 +213,12 @@ export function MainScreen({ data }) {
   const [view, setView] = useState('table'); // im Tab „Ligen“: 'table' oder 'results'
   const earlier = useEarlierMatches(season, seasons, tab === 'standings');
   const content = useRef(null);
-  // Jeder Tab beginnt oben. Wer schon gescrollt hat, behält das Menü an derselben Stelle.
+  const foundId = search.found?.id;
+  // Jeder Tab beginnt oben, auch die Suche und die gefundene Person. Wer schon gescrollt hat, behält das Menü an derselben Stelle.
   useLayoutEffect(() => {
     const menuTop = content.current.offsetTop;
     if (window.scrollY > menuTop) window.scrollTo(0, menuTop);
-  }, [tab, view]);
+  }, [tab, view, search.isOpen, foundId]);
   const newLeague = useNewLeagueOnce(me.id, season?.month, tab === 'matches');
   const [countdown, setCountdown] = useState(false); // Silvester-Feuerwerk über dem ganzen Bildschirm
   const [seen, setSeen] = useState(readSeen); // letzter Blick auf die Resultate
@@ -514,16 +515,20 @@ export function MainScreen({ data }) {
           </div>
         )}
         {tab === 'matches' && gamesFirst && nextMonthCard}
-        {tab === 'standings' && view === 'table' && season && search.isOpen && (
-          <SearchRow value={search.query} onChange={search.type} onClose={search.close} />
-        )}
-        {tab === 'standings' && view === 'table' && !search.isOpen && (!season || season.leagues.length > 0) && (
-          <MonthTitle
-            month={season ? monthName(season.month) : nextMonth}
-            people={season ? null : peopleText(season, players)}
-          >
-            {season && <SearchButton open={false} onClick={search.toggle} />}
-          </MonthTitle>
+        {tab === 'standings' && view === 'table' && (!season || season.leagues.length > 0) && (
+          // Bleibt beim Scrollen unter dem Menü stehen (68 px hoch, 1 px überlappt, damit nichts durchblitzt)
+          <div className="sticky top-[67px] z-20 -mx-4 -mt-px mb-2 bg-[#060708] px-4 pt-px pb-2">
+            {search.isOpen ? (
+              <SearchRow value={search.query} onChange={search.type} onClose={search.close} />
+            ) : (
+              <MonthTitle
+                month={season ? monthName(season.month) : nextMonth}
+                people={season ? null : peopleText(season, players)}
+              >
+                {season && <SearchButton open={false} onClick={search.toggle} />}
+              </MonthTitle>
+            )}
+          </div>
         )}
         {tab === 'standings' && view === 'table' && season && search.isOpen && (
           <PeopleSearch {...{ search, me, nextMonth }} newMemberIds={data.newMemberIds} onSelectMember={setMemberId} />
