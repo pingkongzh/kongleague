@@ -13,7 +13,7 @@ import { FoundResults, ResultsTab, ResultsRow, newResults, newWinner, readSeen }
 import { RulesModal } from './RulesModal';
 import { withoutLeague } from '../backend/peopleOrder';
 import { PeopleSearch, usePeopleSearch } from './PeopleSearch';
-import { SearchButton, SearchRow } from './SearchField';
+import { SearchButton, SearchLabel, SearchRow } from './SearchField';
 import { StandingsTab } from './StandingsTab';
 import { RecordLeagueMatchModal } from '../features/league/RecordLeagueMatchModal';
 import { AdminTab } from './AdminTab';
@@ -515,20 +515,19 @@ export function MainScreen({ data }) {
           </div>
         )}
         {tab === 'matches' && gamesFirst && nextMonthCard}
-        {tab === 'standings' && view === 'table' && (!season || season.leagues.length > 0) && (
-          // Bleibt beim Scrollen unter dem Menü stehen (68 px hoch, 1 px überlappt, damit nichts durchblitzt)
-          <div className="sticky top-[67px] z-20 -mx-4 -mt-px mb-2 bg-[#060708] px-4 pt-px pb-2">
-            {search.isOpen ? (
-              <SearchRow value={search.query} onChange={search.type} onClose={search.close} />
-            ) : (
-              <MonthTitle
-                month={season ? monthName(season.month) : nextMonth}
-                people={season ? null : peopleText(season, players)}
-              >
-                {season && <SearchButton open={false} onClick={search.toggle} />}
-              </MonthTitle>
-            )}
-          </div>
+        {tab === 'standings' && view === 'table' && season && (season.leagues.length > 0 || search.isOpen) && (
+          <SearchButton open={search.isOpen} onClick={search.toggle} />
+        )}
+        {tab === 'standings' && view === 'table' && season && search.isOpen && (
+          <SearchRow value={search.query} onChange={search.type} />
+        )}
+        {tab === 'standings' && view === 'table' && !search.isOpen && (!season || season.leagues.length > 0) && (
+          <MonthTitle
+            month={season ? monthName(season.month) : nextMonth}
+            people={season ? null : peopleText(season, players)}
+          >
+            {season && <SearchLabel onClick={search.toggle} />}
+          </MonthTitle>
         )}
         {tab === 'standings' && view === 'table' && season && search.isOpen && (
           <PeopleSearch {...{ search, me, nextMonth }} newMemberIds={data.newMemberIds} onSelectMember={setMemberId} />

@@ -32,34 +32,47 @@ export function SearchField({ value, onChange, label, placeholder }) {
 }
 
 /**
- * „Wer spielt wo“ mit Lupe im runden Knopf öffnet die Suche. Danach steht am selben Ort ein × zum Schliessen, so
- * springt nichts.
+ * Lupe im runden Knopf öffnet die Suche, danach steht am selben Ort ein × zum Schliessen. Nur der Knopf bleibt beim
+ * Scrollen unter dem Menü (68 px hoch) stehen: Die Hülle ist 0 px hoch und liegt über der Zeile, die danach kommt.
  */
 export function SearchButton({ open, onClick }) {
   const Icon = open ? X : Search;
   return (
+    <div className="pointer-events-none sticky top-[76px] z-20 mb-0 flex h-0 justify-end px-0.5">
+      <button
+        type="button"
+        aria-label={open ? 'Suche schliessen' : 'Wer spielt wo'}
+        aria-expanded={open}
+        onClick={onClick}
+        className="pointer-events-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#24272D] bg-[#181A1E] shadow-[0_2px_12px_rgba(0,0,0,0.7)] hover:bg-[#1D2025]"
+      >
+        <Icon aria-hidden="true" className="h-5 w-5 text-[#DE754B]" strokeWidth={2.5} />
+      </button>
+    </div>
+  );
+}
+
+/** „Wer spielt wo“ neben dem Knopf, scrollt mit. Öffnet dasselbe, darum liest ein Screenreader nur den Knopf vor. */
+export function SearchLabel({ onClick }) {
+  return (
     <button
       type="button"
-      aria-label={open ? 'Suche schliessen' : undefined}
-      aria-expanded={open}
+      aria-hidden="true"
+      tabIndex={-1}
       onClick={onClick}
-      className="group -my-2 flex shrink-0 items-center gap-2.5 rounded-full text-[13px] font-medium whitespace-nowrap text-[#8E95A2] hover:text-[#C9CDD3]"
+      className="-my-2 mr-11 flex h-11 shrink-0 items-center pr-2.5 text-[13px] font-medium whitespace-nowrap text-[#8E95A2] hover:text-[#C9CDD3]"
     >
-      {!open && 'Wer spielt wo'}
-      <span className="flex h-11 w-11 items-center justify-center rounded-full border border-[#24272D] bg-[#181A1E] group-hover:bg-[#1D2025]">
-        <Icon aria-hidden="true" className="h-5 w-5 text-[#DE754B]" strokeWidth={2.5} />
-      </span>
+      Wer spielt wo
     </button>
   );
 }
 
 /**
- * Offene Suche im Tab „Ligen“: Das Feld steht anstelle des Monats, das × zum Schliessen genau dort, wo vorher die Lupe
- * war. Ohne autoFocus: Die Tastatur würde die Gesichter verdecken.
+ * Offene Suche im Tab „Ligen“: Das Feld steht anstelle des Monats, rechts daneben der Knopf (SearchButton). Ohne autoFocus: Die Tastatur würde die Gesichter verdecken.
  */
-export function SearchRow({ value, onChange, onClose }) {
+export function SearchRow({ value, onChange }) {
   return (
-    <div className="flex items-center gap-2 px-0.5 pt-1.5 pb-1.5">
+    <div className="flex items-center pt-1.5 pr-[54px] pb-1.5 pl-0.5">
       <div className="-my-1.5 flex h-11 min-w-0 flex-1 items-center rounded-full border border-[#24272D] bg-[#181A1E] pl-4 focus-within:border-[#DE754B]/60">
         <Search aria-hidden="true" className="h-5 w-5 shrink-0 text-[#DE754B]" strokeWidth={2.5} />
         <input
@@ -87,7 +100,6 @@ export function SearchRow({ value, onChange, onClose }) {
           </button>
         )}
       </div>
-      <SearchButton open onClick={onClose} />
     </div>
   );
 }

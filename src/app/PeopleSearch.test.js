@@ -33,11 +33,9 @@ const search = (state) =>
   );
 
 describe('Suchfeld', () => {
-  const row = (value) =>
-    renderToStaticMarkup(createElement(SearchRow, { value, onChange: () => {}, onClose: () => {} }));
+  const row = (value) => renderToStaticMarkup(createElement(SearchRow, { value, onChange: () => {} }));
   it('sucht nach dem Nickname, das × zum Löschen kommt erst beim Tippen', () => {
     expect(row('')).toContain('placeholder="Nickname suchen"');
-    expect(row('')).toContain('Suche schliessen');
     expect(row('')).not.toContain('Eingabe löschen');
     expect(row('mi')).toContain('Eingabe löschen');
   });
