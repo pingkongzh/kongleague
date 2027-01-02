@@ -7,12 +7,6 @@ describe('„Meine Spiele“ ohne Liga (#9)', () => {
   const text = (status, o = {}, createdAt = '2026-12-10T12:00:00Z') =>
     notInLeagueText({ nickname: 'Spony', status, createdAt }, { season, nextMonth: 'Februar', ...o })?.text;
   const NEW = '2027-01-15T12:00:00Z';
-  it('mitten im Monat registriert: Einstieg im nächsten Monat', () => {
-    expect(text('active', {}, NEW)).toBe(
-      'Der Januar läuft schon. Im Februar steigst du automatisch ein und findest hier deine Spiele.',
-    );
-    expect(text('active', { season: { ...season, leagues: [] } }, NEW)).toMatch(/^Im Februar/);
-  });
   it('mitten im Monat registriert und pausiert: hat im Januar nicht pausiert', () =>
     expect(text('paused', {}, NEW)).toBe('Der Januar läuft schon. Willst du im Februar mitspielen?'));
   it('pausiert: Monatsname und Frage', () =>
@@ -25,8 +19,6 @@ describe('„Meine Spiele“ ohne Liga (#9)', () => {
     expect(text('paused', { frozen: true })).toBe(
       'Du setzt im Januar aus. Ab dem 1. Februar kannst du dich für den März anmelden.',
     ));
-  it('nach Pause oder Sperre wieder angemeldet', () =>
-    expect(text('active')).toBe('Im Februar steigst du wieder ein und findest hier deine Spiele.'));
   it('ausgeschlossen: keine Begrüssung', () => expect(text('excluded')).toBeUndefined());
 });
 

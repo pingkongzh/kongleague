@@ -12,7 +12,7 @@ self.addEventListener('push', (event) => {
     // Am iPhone muss jede Meldung etwas anzeigen, sonst sperrt Apple die Benachrichtigungen
   }
   event.waitUntil(
-    self.registration.showNotification(message.title || 'PINGKONG League', {
+    self.registration.showNotification(message.title || 'KONGLeague', {
       body: message.body || 'Es gibt etwas Neues.',
       icon: '/icons/icon-192.png',
       // Neues zur selben Partie ersetzt die ältere Meldung
