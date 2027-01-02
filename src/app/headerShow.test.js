@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DAILY, addSeen, pickShow, rememberShow, showFor, showsBegun, shownToday } from './headerShow';
+import { DAILY, rememberShow, showFor, showsBegun, shownToday } from './headerShow';
 import { ZERO, countAt } from './headerShows/newYear';
 import { SHOWS } from './headerShows';
 
@@ -148,30 +148,6 @@ describe('Welche Animation heute läuft', () => {
   });
 });
 
-describe('Kong antippen', () => {
-  it('zeigt alle 30, bevor sich eine wiederholt, und nie dieselbe zweimal nacheinander', () => {
-    let seen = [];
-    const shown = [];
-    for (let i = 0; i < 90; i += 1) {
-      const name = pickShow(seen, () => ((i * 7) % 10) / 10);
-      shown.push(name);
-      seen = addSeen(seen, name);
-    }
-    for (const round of [0, 30, 60]) expect(new Set(shown.slice(round, round + 30)).size).toBe(30);
-    expect(shown.every((name, i) => name !== shown[i - 1])).toBe(true);
-  });
-
-  it('wiederholt auch die Animation des Tages nicht gleich', () => {
-    const seen = addSeen(['ufo', 'booty', 'disco'], 'booty');
-    expect(seen).toEqual(['ufo', 'disco', 'booty']);
-    for (const r of [0, 0.5, 0.99]) expect(seen).not.toContain(pickShow(seen, () => r));
-  });
-
-  it('kommt mit unbekannten alten Namen zurecht', () => {
-    expect(DAILY).toContain(pickShow(['gibtsnicht']));
-  });
-});
-
 describe('Einmal pro Tag', () => {
   afterEach(() => vi.unstubAllGlobals());
 
@@ -181,9 +157,14 @@ describe('Einmal pro Tag', () => {
       localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => (store[k] = v) },
     });
     const today = new Date(2027, 0, 6, 8);
-    expect(shownToday(today)).toBe(false);
-    rememberShow(today);
-    expect(shownToday(new Date(2027, 0, 6, 23))).toBe(true);
-    expect(shownToday(new Date(2027, 0, 7, 0, 1))).toBe(false);
+    expect(shownToday(today)).toBe(null);
+    rememberShow('ufo', today);
+    // Antippen wiederholt genau diese
+    expect(shownToday(new Date(2027, 0, 6, 23))).toBe('ufo');
+    // Der neue Tag beginnt um 5 Uhr: Wer nachts noch schaut, verpasst die Animation vom Morgen nicht
+    expect(shownToday(new Date(2027, 0, 7, 2, 35))).toBe('ufo');
+    expect(shownToday(new Date(2027, 0, 7, 5))).toBe(null);
+    rememberShow('disco', new Date(2027, 0, 8, 2, 35));
+    expect(shownToday(new Date(2027, 0, 8, 9))).toBe(null);
   });
 });

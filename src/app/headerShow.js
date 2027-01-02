@@ -1,5 +1,5 @@
-// Wann welche Animation im Header läuft: jeden Tag eine andere, nach 30 Tagen von vorne, und beim Antippen von Kong
-// eine zufällige. Beim ersten Öffnen im neuen Jahr läuft der Countdown, ab Februar klappt am 1. der alte Monat auf den
+// Wann welche Animation im Header läuft: jeden Tag eine andere, nach 30 Tagen von vorne. Sie läuft einmal von selbst,
+// Antippen von Kong wiederholt sie. Beim ersten Öffnen im neuen Jahr läuft der Countdown, ab Februar klappt am 1. der alte Monat auf den
 // neuen um.
 // Vor dem 1. Januar 2027 läuft keine.
 // Die Animationen selbst liegen in headerShows/ und werden erst geladen, wenn eine läuft.
@@ -79,25 +79,31 @@ export function showFor(now, month, newYearSeen = false) {
   return DAILY[((day % DAILY.length) + DAILY.length) % DAILY.length];
 }
 
-const STORE_KEY = 'kongleague_kong_serve';
-let shownOn = null; // falls sich nichts speichern lässt
+const STORE_KEY = 'kongleague_header_gezeigt';
+const DAY_STARTS_AT = 5; // Uhr: Wer nachts noch schaut, sieht am Morgen trotzdem die neue Animation
+let shown = null; // falls sich nichts speichern lässt
 
-const dayOf = (now) => `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+const dayOf = (now) => {
+  const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getHours() < DAY_STARTS_AT ? 1 : 0));
+  return `${day.getFullYear()}-${day.getMonth() + 1}-${day.getDate()}`;
+};
 
-/** Einmal pro Tag und Gerät. */
+/** Name der Animation, die auf diesem Gerät heute schon lief, sonst null. Der Tag beginnt um 5 Uhr. */
 export function shownToday(now = new Date()) {
-  if (shownOn === dayOf(now)) return true;
+  let entry = shown;
   try {
-    return window.localStorage.getItem(STORE_KEY) === dayOf(now);
+    entry = window.localStorage.getItem(STORE_KEY) ?? shown;
   } catch {
-    return false;
+    // Ohne Speicher gilt es bis zum nächsten Laden
   }
+  const [day, name] = entry?.split(' ') ?? [];
+  return day === dayOf(now) && name ? name : null;
 }
 
-export function rememberShow(now = new Date()) {
-  shownOn = dayOf(now);
+export function rememberShow(name, now = new Date()) {
+  shown = `${dayOf(now)} ${name}`;
   try {
-    window.localStorage.setItem(STORE_KEY, shownOn);
+    window.localStorage.setItem(STORE_KEY, shown);
   } catch {
     // Ohne Speicher gilt es bis zum nächsten Laden
   }
@@ -123,49 +129,6 @@ export function rememberNewYear(now = new Date()) {
   newYearShown = String(now.getFullYear());
   try {
     window.localStorage.setItem(NEW_YEAR_KEY, newYearShown);
-  } catch {
-    // Ohne Speicher gilt es bis zum nächsten Laden
-  }
-}
-
-// --- Kong antippen ------------------------------------------------------------------------------------------------
-
-/**
- * Nächste Animation beim Antippen: jedes Mal eine andere, gemischt, und erst wieder von vorne, wenn alle dran waren.
- * `seen`: schon gezeigte Namen in ihrer Reihenfolge.
- */
-export function pickShow(seen, random = Math.random) {
-  const known = seen.filter((name) => DAILY.includes(name));
-  const round = known.length >= DAILY.length ? [] : known;
-  const open = DAILY.filter((name) => !round.includes(name) && name !== known.at(-1));
-  return open[Math.floor(random() * open.length)];
-}
-
-/** Merkt sich eine gezeigte Animation. Waren alle dran, beginnt eine neue Runde. */
-export function addSeen(seen, name) {
-  const round = seen.length >= DAILY.length ? [] : seen;
-  return [...round.filter((other) => other !== name), name];
-}
-
-const SEEN_KEY = 'kongleague_kong_seen';
-let seenHere = []; // falls sich nichts speichern lässt
-
-function readSeen() {
-  try {
-    const saved = JSON.parse(window.localStorage.getItem(SEEN_KEY));
-    return Array.isArray(saved) ? saved : seenHere;
-  } catch {
-    return seenHere;
-  }
-}
-
-export const nextTap = () => pickShow(readSeen());
-
-export function rememberSeen(name) {
-  if (!DAILY.includes(name)) return;
-  seenHere = addSeen(readSeen(), name);
-  try {
-    window.localStorage.setItem(SEEN_KEY, JSON.stringify(seenHere));
   } catch {
     // Ohne Speicher gilt es bis zum nächsten Laden
   }
