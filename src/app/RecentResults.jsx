@@ -52,7 +52,8 @@ export function ResultRow({ match: m, playersById, onSelectMember, children }) {
   return (
     <div className="flex items-center gap-3">
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-1.5 text-sm">
+        {/* Reicht der Platz nicht, wird nur der längere Name gekürzt */}
+        <div className="grid grid-cols-[minmax(0,max-content)_max-content_max-content_minmax(0,max-content)_max-content] items-center justify-start gap-1.5 text-sm">
           <Name player={playersById[m.player1Id]} lost={m.score1 < m.score2} onSelect={onSelectMember} />
           <span className="flex shrink-0 pt-2">
             <Level player={playersById[m.player1Id]} />

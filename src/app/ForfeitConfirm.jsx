@@ -1,3 +1,4 @@
+import { nameList } from '../backend/requiredGames';
 import { requiredStatus } from '../backend/requiredStatus';
 import { ConfirmDialog } from './ConfirmDialog';
 import { monthName } from './MonthTab';
@@ -12,7 +13,7 @@ export function forfeitNote({ match, me, season, playersById }) {
   if (missing === 0 || missing < others.length) return '';
   const names = others.map((m) => playersById[m.player1Id === me.id ? m.player2Id : m.player1Id]?.nickname);
   const games = names.length === 1 ? 'dem Spiel' : 'den Spielen';
-  return `Mit ${games} gegen ${names.join(' und ')} erreichst du deine Pflichtspiele trotzdem.`;
+  return `Mit ${games} gegen ${nameList(names)} erreichst du deine Pflichtspiele trotzdem.`;
 }
 
 /** Rückfrage, bevor man selbst Forfait gibt. */

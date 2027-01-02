@@ -33,6 +33,15 @@ describe('Rückfrage vor dem Forfait', () => {
     );
     expect(note(null, null, '')).toBe('Mit dem Spiel gegen Robin erreichst du deine Pflichtspiele trotzdem.');
   });
+  it('zählt in einer 5er-Liga drei Namen mit Komma auf', () => {
+    const ids = ['Mika', 'Noa', 'Robin', 'Jona', 'Fynn'];
+    const matches = ids.slice(1).map((other) => ({ id: other, player1Id: 'Mika', player2Id: other, score1: null }));
+    const season = { month: '2027-02-01', leagues: [{ playerIds: ids }], matches };
+    const people = { ...playersById, Fynn: { id: 'Fynn', nickname: 'Fynn' } };
+    expect(forfeitNote({ match: matches[0], me: { id: 'Mika' }, season, playersById: people })).toBe(
+      'Mit den Spielen gegen Robin, Jona und Fynn erreichst du deine Pflichtspiele trotzdem.',
+    );
+  });
   it('warnt vor der Sperre', () =>
     expect(note(null, null, 'Mika')).toBe('Damit erreichst du deine Pflichtspiele nicht und bist im März gesperrt.'));
   it('schweigt, wenn die Pflichtspiele geschafft sind', () => expect(note(null, '', '')).toBe(''));

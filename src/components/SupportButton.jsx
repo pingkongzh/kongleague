@@ -8,7 +8,7 @@ export const SUPPORT_PHONE = '+41767380601';
 export function SupportButton() {
   return (
     <a
-      href={buildWhatsAppLink(SUPPORT_PHONE, 'Hoi, ich habe eine Frage zur PINGKONG League:')}
+      href={buildWhatsAppLink(SUPPORT_PHONE, 'Hoi, ich habe eine Frage zur KONGLeague:')}
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Support per WhatsApp"
