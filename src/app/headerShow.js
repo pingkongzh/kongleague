@@ -1,6 +1,6 @@
-// Wann welche Animation im Header läuft: jeden Tag eine andere, nach 30 Tagen von vorne, und beim Antippen von Kong
-// eine zufällige. Beim ersten Öffnen im neuen Jahr läuft der Countdown, ab Februar klappt am 1. der alte Monat auf den
-// neuen um.
+// Wann welche Animation im Header läuft: jeden Tag eine andere, und wenn alle dran waren, von vorne. Sie läuft einmal von
+// selbst, Antippen von Kong zeigt jedes Mal eine andere. Beim ersten Öffnen im neuen Jahr läuft der Countdown, ab Februar
+// klappt am 1. der alte Monat auf den neuen um.
 // Vor dem 1. Januar 2027 läuft keine.
 // Die Animationen selbst liegen in headerShows/ und werden erst geladen, wenn eine läuft.
 
@@ -57,6 +57,26 @@ export const DAILY = [
   'maler',
   'vielfrass',
   'versteck',
+  'golf',
+  'bowling',
+  'kanone',
+  'gespenst',
+  'niesen',
+  'skateboard',
+  'selfie',
+  'wippe',
+  'karaoke',
+  'biene',
+  'trampolin',
+  'ballon',
+  'doppel',
+  'schluckauf',
+  'bumerang',
+  'staubsauger',
+  'pokal',
+  'regen',
+  'yoga',
+  'seifenblase',
 ];
 const FIRST_DAY = Date.UTC(2027, 0, 2);
 /** Letzter Tag im Januar, an dem der Countdown noch läuft, danach ist der Gag vorbei. */
@@ -79,25 +99,30 @@ export function showFor(now, month, newYearSeen = false) {
   return DAILY[((day % DAILY.length) + DAILY.length) % DAILY.length];
 }
 
-const STORE_KEY = 'kongleague_kong_serve';
-let shownOn = null; // falls sich nichts speichern lässt
+const STORE_KEY = 'kongleague_header_gezeigt';
+const DAY_STARTS_AT = 5; // Uhr: Wer nachts noch schaut, sieht am Morgen trotzdem die neue Animation
+let shown = null; // falls sich nichts speichern lässt
 
-const dayOf = (now) => `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+const dayOf = (now) => {
+  const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getHours() < DAY_STARTS_AT ? 1 : 0));
+  return `${day.getFullYear()}-${day.getMonth() + 1}-${day.getDate()}`;
+};
 
-/** Einmal pro Tag und Gerät. */
+/** Lief auf diesem Gerät heute schon eine? Der Tag beginnt um 5 Uhr. */
 export function shownToday(now = new Date()) {
-  if (shownOn === dayOf(now)) return true;
+  let entry = shown;
   try {
-    return window.localStorage.getItem(STORE_KEY) === dayOf(now);
+    entry = window.localStorage.getItem(STORE_KEY) ?? shown;
   } catch {
-    return false;
+    // Ohne Speicher gilt es bis zum nächsten Laden
   }
+  return entry === dayOf(now);
 }
 
 export function rememberShow(now = new Date()) {
-  shownOn = dayOf(now);
+  shown = dayOf(now);
   try {
-    window.localStorage.setItem(STORE_KEY, shownOn);
+    window.localStorage.setItem(STORE_KEY, shown);
   } catch {
     // Ohne Speicher gilt es bis zum nächsten Laden
   }
