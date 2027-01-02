@@ -212,32 +212,12 @@ export function NewDot({ className = '', label = 'neue Resultate' }) {
   );
 }
 
-/** Anzahl neuer Resultate in einem Kreis, am Tab und in der Zeile gleich. */
-function NewCount({ count, className = '', color = 'bg-[#DE754B]' }) {
+/** Anzahl neuer Resultate in einem Kreis. Nur in der Zeile, nicht auch am Tab: Dort wäre sie doppelt. */
+function NewCount({ count }) {
   return (
-    <span
-      className={`caps-pill min-w-4 rounded-full px-1 text-center text-[10px] font-black tracking-normal text-[#060708] [--pill-h:16px] ${color} ${className}`}
-    >
+    <span className="caps-pill min-w-4 rounded-full bg-[#DE754B] px-1 text-center text-[10px] font-black tracking-normal text-[#060708] [--pill-beside:16px] [--pill-h:16px]">
       {count}
     </span>
-  );
-}
-
-/**
- * Anzahl neuer Resultate im Menü, hochgestellt an der Ecke von „Ligen“, wie bei Apps auf dem Handy. Kein Punkt: Der sähe
- * aus wie der pulsierende Ball in der Kopfzeile. active: creme auf dem orangen Tab.
- */
-export function NewBadge({ count, active = false }) {
-  return (
-    <>
-      <span className="sr-only">, </span>
-      <NewCount
-        count={count}
-        className="-my-1 ml-0.5 -translate-y-1.75 [--pill-beside:13px]"
-        color={active ? 'bg-[#F4ECC2]' : undefined}
-      />
-      <span className="sr-only"> neu bei den Resultaten</span>
-    </>
   );
 }
 
@@ -311,7 +291,7 @@ function ShortWinner({ winner, playersById }) {
 }
 
 /** Zahl am Tab und in der Zeile: Der Sieg in Liga 1 im Vormonat zählt als eine Neuigkeit, solange sonst nichts neu ist. */
-export const newsCount = (results, winner) => results.length || (winner ? 1 : 0);
+const newsCount = (results, winner) => results.length || (winner ? 1 : 0);
 
 /**
  * Zeile zu den Resultaten, in „Meine Spiele“ und „Ligen“ gleich: „Resultate“ mit der Anzahl neuer, darunter ein Satz,
@@ -334,7 +314,7 @@ export function ResultsRow({ results, winner = null, season, playersById, onOpen
       <span className="min-w-0 flex-1">
         <span className="mb-0.5 flex items-baseline gap-2 text-base leading-6">
           {count === 0 ? 'Resultate' : count === 1 ? 'Neues Resultat' : 'Neue Resultate'}{' '}
-          {count > 0 && <NewCount count={count} className="[--pill-beside:16px]" />}
+          {count > 0 && <NewCount count={count} />}
         </span>{' '}
         {/* Bricht um statt zu kürzen, damit nichts fehlt */}
         <span className="block text-[13px] leading-[19px]">

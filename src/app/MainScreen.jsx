@@ -8,16 +8,7 @@ import { PlayerAvatar } from '../components/PlayerAvatar';
 import { PlayerCard } from './PlayerCard';
 import { OpenGames } from './OpenGames';
 import { OwnResults } from './RecentResults';
-import {
-  FoundResults,
-  NewBadge,
-  ResultsTab,
-  ResultsRow,
-  newResults,
-  newWinner,
-  newsCount,
-  readSeen,
-} from './ResultsTab';
+import { FoundResults, ResultsTab, ResultsRow, newResults, newWinner, readSeen } from './ResultsTab';
 import { RulesModal } from './RulesModal';
 import { withoutLeague } from '../backend/peopleOrder';
 import { PeopleSearch, usePeopleSearch } from './PeopleSearch';
@@ -431,7 +422,6 @@ export function MainScreen({ data }) {
                     <span className="sr-only"> Leute</span>
                   </span>
                 )}
-                {t.id === 'standings' && hasNews && <NewBadge count={newsCount(fresh, winner)} active={tab === t.id} />}
               </button>
             ))}
           </div>
