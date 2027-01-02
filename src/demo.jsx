@@ -139,7 +139,6 @@ const season = {
   // /demo.html?sieg=1: erste Woche eines Monats, mit dem Sieg in Liga 1 im Vormonat
   ...(new URLSearchParams(window.location.search).has('sieg') && {
     lastWinner: { playerId: 'p0', month: '2026-12-01' },
-    moves: { p8: 4 }, // Topspin Toni ist aufgestiegen
     createdAt: new Date('2027-01-01T00:00:00+01:00'),
   }),
 };

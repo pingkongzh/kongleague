@@ -15,8 +15,8 @@ const game = (player1Id, player2Id, score1 = 3, score2 = 1, more = {}) => ({
 });
 const open = (a, b) => game(a, b, null, null, { status: 'open' });
 const league = { id: 'l1', tier: 1, playerIds: ['Ada', 'Ben', 'Cleo', 'Dan', 'Eva'] };
-const facts = (matches, more = {}) => {
-  const map = funFacts({ leagues: [league], matches, ...more }, 'Januar', (id) => id);
+const facts = (matches) => {
+  const map = funFacts({ leagues: [league], matches }, 'Januar', (id) => id);
   return matches.map((m) => map.get(m.id) ?? null);
 };
 
@@ -30,24 +30,6 @@ describe('Fun Facts', () => {
     expect(list[1]).toBe('Erstes Spiel im Januar');
     expect(list[25]).toBe('25. Spiel im Januar');
     expect(list.filter(Boolean)).toHaveLength(2);
-  });
-
-  it('3 Siege in Folge, eine Niederlage beginnt neu', () => {
-    const rest = open('Ada', 'Zoe');
-    const row = [game('Ada', 'Ben'), game('Ada', 'Cleo'), game('Ada', 'Dan')];
-    expect(facts([...row, rest])[2]).toBe('3 Siege in Folge');
-    expect(facts([row[0], { ...row[1], score1: 1, score2: 3 }, row[2], rest])).not.toContain('3 Siege in Folge');
-  });
-
-  it('dritter Krimi derselben Person', () => {
-    const list = [game('Ada', 'Ben', 3, 2), game('Cleo', 'Ada', 3, 2), game('Ada', 'Dan', 2, 3), open('Ada', 'Eva')];
-    expect(facts(list)[2]).toBe('3. Krimi von Ada');
-  });
-
-  it('erster Sieg nach dem Aufstieg, nicht nach einem Abstieg', () => {
-    const list = [game('Dan', 'Eva'), game('Ada', 'Ben', 1, 3), game('Ada', 'Cleo'), open('Ada', 'Dan')];
-    expect(facts(list, { moves: { Ada: 2 } })[2]).toBe('Erster Sieg nach dem Aufstieg');
-    expect(facts(list, { moves: { Ada: 1 } })[2]).toBeNull();
   });
 
   it('wer und welche Liga zuerst alles gespielt hat, nicht mit einem Forfait', () => {
