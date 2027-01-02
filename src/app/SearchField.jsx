@@ -34,52 +34,24 @@ export function SearchField({ value, onChange, label, placeholder }) {
 const ROUND =
   'flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#24272D] bg-[#181A1E] hover:bg-[#1D2025]';
 
-/**
- * Lupe im runden Knopf öffnet die Suche. Nur der Knopf bleibt beim Scrollen unter dem Menü (68 px hoch) stehen: Die
- * Hülle ist 0 px hoch und liegt über der Zeile, die danach kommt.
- */
-export function SearchButton({ onClick }) {
-  return (
-    <div className="pointer-events-none sticky top-[76px] z-20 mb-0 flex h-0 justify-end px-0.5">
-      <button
-        type="button"
-        aria-label="Wer spielt wo"
-        onClick={onClick}
-        className={`pointer-events-auto shadow-[0_2px_12px_rgba(0,0,0,0.7)] ${ROUND}`}
-      >
-        <Search aria-hidden="true" className="h-5 w-5 text-[#DE754B]" strokeWidth={2.5} />
-      </button>
-    </div>
-  );
-}
+// Vier Entwürfe für die Testseite, siehe MainScreen
+const MENU_LOOKS = {
+  1: 'h-[52px] w-[52px] rounded-2xl bg-[#14161A] text-[#DE754B] ring-1 ring-[#24272D] hover:bg-[#1D2025] max-[359px]:w-11',
+  2: 'h-11 w-11 text-[#DE754B] hover:text-[#F4ECC2]',
+  3: 'h-[52px] w-[52px] rounded-full text-[#DE754B] ring-[1.5px] ring-[#DE754B] ring-inset hover:bg-[#291711] max-[359px]:w-11 max-[359px]:h-11',
+  4: 'h-[52px] w-[52px] rounded-full bg-[#F4ECC2] text-[#060708] hover:bg-white max-[359px]:w-11 max-[359px]:h-11',
+};
 
-/** Fassung „Lupe neben dem Menü“: in jedem Tab da, öffnet und schliesst die Suche am selben Ort. */
-export function SearchMenuButton({ open, onClick }) {
-  const Icon = open ? X : Search;
+/** Lupe fest im Menü, in jedem Tab und auch beim Scrollen da. Öffnet die Suche. */
+export function SearchButton({ onClick, look = 1 }) {
   return (
     <button
       type="button"
-      aria-label={open ? 'Suche schliessen' : 'Wer spielt wo'}
-      aria-expanded={open}
+      aria-label="Wer spielt wo"
       onClick={onClick}
-      className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-2xl bg-[#14161A] ring-1 ring-[#24272D] hover:bg-[#1D2025] max-[359px]:w-11"
+      className={`flex shrink-0 items-center justify-center self-center ${MENU_LOOKS[look]}`}
     >
-      <Icon aria-hidden="true" className="h-5 w-5 text-[#DE754B]" strokeWidth={2.5} />
-    </button>
-  );
-}
-
-/** „Wer spielt wo“ neben dem Knopf, scrollt mit. Öffnet dasselbe, darum liest ein Screenreader nur den Knopf vor. */
-export function SearchLabel({ onClick }) {
-  return (
-    <button
-      type="button"
-      aria-hidden="true"
-      tabIndex={-1}
-      onClick={onClick}
-      className="-my-2 mr-11 flex h-11 shrink-0 items-center pr-2.5 text-[13px] font-medium whitespace-nowrap text-[#8E95A2] hover:text-[#C9CDD3]"
-    >
-      Wer spielt wo
+      <Search aria-hidden="true" className="h-5 w-5" strokeWidth={2.5} />
     </button>
   );
 }
@@ -120,11 +92,9 @@ export function SearchRow({ value, onChange, onClose }) {
             </button>
           )}
         </div>
-        {onClose && (
-          <button type="button" aria-label="Suche schliessen" onClick={onClose} className={ROUND}>
-            <X aria-hidden="true" className="h-5 w-5 text-[#DE754B]" strokeWidth={2.5} />
-          </button>
-        )}
+        <button type="button" aria-label="Suche schliessen" onClick={onClose} className={ROUND}>
+          <X aria-hidden="true" className="h-5 w-5 text-[#DE754B]" strokeWidth={2.5} />
+        </button>
       </div>
     </header>
   );

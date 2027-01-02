@@ -13,7 +13,7 @@ import { FoundResults, ResultsTab, ResultsRow, newResults, newWinner, readSeen }
 import { RulesModal } from './RulesModal';
 import { withoutLeague } from '../backend/peopleOrder';
 import { PeopleSearch, usePeopleSearch } from './PeopleSearch';
-import { SearchButton, SearchLabel, SearchMenuButton, SearchRow, SearchScroller } from './SearchField';
+import { SearchButton, SearchRow, SearchScroller } from './SearchField';
 import { StandingsTab } from './StandingsTab';
 import { RecordLeagueMatchModal } from '../features/league/RecordLeagueMatchModal';
 import { AdminTab } from './AdminTab';
@@ -181,12 +181,11 @@ export function peopleText(season, players) {
 }
 
 /** Zuoberst im Tab „Ligen“: der Monat, vor dem ersten auch, wie viele mitspielen. */
-function MonthTitle({ month, people, children }) {
+function MonthTitle({ month, people }) {
   return (
     <div className="flex items-baseline gap-3 px-0.5 pt-1.5 max-[359px]:gap-2">
       <h2 className="mr-auto text-[26px] leading-8 font-black text-[#F4ECC2] max-[359px]:text-2xl">{month}</h2>
       {people && <span className="shrink-0 text-[13px] text-[#8E95A2]">{people}</span>}
-      {children && <span className="self-center">{children}</span>}
     </div>
   );
 }
@@ -205,8 +204,8 @@ function NoSeason({ me, nextMonth }) {
 // Testversion: ?animation=kopfball zeigt eine Header-Animation bei jedem Laden (Namen in headerShow.js)
 const headerPreview = new URLSearchParams(globalThis.location?.search).get('animation');
 
-/** searchInMenu: Die Lupe steht neben dem Menü, in jedem Tab, statt schwebend im Tab „Ligen“ (Testseite). */
-export function MainScreen({ data, searchInMenu = false }) {
+/** searchLook: Entwurf für die Lupe im Menü, 1 bis 4 (Testseite). */
+export function MainScreen({ data, searchLook = 1 }) {
   const { me, players, playersById, season, activeSeason, seasons, selectSeason, reload } = data;
   const [tab, setTab] = useState(() => tabFromUrl(window.location.search, me.role === 'admin') || 'matches');
   const notifications = useNotifications(me.id);
@@ -395,6 +394,7 @@ export function MainScreen({ data, searchInMenu = false }) {
     />
   );
 
+  const searchButton = season?.leagues.length > 0 && <SearchButton look={searchLook} onClick={openSearch} />;
   const standings = season && season.leagues.length > 0 && (
     <>
       <StandingsTab
@@ -427,9 +427,7 @@ export function MainScreen({ data, searchInMenu = false }) {
       className={searching ? 'fixed inset-x-0 top-0 flex h-dvh flex-col overflow-hidden bg-[#060708]' : 'pb-16'}
       style={screen ?? undefined}
     >
-      {searching && (
-        <SearchRow value={search.query} onChange={search.type} onClose={searchInMenu ? null : closeSearch} />
-      )}
+      {searching && <SearchRow value={search.query} onChange={search.type} onClose={closeSearch} />}
       {/* iOS 26 macht in der App vom Startbildschirm den oberen Rand unscharf, ausser dort liegt ein `sticky` oder `fixed`
           Element mit deckendem Hintergrund über die ganze Breite. Der negative Wert ist grösser als die Kopfzeile: Sie
           bleibt also nie hängen und scrollt wie gewohnt weg. Darum steht auch nichts darüber. */}
@@ -457,11 +455,11 @@ export function MainScreen({ data, searchInMenu = false }) {
 
       <main
         ref={content}
-        className={`mx-auto max-w-2xl px-4 pt-4 ${searching ? 'flex min-h-0 w-full flex-1 flex-col' : tab === 'matches' ? 'space-y-5' : 'space-y-4'}`}
+        className={`mx-auto max-w-2xl px-4 ${searching ? 'flex min-h-0 w-full flex-1 flex-col pt-1' : tab === 'matches' ? 'space-y-5 pt-4' : 'space-y-4 pt-4'}`}
       >
         {/* Bleibt beim Scrollen oben stehen, die Kopfzeile scrollt weg */}
         <div
-          className={`sticky top-0 z-30 -mx-4 -mt-4 bg-[#060708] px-4 py-2 ${searching ? 'shrink-0 touch-none' : tab === 'matches' ? 'mb-3' : 'mb-2'}`}
+          className={`sticky top-0 z-30 -mx-4 -mt-4 bg-[#060708] px-4 py-2 ${searching ? 'hidden' : tab === 'matches' ? 'mb-3' : 'mb-2'}`}
         >
           <div className="flex gap-2">
             <div className="flex min-w-0 flex-1 rounded-2xl bg-[#14161A] p-1 ring-1 ring-[#24272D]">
@@ -484,7 +482,7 @@ export function MainScreen({ data, searchInMenu = false }) {
                   {t.count !== undefined && (
                     <span
                       className={`caps-pill -my-1 ml-1.5 rounded-full px-1.5 text-[0.8em] tracking-normal [--pill-beside:1.25em] [--pill-h:1.7em] ${
-                        searchInMenu ? (tabs.length > 3 ? 'max-[389px]:hidden' : 'max-[339px]:hidden') : ''
+                        tabs.length > 3 ? 'max-[389px]:hidden' : 'max-[339px]:hidden'
                       } ${tab === t.id ? 'bg-[#060708]/15' : 'bg-[#8E95A2]/20'}`}
                     >
                       <span className="sr-only">, </span>
@@ -494,10 +492,14 @@ export function MainScreen({ data, searchInMenu = false }) {
                   )}
                 </button>
               ))}
+              {searchLook === 2 && searchButton && (
+                <>
+                  <span aria-hidden="true" className="ml-1 w-px shrink-0 self-stretch my-2.5 bg-[#2B2F37]" />
+                  {searchButton}
+                </>
+              )}
             </div>
-            {searchInMenu && season?.leagues.length > 0 && (
-              <SearchMenuButton open={searching} onClick={searching ? closeSearch : openSearch} />
-            )}
+            {searchLook !== 2 && searchButton}
           </div>
         </div>
 
@@ -597,16 +599,11 @@ export function MainScreen({ data, searchInMenu = false }) {
             {search.foundInLeague && standings}
           </SearchScroller>
         )}
-        {!searchInMenu && tab === 'standings' && view === 'table' && !searching && season?.leagues.length > 0 && (
-          <SearchButton onClick={openSearch} />
-        )}
         {tab === 'standings' && view === 'table' && !searching && (!season || season.leagues.length > 0) && (
           <MonthTitle
             month={season ? monthName(season.month) : nextMonth}
             people={season ? null : peopleText(season, players)}
-          >
-            {season && !searchInMenu && <SearchLabel onClick={openSearch} />}
-          </MonthTitle>
+          />
         )}
         {tab === 'standings' && view === 'table' && !search.isOpen && season && season.leagues.length > 0 && (
           <ResultsRow
