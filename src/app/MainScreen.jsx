@@ -13,7 +13,7 @@ import { FoundResults, ResultsTab, ResultsRow, newResults, newWinner, readSeen }
 import { RulesModal } from './RulesModal';
 import { withoutLeague } from '../backend/peopleOrder';
 import { PeopleSearch, usePeopleSearch } from './PeopleSearch';
-import { SearchButton } from './SearchField';
+import { SearchButton, SearchRow } from './SearchField';
 import { StandingsTab } from './StandingsTab';
 import { RecordLeagueMatchModal } from '../features/league/RecordLeagueMatchModal';
 import { AdminTab } from './AdminTab';
@@ -514,12 +514,15 @@ export function MainScreen({ data }) {
           </div>
         )}
         {tab === 'matches' && gamesFirst && nextMonthCard}
-        {tab === 'standings' && view === 'table' && (!season || season.leagues.length > 0) && (
+        {tab === 'standings' && view === 'table' && season && search.isOpen && (
+          <SearchRow value={search.query} onChange={search.type} onClose={search.close} />
+        )}
+        {tab === 'standings' && view === 'table' && !search.isOpen && (!season || season.leagues.length > 0) && (
           <MonthTitle
             month={season ? monthName(season.month) : nextMonth}
             people={season ? null : peopleText(season, players)}
           >
-            {season && <SearchButton open={search.isOpen} onClick={search.toggle} />}
+            {season && <SearchButton open={false} onClick={search.toggle} />}
           </MonthTitle>
         )}
         {tab === 'standings' && view === 'table' && season && search.isOpen && (
