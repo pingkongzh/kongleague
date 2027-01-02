@@ -5,6 +5,7 @@ export function realWinner(m) {
 }
 
 const playersOf = (m) => [m.player1Id, m.player2Id];
+const pairOf = (m) => playersOf(m).sort().join();
 
 /** Die Partie, mit der diese Partien alle gespielt waren; null, solange etwas offen ist oder ein Forfait dabei ist. */
 function completedBy(matches) {
@@ -19,12 +20,13 @@ function earliest(done) {
 }
 
 /**
- * Fun Facts des Monats, nur aus seinen eigenen Partien gerechnet: Map von der Partie zum Text, höchstens einer pro Partie,
+ * Fun Facts des Monats, aus seinen Partien gerechnet: Map von der Partie zum Text, höchstens einer pro Partie,
  * der seltenste zuerst. Nie zulasten von jemandem; Forfaits und uneinige Resultate zählen nicht.
- * @param season  mit leagues und matches
- * @param nameOf  Name zu einer Profil-Id
+ * @param season   mit leagues und matches
+ * @param nameOf   Name zu einer Profil-Id
+ * @param earlier  Partien früherer Monate, die neusten zuerst
  */
-export function funFacts({ leagues, matches }, nameOf) {
+export function funFacts({ leagues, matches }, nameOf, earlier = []) {
   const played = matches.filter(realWinner).sort((a, b) => new Date(a.enteredAt) - new Date(b.enteredAt));
   const facts = new Map();
   const add = (match, text) => !facts.has(match.id) && facts.set(match.id, text);
@@ -45,5 +47,16 @@ export function funFacts({ leagues, matches }, nameOf) {
   if (played.length > 0) add(played[0], 'Eröffnungsspiel'); // das allererste im Monat, nicht das erste einer Person
   const half = played[Math.ceil(matches.length / 2) - 1];
   if (half) add(half, 'Halbzeit in der KONGLeague');
+
+  // Letztes Mal gegen dieselbe Person verloren, in einem früheren Monat; jetzt gewonnen
+  const lastWinner = new Map();
+  earlier.filter(realWinner).forEach((m) => {
+    const pair = pairOf(m);
+    if (!lastWinner.has(pair)) lastWinner.set(pair, realWinner(m));
+  });
+  played.forEach((m) => {
+    const before = lastWinner.get(pairOf(m));
+    if (before && before !== realWinner(m)) add(m, 'Revanche geglückt');
+  });
   return facts;
 }

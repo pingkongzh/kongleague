@@ -15,8 +15,8 @@ const game = (player1Id, player2Id, score1 = 3, score2 = 1, more = {}) => ({
 });
 const open = (a, b) => game(a, b, null, null, { status: 'open' });
 const league = { id: 'l1', tier: 1, playerIds: ['Ada', 'Ben', 'Cleo', 'Dan', 'Eva'] };
-const facts = (matches) => {
-  const map = funFacts({ leagues: [league], matches }, (id) => id);
+const facts = (matches, earlier) => {
+  const map = funFacts({ leagues: [league], matches }, (id) => id, earlier);
   return matches.map((m) => map.get(m.id) ?? null);
 };
 
@@ -56,5 +56,31 @@ describe('Fun Facts', () => {
     const done = [...list.slice(0, 2), game('Ben', 'Cleo')];
     expect(facts(done)).toEqual(['Eröffnungsspiel', 'Ada als Erstes fertig', 'Als erste Liga fertig']);
     expect(facts([...done.slice(0, 2), { ...done[2], forfeitBy: 'Cleo' }])[2]).toBeNull();
+  });
+
+  describe('Revanche geglückt', () => {
+    const rest = Array.from({ length: 9 }, (_, i) => open('Dan', `z${i}`));
+    const label = (now, ...earlier) =>
+      facts(
+        [
+          game('Dan', 'Eva', 3, 1, { enteredAt: '2027-01-01T08:00:00Z' }),
+          now,
+          ...rest,
+          open('Ada', 'Dan'),
+          open('Ben', 'Dan'),
+        ],
+        earlier,
+      )[1];
+    it('wer das letzte gemeinsame Spiel eines früheren Monats verloren hat und jetzt gewinnt', () => {
+      expect(label(game('Ada', 'Ben'), game('Ben', 'Ada'))).toBe('Revanche geglückt');
+      expect(label(game('Ben', 'Ada', 1, 3), game('Ada', 'Ben', 0, 3))).toBe('Revanche geglückt');
+    });
+    it('es zählt nur das letzte Mal, kein Forfait und niemand anderes', () => {
+      expect(label(game('Ada', 'Ben'), game('Ada', 'Ben'), game('Ben', 'Ada'))).toBeNull();
+      expect(label(game('Ada', 'Ben'), game('Ben', 'Ada', 3, 0, { forfeitBy: 'Ada' }))).toBeNull();
+      expect(label(game('Ada', 'Ben', 3, 0, { forfeitBy: 'Ben' }), game('Ben', 'Ada'))).toBeNull();
+      expect(label(game('Ada', 'Ben'), game('Cleo', 'Ada'))).toBeNull();
+      expect(label(game('Ada', 'Ben'))).toBeNull();
+    });
   });
 });

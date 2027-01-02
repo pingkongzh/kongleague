@@ -275,10 +275,10 @@ export function ResultsRow({ results, winner = null, season, playersById, onOpen
 const BoxTitle = ({ children }) => <h2 className="pt-4 pb-3 text-sm font-black text-[#F4ECC2]">{children}</h2>;
 
 /** Was orange bei einer Partie steht, höchstens etwas: das Highlight, sonst ein Fun Fact. Nur der häufige Krimi geht ihm nach. */
-function matchLabels(results, playersById, season) {
+function matchLabels(results, playersById, season, earlier) {
   const nameOf = (id) => playersById[id]?.nickname || 'Ehemaliges Mitglied';
   const kinds = new Map(allHighlights(results, playersById, season).map((h) => [h.match.id, h]));
-  const facts = funFacts(season, nameOf);
+  const facts = funFacts(season, nameOf, earlier);
   return ({ id }) => {
     const { kind, groupWinner } = kinds.get(id) ?? {};
     // Den Gruppensieg kann auch jemand holen, der hier nicht gespielt hat
@@ -289,12 +289,12 @@ function matchLabels(results, playersById, season) {
 
 /**
  * Alle Resultate in einer Liste, das neuste zuerst, der Rest auf Wunsch. Ein Highlight oder Fun Fact steht orange bei der Partie, die es
- * entschieden hat. fresh: Partien mit „neu“-Punkt. winner: siehe WinnerRow.
+ * entschieden hat. fresh: Partien mit „neu“-Punkt. winner: siehe WinnerRow. earlier: siehe useEarlierMatches.
  */
-function ResultList({ title, results, winner, season, me, playersById, onSelectMember, fresh = new Set() }) {
+function ResultList({ title, results, winner, season, me, playersById, onSelectMember, fresh = new Set(), earlier }) {
   const [count, setCount] = useState(FIRST);
   const leagues = Object.fromEntries(season.leagues.map((l) => [l.id, l]));
-  const labels = matchLabels(results, playersById, season);
+  const labels = matchLabels(results, playersById, season, earlier);
   return (
     <RowsBox>
       {title && <BoxTitle>{title}</BoxTitle>}
@@ -353,7 +353,7 @@ function useLevelFilter(results, season, me, playersById) {
 }
 
 /** Tab „Ligen“, Ansicht „Resultate“: Fortschritt und alle Resultate des Monats in einer Liste. */
-export function ResultsTab({ season, me, playersById, onSelectMember, onSeen, onBack }) {
+export function ResultsTab({ season, earlier, me, playersById, onSelectMember, onSeen, onBack }) {
   const [seen] = useState(readSeen); // Stand beim Öffnen, damit „Neu“ stehen bleibt, solange man schaut
   const results = recentResults(season);
   const { filters, level, setLevel, fits, keep } = useLevelFilter(results, season, me, playersById);
@@ -388,7 +388,7 @@ export function ResultsTab({ season, me, playersById, onSelectMember, onSeen, on
       <ResultList
         key={level}
         results={results.filter(keep)}
-        {...{ winner, season, me, playersById, onSelectMember, fresh }}
+        {...{ winner, season, earlier, me, playersById, onSelectMember, fresh }}
       />
     </div>
   );

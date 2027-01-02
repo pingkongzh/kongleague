@@ -3,6 +3,7 @@ import { confirmResult, disputeResult, giveForfeit, revokeForfeit, submitResult 
 import { matchState } from '../backend/matchState';
 import { requiredStatus } from '../backend/requiredStatus';
 import { backendConfig } from '../backend/config';
+import { useEarlierMatches } from '../backend/useEarlierMatches';
 import { SupportButton } from '../components/SupportButton';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { PlayerCard } from './PlayerCard';
@@ -210,6 +211,7 @@ export function MainScreen({ data }) {
   const outside = season && season.id === activeSeason?.id ? withoutLeague(season, players) : [];
   const search = usePeopleSearch(season, playersById, outside);
   const [view, setView] = useState('table'); // im Tab „Ligen“: 'table' oder 'results'
+  const earlier = useEarlierMatches(season, seasons, tab === 'standings');
   const content = useRef(null);
   // Jeder Tab beginnt oben. Wer schon gescrollt hat, behält das Menü an derselben Stelle.
   useLayoutEffect(() => {
@@ -538,6 +540,7 @@ export function MainScreen({ data }) {
         {tab === 'standings' && view === 'results' && season && season.leagues.length > 0 && (
           <ResultsTab
             season={season}
+            earlier={earlier}
             me={me}
             playersById={playersById}
             onSelectMember={setMemberId}
@@ -567,6 +570,7 @@ export function MainScreen({ data }) {
                 {search.foundInLeague && (
                   <FoundResults
                     season={season}
+                    earlier={earlier}
                     found={search.foundInLeague}
                     me={me}
                     playersById={playersById}

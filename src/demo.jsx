@@ -20,6 +20,14 @@ supabase.from = () => {
       if (column === 'league_id') rows = rows.filter((m) => m.leagueId === id);
       return query;
     },
+    // frühere Monate: Topspin Toni hat gegen Kantenball verloren, Kantenball gegen Milo
+    in: () => {
+      rows = [{ ...matches[0], player1Id: 'p11', player2Id: 'p10', score1: 3, score2: 1, status: 'entered' }];
+      return query;
+    },
+    not: () => query,
+    order: () => query,
+    limit: () => query,
     then: (done) =>
       done({
         data: rows.map((m) => ({
@@ -148,7 +156,7 @@ const data = {
   playersById: Object.fromEntries(players.map((p) => [p.id, p])),
   season,
   activeSeason: season,
-  seasons: [season],
+  seasons: season.lastWinner ? [season, { id: 's0', month: '2026-12', label: 'Dezember 2026' }] : [season],
   activeLeagues: leagues,
   newMemberIds: new Set(['neu0', 'neu1']),
   activeMemberIds: new Set(inLeagueIds),
