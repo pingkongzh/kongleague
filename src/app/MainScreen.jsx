@@ -204,8 +204,7 @@ function NoSeason({ me, nextMonth }) {
 // Testversion: ?animation=kopfball zeigt eine Header-Animation bei jedem Laden (Namen in headerShow.js)
 const headerPreview = new URLSearchParams(globalThis.location?.search).get('animation');
 
-/** searchLook: Entwurf für die Lupe im Menü, 1 bis 4 (Testseite). */
-export function MainScreen({ data, searchLook = 1 }) {
+export function MainScreen({ data }) {
   const { me, players, playersById, season, activeSeason, seasons, selectSeason, reload } = data;
   const [tab, setTab] = useState(() => tabFromUrl(window.location.search, me.role === 'admin') || 'matches');
   const notifications = useNotifications(me.id);
@@ -394,7 +393,6 @@ export function MainScreen({ data, searchLook = 1 }) {
     />
   );
 
-  const searchButton = season?.leagues.length > 0 && <SearchButton look={searchLook} onClick={openSearch} />;
   const standings = season && season.leagues.length > 0 && (
     <>
       <StandingsTab
@@ -461,45 +459,42 @@ export function MainScreen({ data, searchLook = 1 }) {
         <div
           className={`sticky top-0 z-30 -mx-4 -mt-4 bg-[#060708] px-4 py-2 ${searching ? 'hidden' : tab === 'matches' ? 'mb-3' : 'mb-2'}`}
         >
-          <div className="flex gap-2">
-            <div className="flex min-w-0 flex-1 rounded-2xl bg-[#14161A] p-1 ring-1 ring-[#24272D]">
-              {tabs.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => {
-                    // Nochmals auf denselben Tab tippen führt ganz nach oben, auch zum Profil
-                    if (t.id === tab) window.scrollTo({ top: 0, behavior: 'smooth' });
-                    setTab(t.id);
-                    search.close();
-                    setView('table');
-                  }}
-                  className={`min-h-11 flex-auto rounded-xl px-1 text-[13px] font-bold tracking-[-0.01em] whitespace-nowrap transition ${
-                    tabs.length > 3 ? 'max-[359px]:text-[11px]' : ''
-                  } ${tab === t.id ? 'bg-[#DE754B] text-[#060708]' : 'text-[#8E95A2] hover:text-[#F4ECC2]'}`}
-                >
-                  {t.label}
-                  {t.count !== undefined && (
-                    <span
-                      className={`caps-pill -my-1 ml-1.5 rounded-full px-1.5 text-[0.8em] tracking-normal [--pill-beside:1.25em] [--pill-h:1.7em] ${
-                        tabs.length > 3 ? 'max-[389px]:hidden' : 'max-[339px]:hidden'
-                      } ${tab === t.id ? 'bg-[#060708]/15' : 'bg-[#8E95A2]/20'}`}
-                    >
-                      <span className="sr-only">, </span>
-                      {t.count}
-                      <span className="sr-only"> Leute</span>
-                    </span>
-                  )}
-                </button>
-              ))}
-              {searchLook === 2 && searchButton && (
-                <>
-                  <span aria-hidden="true" className="ml-1 w-px shrink-0 self-stretch my-2.5 bg-[#2B2F37]" />
-                  {searchButton}
-                </>
-              )}
-            </div>
-            {searchLook !== 2 && searchButton}
+          <div className="flex rounded-2xl bg-[#14161A] p-1 ring-1 ring-[#24272D]">
+            {tabs.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => {
+                  // Nochmals auf denselben Tab tippen führt ganz nach oben, auch zum Profil
+                  if (t.id === tab) window.scrollTo({ top: 0, behavior: 'smooth' });
+                  setTab(t.id);
+                  search.close();
+                  setView('table');
+                }}
+                className={`min-h-11 flex-auto rounded-xl px-1 text-[13px] font-bold tracking-[-0.01em] whitespace-nowrap transition ${
+                  tabs.length > 3 ? 'max-[359px]:text-[11px]' : ''
+                } ${tab === t.id ? 'bg-[#DE754B] text-[#060708]' : 'text-[#8E95A2] hover:text-[#F4ECC2]'}`}
+              >
+                {t.label}
+                {t.count !== undefined && (
+                  <span
+                    className={`caps-pill -my-1 ml-1.5 rounded-full px-1.5 text-[0.8em] tracking-normal [--pill-beside:1.25em] [--pill-h:1.7em] ${
+                      tabs.length > 3 ? 'max-[389px]:hidden' : 'max-[339px]:hidden'
+                    } ${tab === t.id ? 'bg-[#060708]/15' : 'bg-[#8E95A2]/20'}`}
+                  >
+                    <span className="sr-only">, </span>
+                    {t.count}
+                    <span className="sr-only"> Leute</span>
+                  </span>
+                )}
+              </button>
+            ))}
+            {season?.leagues.length > 0 && (
+              <>
+                <span aria-hidden="true" className="ml-1 w-px shrink-0 self-stretch my-2.5 bg-[#2B2F37]" />
+                <SearchButton onClick={openSearch} />
+              </>
+            )}
           </div>
         </div>
 
