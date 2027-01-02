@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { funFacts, realWinner } from '../backend/funFacts';
 import { groupWins } from '../backend/leagueWinner';
 import { fitsLevel, levelFilters, myLeague } from '../backend/peopleOrder';
 import { sttRank } from '../rules/placement';
@@ -45,12 +46,6 @@ export function newWinner(season, seen) {
 /** Nach Wichtigkeit: Eine Partie gehört nur zur ersten Art, die passt. */
 const GROUP_WIN = 'Gruppensieg';
 const KINDS = ['Ohne Satzverlust', 'Ungeschlagen', GROUP_WIN, 'Überraschung', 'Krimi'];
-
-/** Wer eine Partie gewonnen hat; null ohne Resultat, bei einem Forfait oder solange man uneinig ist. */
-function realWinner(m) {
-  if (m.score1 === null || m.score2 === null || m.status === 'disputed' || m.forfeitBy) return null;
-  return m.score1 > m.score2 ? m.player1Id : m.player2Id;
-}
 
 /** Hat die Person alle ihre Partien des Monats gewonnen, und ist diese die letzte davon? */
 function completesPerfectMonth(m, winner, season) {
@@ -279,32 +274,40 @@ export function ResultsRow({ results, winner = null, season, playersById, onOpen
 
 const BoxTitle = ({ children }) => <h2 className="pt-4 pb-3 text-sm font-black text-[#F4ECC2]">{children}</h2>;
 
+/** Was orange bei einer Partie steht, höchstens etwas: das Highlight, sonst ein Fun Fact. Nur der häufige Krimi geht ihm nach. */
+function matchLabels(results, playersById, season) {
+  const nameOf = (id) => playersById[id]?.nickname || 'Ehemaliges Mitglied';
+  const kinds = new Map(allHighlights(results, playersById, season).map((h) => [h.match.id, h]));
+  const facts = funFacts(season, monthName(season.month), nameOf);
+  return ({ id }) => {
+    const { kind, groupWinner } = kinds.get(id) ?? {};
+    // Den Gruppensieg kann auch jemand holen, der hier nicht gespielt hat
+    if (groupWinner) return `${kind} ${nameOf(groupWinner)}`;
+    return kind && kind !== 'Krimi' ? kind : (facts.get(id) ?? kind);
+  };
+}
+
 /**
- * Alle Resultate in einer Liste, das neuste zuerst, der Rest auf Wunsch. Ein Highlight steht orange bei der Partie, die es
+ * Alle Resultate in einer Liste, das neuste zuerst, der Rest auf Wunsch. Ein Highlight oder Fun Fact steht orange bei der Partie, die es
  * entschieden hat. fresh: Partien mit „neu“-Punkt. winner: siehe WinnerRow.
  */
 function ResultList({ title, results, winner, season, me, playersById, onSelectMember, fresh = new Set() }) {
   const [count, setCount] = useState(FIRST);
   const leagues = Object.fromEntries(season.leagues.map((l) => [l.id, l]));
-  const kinds = new Map(allHighlights(results, playersById, season).map((h) => [h.match.id, h]));
+  const labels = matchLabels(results, playersById, season);
   return (
     <RowsBox>
       {title && <BoxTitle>{title}</BoxTitle>}
       {winner && <WinnerRow {...{ winner, playersById, onSelectMember }} />}
       {results.slice(0, count).map((m) => {
         const own = leagues[m.leagueId]?.playerIds.includes(me.id);
-        const { kind, groupWinner } = kinds.get(m.id) ?? {};
+        const label = labels(m);
         return (
           <ResultRow key={m.id} match={m} playersById={playersById} onSelectMember={onSelectMember}>
             {fresh.has(m.id) && <NewDot className="mr-1.5 mb-px" label="neu" />}
-            {kind && (
+            {label && (
               <>
-                <Kind>
-                  {kind}
-                  {/* Den Gruppensieg kann auch jemand holen, der hier nicht gespielt hat */}
-                  {groupWinner && ` ${playersById[groupWinner]?.nickname || 'Ehemaliges Mitglied'}`}
-                </Kind>{' '}
-                ·{' '}
+                <Kind>{label}</Kind> ·{' '}
               </>
             )}
             {own ? 'Deine Liga' : leagues[m.leagueId]?.name} · {timeAgo(m.enteredAt)}
