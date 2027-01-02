@@ -333,13 +333,8 @@ export function ResultsRow({ results, winner = null, season, playersById, onOpen
     >
       <span className="min-w-0 flex-1">
         <span className="mb-0.5 flex items-baseline gap-2 text-base leading-6">
-          Resultate{' '}
-          {count > 0 && (
-            <>
-              <NewCount count={count} className="[--pill-beside:16px]" />
-              <span className="sr-only"> neu</span>
-            </>
-          )}
+          {count === 0 ? 'Resultate' : count === 1 ? 'Neues Resultat' : 'Neue Resultate'}{' '}
+          {count > 0 && <NewCount count={count} className="[--pill-beside:16px]" />}
         </span>{' '}
         {/* Bricht um statt zu kürzen, damit nichts fehlt */}
         <span className="block text-[13px] leading-[19px]">
