@@ -215,10 +215,12 @@ export function MainScreen({ data }) {
   const content = useRef(null);
   const foundId = search.found?.id;
   // Jeder Tab beginnt oben, auch die Suche und die gefundene Person. Wer schon gescrollt hat, behält das Menü an derselben Stelle.
-  useLayoutEffect(() => {
+  // Die Suche beginnt immer mit dem Menü zuoberst, dann bewegen sich beim Scrollen nur die Gesichter.
+  const toTop = () => {
     const menuTop = content.current.offsetTop;
-    if (window.scrollY > menuTop) window.scrollTo(0, menuTop);
-  }, [tab, view, search.isOpen, foundId]);
+    if (search.isOpen || window.scrollY > menuTop) window.scrollTo(0, menuTop);
+  };
+  useLayoutEffect(toTop, [tab, view, search.isOpen, search.query, foundId]);
   const newLeague = useNewLeagueOnce(me.id, season?.month, tab === 'matches');
   const [countdown, setCountdown] = useState(false); // Silvester-Feuerwerk über dem ganzen Bildschirm
   const [seen, setSeen] = useState(readSeen); // letzter Blick auf die Resultate
@@ -530,7 +532,12 @@ export function MainScreen({ data }) {
           </MonthTitle>
         )}
         {tab === 'standings' && view === 'table' && season && search.isOpen && (
-          <PeopleSearch {...{ search, me, nextMonth }} newMemberIds={data.newMemberIds} onSelectMember={setMemberId} />
+          <PeopleSearch
+            {...{ search, me, nextMonth }}
+            onFilter={toTop}
+            newMemberIds={data.newMemberIds}
+            onSelectMember={setMemberId}
+          />
         )}
         {tab === 'standings' && view === 'table' && !search.isOpen && season && season.leagues.length > 0 && (
           <ResultsRow

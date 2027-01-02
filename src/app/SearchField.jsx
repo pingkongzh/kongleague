@@ -68,12 +68,13 @@ export function SearchLabel({ onClick }) {
 }
 
 /**
- * Offene Suche im Tab „Ligen“: Das Feld steht anstelle des Monats, rechts daneben der Knopf (SearchButton). Ohne autoFocus: Die Tastatur würde die Gesichter verdecken.
+ * Offene Suche im Tab „Ligen“: Das Feld steht anstelle des Monats, rechts daneben der Knopf (SearchButton).
+ * Beides bleibt beim Scrollen stehen, zusammen mit den Filtern (PeoplePicker): Nur die Gesichter bewegen sich. Ohne autoFocus: Die Tastatur würde die Gesichter verdecken.
  */
 export function SearchRow({ value, onChange }) {
   return (
-    <div className="flex items-center pt-1.5 pr-[54px] pb-1.5 pl-0.5">
-      <div className="-my-1.5 flex h-11 min-w-0 flex-1 items-center rounded-full border border-[#24272D] bg-[#181A1E] pl-4 focus-within:border-[#DE754B]/60">
+    <div className="sticky top-[67px] z-10 -mx-4 -mt-[9px] mb-0 bg-[#060708] pt-[9px] pr-[70px] pb-4 pl-[18px] shadow-[0_1px_0_#060708]">
+      <div className="flex h-11 min-w-0 flex-1 items-center rounded-full border border-[#24272D] bg-[#181A1E] pl-4 focus-within:border-[#DE754B]/60">
         <Search aria-hidden="true" className="h-5 w-5 shrink-0 text-[#DE754B]" strokeWidth={2.5} />
         <input
           type="text"
