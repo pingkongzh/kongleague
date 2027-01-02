@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitsLevel, withoutLeague, levelFilters, myLeague, outsideTag, sortByCloseness } from './peopleOrder';
+import { fitsLevel, withoutLeague, levelFilters, myLeague, groupByLevel, outsideTag, sortByLevel } from './peopleOrder';
 
 const person = (nickname, sttClass, avatarUrl = null) => ({ id: nickname, nickname, sttClass, avatarUrl });
 const people = [
@@ -32,10 +32,25 @@ describe('Filter der Suche', () => {
   });
 });
 
-it('ähnlichste Klassierung zuerst, bei gleicher zuerst mit Foto', () => {
-  const order = (sttClass) => sortByCloseness(people, { sttClass }).map((p) => p.nickname);
-  expect(order('C9').slice(0, 3)).toEqual(['Dan', 'Cleo', 'Ben']);
-  expect(order(null)[0]).toBe('Flo');
+it('mein Niveau zuerst, darin nach Klassierung und dann nach Name', () => {
+  const more = [person('Zoe', 'C10'), person('Gil', 'B13'), ...[...people].reverse()];
+  const order = (sttClass) => sortByLevel(more, { sttClass }).map((p) => p.nickname);
+  expect(order('C7')).toEqual(['Zoe', 'Cleo', 'Dan', 'Ben', 'Gil', 'Ada', 'Eva', 'Flo']);
+  expect(order(null)).toEqual(['Flo', 'Eva', 'Zoe', 'Cleo', 'Dan', 'Ben', 'Gil', 'Ada']);
+});
+
+it('geschätzte am Schluss ihres Niveaus, auch hinter schwächeren Klassierungen', () => {
+  const list = [person('Ava', '≈ C-Niveau'), person('Bo', 'D5'), person('Cem', 'C6'), person('Dea', 'C10')];
+  expect(sortByLevel(list, { sttClass: 'C9' }).map((p) => p.nickname)).toEqual(['Dea', 'Cem', 'Ava', 'Bo']);
+});
+
+it('je Niveau ein Titel, leere fehlen', () => {
+  const groups = groupByLevel(people.slice(0, 5), { sttClass: 'D2' });
+  expect(groups.map((g) => [g.title, ...g.people.map((p) => p.nickname)])).toEqual([
+    ['Mein Niveau', 'Eva'],
+    ['C', 'Cleo', 'Dan', 'Ben'],
+    ['A/B', 'Ada'],
+  ]);
 });
 
 describe('gemischte Gruppe', () => {
@@ -79,9 +94,5 @@ describe('Tags ohne Liga', () => {
     expect(tag('pause', 'paused')).toBe('Pausiert');
     expect(tag('gesperrt', 'blocked')).toBe('Pausiert');
     expect(tag('liga', 'paused')).toBeNull();
-  });
-  it('bei gleicher Nähe zuerst Leute in einer Liga, auch ohne Foto', () => {
-    const tags = { Dan: 'Pausiert', Cleo: null };
-    expect(sortByCloseness(people.slice(2, 4), { sttClass: 'C9' }, (p) => tags[p.nickname])[0].nickname).toBe('Cleo');
   });
 });
