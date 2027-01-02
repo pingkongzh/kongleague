@@ -3,8 +3,8 @@
 // sinken alle drei hinter die Bordkarte, Kong fliegt von links wieder herein, und die Geschichte beginnt von vorne.
 // Hier steht nur, wer wann wo ist (gezeichnet wird in `startScene.js`). Masse in Pixeln der Vorlage, Zeiten in Sekunden.
 
-/** So lange jongliert Kong, bevor ihm der Ball herunterfällt: zwei ganze Jonglier-Runden. */
-export const STORY_START = 6;
+/** So lange jongliert Kong, bevor ihm der Ball herunterfällt: eine Jonglier-Runde, das sind vier Schläge. */
+export const STORY_START = 3;
 
 const CYCLE = 3;
 /** Drei kleine und ein hoher Ball pro Runde. */
@@ -132,7 +132,7 @@ function paddleInStory(s) {
 const diveHeight = (s) => mix(-181, DIVE_HEIGHT, ramp(s, PEAK, 3)) + 5 * Math.sin((s - PEAK) * 8) * ramp(s, 3, 3.5);
 
 // --- Endlosschlaufe: Kong, Ball und Schläger sinken hinter die Bordkarte, dann fliegt Kong von links wieder herein.
-export const LOOP = 36;
+export const LOOP = 25.8;
 const SINK = { from: 16.3, to: 18.6, slow: 8, fast: 330 };
 /** So weit sind alle drei am Schirm schon gesunken: erst fast gar nicht, am Schluss zügig. */
 function sunk(s) {
@@ -141,7 +141,11 @@ function sunk(s) {
   const gained = length * (u ** 3 - u ** 4 / 2) + Math.max(0, s - SINK.to);
   return SINK.slow * Math.max(0, s - 7.5) + SINK.fast * gained;
 }
-const RETURN = { from: 27.6, length: 4.2 };
+/**
+ * Der Anflug reicht über das Ende der Schlaufe hinaus: Mit der neuen Runde kommt Kong ins Bild, nach seinen vier Schlägen
+ * ist der Flieger an seinem Platz. Beim Öffnen der Seite ist er schon da.
+ */
+const RETURN = { from: 24.6, length: 4.2 };
 
 /** Abstand von Kong zu seinem Platz im Cockpit, nach unten positiv. */
 function kongHeight(s) {
@@ -168,11 +172,13 @@ function planeInStory(s) {
  * heisst, dass der Rand des Cockpits Kong verdeckt, `chute` geht von 0 (zu) bis 1 (offen). `turn` ist Kongs Drehung, `sway` die des Schirms.
  */
 export function storyAt(time) {
-  const t = ((time % LOOP) + LOOP) % LOOP;
+  const round = Math.floor(time / LOOP);
+  const t = time - round * LOOP;
   const back = t >= RETURN.from;
   if (t < STORY_START || back) {
-    const left = back ? 1 - clamp((t - RETURN.from) / RETURN.length) : 0;
-    const { ball, ...paddle } = juggle(t);
+    const flown = t - RETURN.from + (back ? 0 : LOOP);
+    const left = back || round > 0 ? 1 - clamp(flown / RETURN.length) : 0;
+    const { ball, ...paddle } = juggle(back ? t - LOOP : t);
     return {
       // Kommt schnell herein und bremst sanft auf seinen Platz ab, am Anfang etwas tiefer
       enter: { x: -1300 * left ** 3, y: 110 * left ** 2 * (3 - 2 * left) },

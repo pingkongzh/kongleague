@@ -52,14 +52,17 @@ describe('storyAt', () => {
 
   it('räumt den Himmel, bevor Kong wieder hereinfliegt, und beginnt nahtlos von vorne', () => {
     // Auf dem höchsten Handy liegt die Oberkante der Bordkarte bei etwa 1600, Kongs Schirm beginnt 360 über y = 600
-    const end = storyAt(27.5);
+    const end = storyAt(24.5);
     expect(end.kong.y).toBeGreaterThan(1360);
     expect(end.ball.y).toBeGreaterThan(1750);
-    expect(storyAt(27.6).enter.x).toBe(-1300);
+    expect(storyAt(24.6).enter.x).toBeCloseTo(-1300);
     const last = storyAt(LOOP - 1e-6);
-    expect(last.enter.x).toBeCloseTo(0);
-    expect(last.ball.y).toBeCloseTo(storyAt(0).ball.y, 1);
-    expect(storyAt(LOOP + 3)).toEqual(storyAt(3));
+    const next = storyAt(LOOP);
+    expect(last.enter.x).toBeCloseTo(next.enter.x, 1);
+    expect(last.ball.y).toBeCloseTo(next.ball.y, 1);
+    // Beim Absturz des Balls ist der Flieger an seinem Platz
+    expect(storyAt(LOOP + STORY_START - 1e-6).enter.x).toBeCloseTo(0);
+    expect(storyAt(LOOP + 9).kong.y).toBeCloseTo(storyAt(9).kong.y);
   });
 
   it('bewegt Kong und den Ball ohne Sprünge', () => {
