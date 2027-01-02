@@ -179,6 +179,18 @@ if (wanted || !localStorage.getItem('kongleague_results_seen_v1')) {
   );
 }
 
+// Umschalter oben: ?lupe=schwebend zeigt die Lupe im Tab „Ligen“ statt neben dem Menü, ?admin=1 das Menü der Admins
+const params = new URLSearchParams(window.location.search);
+const floating = params.get('lupe') === 'schwebend';
+const asAdmin = params.get('admin') === '1';
+if (asAdmin) me.role = 'admin';
+const go = (key, value) => () => {
+  if (value) params.set(key, value);
+  else params.delete(key);
+  window.location.href = `${window.location.pathname}?${params}`;
+};
+const choice = (on) => `rounded-full px-2.5 py-1 ${on ? 'bg-[#060708] text-[#F4ECC2]' : 'underline'}`;
+
 ReactDOM.createRoot(document.getElementById('root')).render(
   <>
     <p className="bg-[#F4ECC2] px-4 py-1.5 text-center text-xs font-bold text-[#060708]">
@@ -196,7 +208,18 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         Kong nochmals zeigen
       </button>
     </p>
-    <MainScreen data={data} />
+    <div className="flex justify-center gap-1 bg-[#F4ECC2] px-2 pb-1.5 text-xs font-bold text-[#060708]">
+      <button type="button" className={choice(!floating)} onClick={go('lupe', '')}>
+        A: im Menü
+      </button>
+      <button type="button" className={choice(floating)} onClick={go('lupe', 'schwebend')}>
+        B: schwebend
+      </button>
+      <button type="button" className={choice(asAdmin)} onClick={go('admin', asAdmin ? '' : '1')}>
+        als Admin
+      </button>
+    </div>
+    <MainScreen data={data} searchInMenu={!floating} />
   </>,
 );
 // Gleich im Tab „Ligen“ starten, ausser für Kong

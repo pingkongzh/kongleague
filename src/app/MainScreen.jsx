@@ -13,7 +13,7 @@ import { FoundResults, ResultsTab, ResultsRow, newResults, newWinner, readSeen }
 import { RulesModal } from './RulesModal';
 import { withoutLeague } from '../backend/peopleOrder';
 import { PeopleSearch, usePeopleSearch } from './PeopleSearch';
-import { SearchButton, SearchLabel, SearchRow, SearchScroller } from './SearchField';
+import { SearchButton, SearchLabel, SearchMenuButton, SearchRow, SearchScroller } from './SearchField';
 import { StandingsTab } from './StandingsTab';
 import { RecordLeagueMatchModal } from '../features/league/RecordLeagueMatchModal';
 import { AdminTab } from './AdminTab';
@@ -205,7 +205,8 @@ function NoSeason({ me, nextMonth }) {
 // Testversion: ?animation=kopfball zeigt eine Header-Animation bei jedem Laden (Namen in headerShow.js)
 const headerPreview = new URLSearchParams(globalThis.location?.search).get('animation');
 
-export function MainScreen({ data }) {
+/** searchInMenu: Die Lupe steht neben dem Menü, in jedem Tab, statt schwebend im Tab „Ligen“ (Testseite). */
+export function MainScreen({ data, searchInMenu = false }) {
   const { me, players, playersById, season, activeSeason, seasons, selectSeason, reload } = data;
   const [tab, setTab] = useState(() => tabFromUrl(window.location.search, me.role === 'admin') || 'matches');
   const notifications = useNotifications(me.id);
@@ -223,12 +224,25 @@ export function MainScreen({ data }) {
   const searching = search.isOpen && tab === 'standings' && view === 'table';
   const screen = useVisualViewport(searching);
   const searchBox = useRef(null);
-  const scrolledTo = useRef(0);
+  const before = useRef(null);
   const openSearch = () => {
-    scrolledTo.current = window.scrollY;
+    before.current = { tab, view, scrollY: window.scrollY };
+    setTab('standings');
+    setView('table');
     search.toggle();
   };
-  useLayoutEffect(() => (searching ? () => window.scrollTo(0, scrolledTo.current) : undefined), [searching]);
+  const closeSearch = () => {
+    setTab(before.current.tab);
+    setView(before.current.view);
+    search.close();
+  };
+  // Mit einem Tipp ins Menü verlässt man die Suche auch, dann beginnt der Tab oben
+  useLayoutEffect(() => {
+    if (!searching && before.current) {
+      if (tab === before.current.tab && view === before.current.view) window.scrollTo(0, before.current.scrollY);
+      before.current = null;
+    }
+  }, [searching, tab, view]);
   const searchToTop = () => {
     searchBox.current?.scrollTo(0, 0);
   };
@@ -413,7 +427,9 @@ export function MainScreen({ data }) {
       className={searching ? 'fixed inset-x-0 top-0 flex h-dvh flex-col overflow-hidden bg-[#060708]' : 'pb-16'}
       style={screen ?? undefined}
     >
-      {searching && <SearchRow value={search.query} onChange={search.type} onClose={search.close} />}
+      {searching && (
+        <SearchRow value={search.query} onChange={search.type} onClose={searchInMenu ? null : closeSearch} />
+      )}
       {/* iOS 26 macht in der App vom Startbildschirm den oberen Rand unscharf, ausser dort liegt ein `sticky` oder `fixed`
           Element mit deckendem Hintergrund über die ganze Breite. Der negative Wert ist grösser als die Kopfzeile: Sie
           bleibt also nie hängen und scrollt wie gewohnt weg. Darum steht auch nichts darüber. */}
@@ -447,36 +463,41 @@ export function MainScreen({ data }) {
         <div
           className={`sticky top-0 z-30 -mx-4 -mt-4 bg-[#060708] px-4 py-2 ${searching ? 'shrink-0 touch-none' : tab === 'matches' ? 'mb-3' : 'mb-2'}`}
         >
-          <div className="flex rounded-2xl bg-[#14161A] p-1 ring-1 ring-[#24272D]">
-            {tabs.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => {
-                  // Nochmals auf denselben Tab tippen führt ganz nach oben, auch zum Profil
-                  if (t.id === tab) window.scrollTo({ top: 0, behavior: 'smooth' });
-                  setTab(t.id);
-                  search.close();
-                  setView('table');
-                }}
-                className={`min-h-11 flex-auto rounded-xl px-1 text-[13px] font-bold tracking-[-0.01em] whitespace-nowrap transition ${
-                  tabs.length > 3 ? 'max-[359px]:text-[11px]' : ''
-                } ${tab === t.id ? 'bg-[#DE754B] text-[#060708]' : 'text-[#8E95A2] hover:text-[#F4ECC2]'}`}
-              >
-                {t.label}
-                {t.count !== undefined && (
-                  <span
-                    className={`caps-pill -my-1 ml-1.5 rounded-full px-1.5 text-[0.8em] tracking-normal [--pill-beside:1.25em] [--pill-h:1.7em] ${
-                      tab === t.id ? 'bg-[#060708]/15' : 'bg-[#8E95A2]/20'
-                    }`}
-                  >
-                    <span className="sr-only">, </span>
-                    {t.count}
-                    <span className="sr-only"> Leute</span>
-                  </span>
-                )}
-              </button>
-            ))}
+          <div className="flex gap-2">
+            <div className="flex min-w-0 flex-1 rounded-2xl bg-[#14161A] p-1 ring-1 ring-[#24272D]">
+              {tabs.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => {
+                    // Nochmals auf denselben Tab tippen führt ganz nach oben, auch zum Profil
+                    if (t.id === tab) window.scrollTo({ top: 0, behavior: 'smooth' });
+                    setTab(t.id);
+                    search.close();
+                    setView('table');
+                  }}
+                  className={`min-h-11 flex-auto rounded-xl px-1 text-[13px] font-bold tracking-[-0.01em] whitespace-nowrap transition ${
+                    tabs.length > 3 ? 'max-[359px]:text-[11px]' : ''
+                  } ${tab === t.id ? 'bg-[#DE754B] text-[#060708]' : 'text-[#8E95A2] hover:text-[#F4ECC2]'}`}
+                >
+                  {t.label}
+                  {t.count !== undefined && (
+                    <span
+                      className={`caps-pill -my-1 ml-1.5 rounded-full px-1.5 text-[0.8em] tracking-normal [--pill-beside:1.25em] [--pill-h:1.7em] ${
+                        searchInMenu ? (tabs.length > 3 ? 'max-[389px]:hidden' : 'max-[339px]:hidden') : ''
+                      } ${tab === t.id ? 'bg-[#060708]/15' : 'bg-[#8E95A2]/20'}`}
+                    >
+                      <span className="sr-only">, </span>
+                      {t.count}
+                      <span className="sr-only"> Leute</span>
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+            {searchInMenu && season?.leagues.length > 0 && (
+              <SearchMenuButton open={searching} onClick={searching ? closeSearch : openSearch} />
+            )}
           </div>
         </div>
 
@@ -576,7 +597,7 @@ export function MainScreen({ data }) {
             {search.foundInLeague && standings}
           </SearchScroller>
         )}
-        {tab === 'standings' && view === 'table' && !searching && season && season.leagues.length > 0 && (
+        {!searchInMenu && tab === 'standings' && view === 'table' && !searching && season?.leagues.length > 0 && (
           <SearchButton onClick={openSearch} />
         )}
         {tab === 'standings' && view === 'table' && !searching && (!season || season.leagues.length > 0) && (
@@ -584,7 +605,7 @@ export function MainScreen({ data }) {
             month={season ? monthName(season.month) : nextMonth}
             people={season ? null : peopleText(season, players)}
           >
-            {season && <SearchLabel onClick={openSearch} />}
+            {season && !searchInMenu && <SearchLabel onClick={openSearch} />}
           </MonthTitle>
         )}
         {tab === 'standings' && view === 'table' && !search.isOpen && season && season.leagues.length > 0 && (

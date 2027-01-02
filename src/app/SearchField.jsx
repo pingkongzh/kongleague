@@ -53,6 +53,22 @@ export function SearchButton({ onClick }) {
   );
 }
 
+/** Fassung „Lupe neben dem Menü“: in jedem Tab da, öffnet und schliesst die Suche am selben Ort. */
+export function SearchMenuButton({ open, onClick }) {
+  const Icon = open ? X : Search;
+  return (
+    <button
+      type="button"
+      aria-label={open ? 'Suche schliessen' : 'Wer spielt wo'}
+      aria-expanded={open}
+      onClick={onClick}
+      className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-2xl bg-[#14161A] ring-1 ring-[#24272D] hover:bg-[#1D2025] max-[359px]:w-11"
+    >
+      <Icon aria-hidden="true" className="h-5 w-5 text-[#DE754B]" strokeWidth={2.5} />
+    </button>
+  );
+}
+
 /** „Wer spielt wo“ neben dem Knopf, scrollt mit. Öffnet dasselbe, darum liest ein Screenreader nur den Knopf vor. */
 export function SearchLabel({ onClick }) {
   return (
@@ -104,9 +120,11 @@ export function SearchRow({ value, onChange, onClose }) {
             </button>
           )}
         </div>
-        <button type="button" aria-label="Suche schliessen" onClick={onClose} className={ROUND}>
-          <X aria-hidden="true" className="h-5 w-5 text-[#DE754B]" strokeWidth={2.5} />
-        </button>
+        {onClose && (
+          <button type="button" aria-label="Suche schliessen" onClick={onClose} className={ROUND}>
+            <X aria-hidden="true" className="h-5 w-5 text-[#DE754B]" strokeWidth={2.5} />
+          </button>
+        )}
       </div>
     </header>
   );
